@@ -1,0 +1,204 @@
+import { getTableConfig } from "drizzle-orm/pg-core";
+import { describe, expect, it } from "vitest";
+import { evaluateOwnerSession } from "@/lib/auth/owner-guard";
+import {
+  deals,
+  ownerChainEntries,
+  proofFiles,
+  shareLinks,
+  tradeLegs,
+  trades,
+  workspaceSettings,
+} from "@/lib/db/schema";
+import { MAX_PROOF_FILE_BYTES } from "@/lib/domain/storage-validation";
+import { loadPublicProofPack } from "@/lib/proof/public-proof";
+import { createInMemoryStorageProvider } from "@/lib/storage/storage-provider";
+
+const BASE_TIME = new Date("2026-04-10T12:00:00.000Z");
+
+describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redaction", () => {
+  it("admits only OWNER_EMAIL (case-insensitive) and rejects missing or non-owner sessions", () => {
+    expect(evaluateOwnerSession(null, "owner@flipvault.app")).toEqual({
+      ok: false,
+      reason: "unauthenticated",
+    });
+
+    expect(
+      evaluateOwnerSession(
+        { user: { email: "owner@flipvault.app" } },
+        undefined
+      )
+    ).toEqual({
+      ok: false,
+      reason: "unconfigured",
+    });
+
+    expect(
+      evaluateOwnerSession(
+        { user: { email: "intruder@gmail.com" } },
+        "owner@flipvault.app"
+      )
+    ).toEqual({
+      ok: false,
+      reason: "forbidden",
+      email: "intruder@gmail.com",
+    });
+
+    expect(
+      evaluateOwnerSession(
+        { user: { email: "  OWNER@FlipVault.app " } },
+        "owner@flipvault.app"
+      )
+    ).toEqual({
+      ok: true,
+      email: "owner@flipvault.app",
+    });
+  });
+
+  it("defines all 7 Drizzle tables with partial unique index for active deals and cascading deletes", () => {
+    const tables = [
+      workspaceSettings,
+      deals,
+      trades,
+      tradeLegs,
+      ownerChainEntries,
+      proofFiles,
+      shareLinks,
+    ];
+    expect(tables).toHaveLength(7);
+
+    const dealsConfig = getTableConfig(deals);
+    expect(
+      dealsConfig.indexes.some(
+        (idx) => idx.config.name === "deals_active_login_username_uidx" && idx.config.unique
+      )
+    ).toBe(true);
+
+    const proofConfig = getTableConfig(proofFiles);
+    expect(proofConfig.foreignKeys).toHaveLength(1);
+    expect(proofConfig.foreignKeys[0].onDelete).toBe("cascade");
+  });
+
+  it("enforces MIME type and 10 MB size limit on StorageProvider presigned PUT URLs", async () => {
+    const provider = createInMemoryStorageProvider();
+
+    const validUrl = await provider.createPresignedPutUrl({
+      storageKey: "proofs/fv-012/skin.png",
+      mimeType: "image/png",
+      fileSizeBytes: 256_000,
+    });
+    expect(validUrl).toContain("proofs%2Ffv-012%2Fskin.png");
+
+    await expect(
+      provider.createPresignedPutUrl({
+        storageKey: "proofs/fv-012/bad.exe",
+        mimeType: "application/octet-stream",
+        fileSizeBytes: 1024,
+      })
+    ).rejects.toThrow(/PNG, JPEG, WebP, or PDF/i);
+
+    await expect(
+      provider.createPresignedPutUrl({
+        storageKey: "proofs/fv-012/huge.png",
+        mimeType: "image/png",
+        fileSizeBytes: MAX_PROOF_FILE_BYTES + 1,
+      })
+    ).rejects.toThrow(/10 MB/i);
+  });
+
+  it("rejects unknown, expired, and revoked /p/[token] links and redacts all private fields", async () => {
+    const fakeStorage = createInMemoryStorageProvider();
+    const recordWithExtraFields = {
+      dealCode: "FV-012",
+      currentRank: "Ascendant 1",
+      peakRank: "Immortal 1",
+      highlightNote: "Kuronami Bundle",
+      bannerVariant: "skin-1" as const,
+      flags: { wtr: true, receipts: true, cleanPremier: true },
+      ownerChain: [
+        {
+          id: "own-1",
+          position: 1,
+          ownerName: "First Owner",
+          fbProfileUrl: "https://fb.com/owner.first",
+        },
+      ],
+      proofFiles: [
+        {
+          id: "pf-1",
+          category: "skin_image" as const,
+          displayName: "Skin.png",
+          mimeType: "image/png",
+          fileSizeBytes: 245_000,
+          storageKey: "proofs/fv-012/skin.png",
+        },
+      ],
+      expiresAt: new Date(BASE_TIME.getTime() + 86_400_000).toISOString(),
+      revokedAt: null as string | null,
+      // Simulate extra fields that must never survive the redaction boundary
+      loginUsername: "secret_riot_login",
+      boundEmail: "secret.hold@gmail.com",
+      buyPrice: 1560,
+      targetSellPrice: 2150,
+      actualSellPrice: 2200,
+      refundNote: "Internal secret note",
+    };
+
+    const valid = await loadPublicProofPack("valid-token", {
+      findByToken: async () => recordWithExtraFields,
+      storageProvider: fakeStorage,
+      now: () => BASE_TIME,
+    });
+    expect(valid.ok).toBe(true);
+    if (valid.ok) {
+      const serialized = JSON.stringify(valid.payload);
+      expect(serialized).toContain("FV-012");
+      expect(serialized).toContain("Ascendant 1");
+      expect(serialized).toContain("https://fb.com/owner.first");
+      expect(serialized).not.toContain("secret_riot_login");
+      expect(serialized).not.toContain("secret.hold@gmail.com");
+      expect(serialized).not.toContain("1560");
+      expect(serialized).not.toContain("2150");
+      expect(serialized).not.toContain("2200");
+      expect(serialized).not.toContain("Internal secret note");
+      expect(Object.keys(valid.payload).sort()).toEqual([
+        "bannerVariant",
+        "currentRank",
+        "dealCode",
+        "expiresAt",
+        "flags",
+        "highlightNote",
+        "ownerChain",
+        "peakRank",
+        "proofFiles",
+      ]);
+    }
+
+    const notFound = await loadPublicProofPack("missing", {
+      findByToken: async () => null,
+      storageProvider: fakeStorage,
+      now: () => BASE_TIME,
+    });
+    expect(notFound).toEqual({ ok: false, reason: "not_found" });
+
+    const expired = await loadPublicProofPack("expired-token", {
+      findByToken: async () => ({
+        ...recordWithExtraFields,
+        expiresAt: new Date(BASE_TIME.getTime() - 1000).toISOString(),
+      }),
+      storageProvider: fakeStorage,
+      now: () => BASE_TIME,
+    });
+    expect(expired).toEqual({ ok: false, reason: "expired" });
+
+    const revoked = await loadPublicProofPack("revoked-token", {
+      findByToken: async () => ({
+        ...recordWithExtraFields,
+        revokedAt: BASE_TIME.toISOString(),
+      }),
+      storageProvider: fakeStorage,
+      now: () => BASE_TIME,
+    });
+    expect(revoked).toEqual({ ok: false, reason: "revoked" });
+  });
+});

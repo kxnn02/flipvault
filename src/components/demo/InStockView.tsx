@@ -1,10 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Check, LayoutGrid, List } from "lucide-react";
+import { Check, Copy, LayoutGrid, List, Search, X } from "lucide-react";
 import { motion } from "motion/react";
+import { filterInStockSummaries } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
-import type { DealSummary, SkinBannerVariant, StockViewMode } from "@/lib/domain/types";
+import { buildFbCaption } from "@/lib/domain/templates";
+import type {
+  Deal,
+  DealSummary,
+  SkinBannerVariant,
+  StockFilter,
+  StockViewMode,
+} from "@/lib/domain/types";
 import { AgingPill } from "./AgingPill";
 import { MaskedUsernameButton } from "./MaskedUsernameButton";
 
@@ -14,6 +22,8 @@ interface InStockViewProps {
   onChangeViewMode: (mode: StockViewMode) => void;
   revealedIds: Record<string, boolean>;
   onToggleReveal: (dealId: string) => void;
+  onOpenDeal?: (dealId: string) => void;
+  onCopyText?: (text: string, label: string) => void;
 }
 
 const BANNER_CLASS: Record<SkinBannerVariant, string> = {
@@ -28,14 +38,25 @@ const SPRING_TRANSITION = {
   duration: 0.32,
 };
 
+function findSkinDataUrl(deal: Deal): string | null {
+  const skin = deal.proofFiles.find(
+    (file) => file.category === "skin_image" && file.dataUrl
+  );
+  return skin?.dataUrl ?? null;
+}
+
 export function InStockView({
   summaries,
   viewMode,
   onChangeViewMode,
   revealedIds,
   onToggleReveal,
+  onOpenDeal,
+  onCopyText,
 }: InStockViewProps) {
   const [focusedViewAnnouncement, setFocusedViewAnnouncement] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<StockFilter>("all");
 
   function handleSelectView(next: StockViewMode) {
     if (next === viewMode) return;
@@ -43,6 +64,30 @@ export function InStockView({
     setFocusedViewAnnouncement(
       next === "cards" ? "Showing Cards view" : "Showing Compact view"
     );
+  }
+
+  const agingCount = summaries.filter(
+    (item) => item.aging.severity !== "fresh"
+  ).length;
+  const missingProofCount = summaries.filter(
+    (item) => item.missingSetup.length > 0
+  ).length;
+
+  const filteredSummaries = filterInStockSummaries(summaries, query, filter);
+
+  const filterPills: Array<{ id: StockFilter; label: string; count: number }> = [
+    { id: "all", label: "All", count: summaries.length },
+    { id: "aging_3d", label: "Aging 3d+", count: agingCount },
+    { id: "missing_proof", label: "Missing Proof", count: missingProofCount },
+  ];
+
+  function handleCopyFb(deal: Deal) {
+    const caption = buildFbCaption(deal);
+    if (onCopyText) {
+      onCopyText(caption, `Copied FB caption for ${deal.dealCode}`);
+    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(caption);
+    }
   }
 
   return (
@@ -93,6 +138,68 @@ export function InStockView({
         </div>
       </div>
 
+      {/* Instant Search + Filter Pills */}
+      <div className="space-y-2.5">
+        <div className="relative">
+          <Search
+            className="w-4 h-4 fv-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Search active stock"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search deal code, rank, skin, or username…"
+            className="w-full min-h-[44px] pl-10 pr-10 rounded-xl fv-surface text-sm"
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+              className="min-w-[44px] min-h-[44px] absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center fv-muted"
+            >
+              <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div
+          role="group"
+          aria-label="Filter active stock"
+          className="flex flex-wrap gap-2"
+        >
+          {filterPills.map((pill) => {
+            const active = filter === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(pill.id)}
+                className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+                style={
+                  active
+                    ? {
+                        backgroundColor: "var(--fv-accent-bg)",
+                        color: "var(--fv-accent-fg)",
+                      }
+                    : {
+                        backgroundColor: "var(--fv-surface)",
+                        color: "var(--fv-muted)",
+                      }
+                }
+              >
+                <span>{pill.label}</span>
+                <span className="fv-tabular opacity-80">{pill.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <span className="sr-only" aria-live="polite">
         {focusedViewAnnouncement}
       </span>
@@ -101,8 +208,28 @@ export function InStockView({
         <div className="rounded-2xl fv-surface p-8 text-center space-y-2">
           <div className="text-sm font-bold">No active stock</div>
           <p className="text-xs fv-muted">
-            Use Reset Demo in the top bar to restore the seeded synthetic accounts.
+            Tap + to log a deal or Reset Demo to restore the seeded accounts.
           </p>
+        </div>
+      ) : filteredSummaries.length === 0 ? (
+        <div
+          data-testid="stock-filter-empty"
+          className="rounded-2xl fv-surface p-8 text-center space-y-3"
+        >
+          <div className="text-sm font-bold">No matching active accounts</div>
+          <p className="text-xs fv-muted">
+            Try clearing your search or switching back to All stock.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setFilter("all");
+            }}
+            className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold"
+          >
+            Reset filters
+          </button>
         </div>
       ) : viewMode === "cards" ? (
         <motion.div
@@ -113,9 +240,10 @@ export function InStockView({
           transition={SPRING_TRANSITION}
           className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
         >
-          {summaries.map((item) => {
+          {filteredSummaries.map((item) => {
             const { deal } = item;
             const isRevealed = Boolean(revealedIds[deal.id]);
+            const skinDataUrl = findSkinDataUrl(deal);
 
             return (
               <article
@@ -125,25 +253,44 @@ export function InStockView({
               >
                 {/* Full-bleed DICE-inspired skin banner with floating pills */}
                 <div
-                  className={`relative h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between`}
+                  className={`relative h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between overflow-hidden`}
                 >
-                  <div className="flex items-center justify-between gap-2 w-full">
+                  {skinDataUrl && (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- untouched original media */}
+                      <img
+                        src={skinDataUrl}
+                        alt={`${deal.dealCode} skin showcase`}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/35"
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                  <div className="relative z-10 flex items-center justify-between gap-2 w-full">
                     <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill">
                       {deal.currentRank}
                     </span>
                     <AgingPill aging={item.aging} onArtwork />
                   </div>
 
-                  <div className="w-full min-w-0">
+                  <div className="relative z-10 w-full min-w-0">
                     <div
-                      className="text-xs text-white/80 font-medium fv-micro"
+                      className="text-xs text-white/85 font-medium fv-micro flex items-center gap-1.5 flex-wrap"
                       translate="no"
                     >
-                      <span className="fv-mono">{deal.dealCode}</span> — Peak{" "}
-                      {deal.peakRank}
+                      <span className="fv-mono">{deal.dealCode}</span>
+                      <span>— Peak {deal.peakRank}</span>
+                      {deal.tradedFromCode && (
+                        <span className="px-1.5 py-0.5 rounded bg-black/50 text-[11px]">
+                          Traded from {deal.tradedFromCode}
+                        </span>
+                      )}
                     </div>
                     <h2 className="text-base font-bold text-white tracking-tight truncate mt-0.5">
-                      {deal.highlightNote}
+                      {deal.highlightNote || "Valorant Account"}
                     </h2>
                   </div>
                 </div>
@@ -213,38 +360,65 @@ export function InStockView({
                     </div>
                   </div>
 
-                  {/* Verification flag strip */}
-                  <div className="pt-3 border-t fv-divider flex flex-wrap items-center gap-1.5 text-xs">
-                    {[
-                      { label: "WTR", active: deal.flags.wtr },
-                      { label: "Receipts", active: deal.flags.receipts },
-                      { label: "Clean Premier", active: deal.flags.cleanPremier },
-                    ].map((flag) => (
-                      <span
-                        key={flag.label}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
-                        style={
-                          flag.active
-                            ? {
-                                backgroundColor: "var(--fv-subtle)",
-                                color: "var(--fv-fg)",
-                              }
-                            : {
-                                backgroundColor: "transparent",
-                                color: "var(--fv-muted)",
-                              }
-                        }
+                  {/* Verification flag strip + quick actions */}
+                  <div className="pt-3 border-t fv-divider space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      {[
+                        { label: "WTR", active: deal.flags.wtr },
+                        { label: "Receipts", active: deal.flags.receipts },
+                        { label: "Clean Premier", active: deal.flags.cleanPremier },
+                      ].map((flag) => (
+                        <span
+                          key={flag.label}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
+                          style={
+                            flag.active
+                              ? {
+                                  backgroundColor: "var(--fv-subtle)",
+                                  color: "var(--fv-fg)",
+                                }
+                              : {
+                                  backgroundColor: "transparent",
+                                  color: "var(--fv-muted)",
+                                }
+                          }
+                        >
+                          {flag.active && (
+                            <Check
+                              className="w-3.5 h-3.5 shrink-0"
+                              strokeWidth={1.8}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{flag.label}</span>
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyFb(deal)}
+                        className="flex-1 min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                       >
-                        {flag.active && (
-                          <Check
-                            className="w-3.5 h-3.5 shrink-0"
-                            strokeWidth={1.8}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span>{flag.label}</span>
-                      </span>
-                    ))}
+                        <Copy
+                          className="w-3.5 h-3.5 shrink-0"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <span>Copy FB</span>
+                      </button>
+                      {onOpenDeal && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenDeal(deal.id)}
+                          aria-label={`Open ${deal.dealCode}`}
+                          className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold"
+                        >
+                          Open
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>
@@ -260,7 +434,7 @@ export function InStockView({
           transition={SPRING_TRANSITION}
           className="space-y-2.5"
         >
-          {summaries.map((item) => {
+          {filteredSummaries.map((item) => {
             const { deal } = item;
             const isRevealed = Boolean(revealedIds[deal.id]);
 
@@ -271,8 +445,11 @@ export function InStockView({
                 className="rounded-2xl fv-surface p-3.5 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div
-                    className={`w-14 h-14 rounded-xl ${BANNER_CLASS[deal.bannerVariant]} shrink-0 flex items-end justify-center p-1`}
+                  <button
+                    type="button"
+                    onClick={() => onOpenDeal?.(deal.id)}
+                    aria-label={`Open ${deal.dealCode}`}
+                    className={`w-14 h-14 rounded-xl ${BANNER_CLASS[deal.bannerVariant]} shrink-0 flex items-end justify-center p-1 fv-press`}
                   >
                     <span
                       className="text-[10px] leading-none font-bold px-1.5 py-0.5 rounded fv-glass-pill fv-mono whitespace-nowrap"
@@ -280,17 +457,21 @@ export function InStockView({
                     >
                       {deal.dealCode}
                     </span>
-                  </div>
+                  </button>
 
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-sm font-bold truncate">
+                      <button
+                        type="button"
+                        onClick={() => onOpenDeal?.(deal.id)}
+                        className="text-sm font-bold truncate text-left hover:underline"
+                      >
                         {deal.currentRank}
-                      </span>
+                      </button>
                       <AgingPill aging={item.aging} />
                     </div>
                     <div className="text-xs fv-muted truncate">
-                      {deal.highlightNote}
+                      {deal.highlightNote || "Valorant Account"}
                     </div>
                     <div className="text-xs fv-tabular fv-muted">
                       Cost {formatPhp(item.totalCost)} to{" "}

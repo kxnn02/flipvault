@@ -48,8 +48,10 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         refundTransferFee: 0,
         refundNote: null,
         tradedFromCode: "FV-008",
+        tradedToCode: null,
         tradeNote: null,
         realizedTradeSurplus: 0,
+        driveBackupUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -127,8 +129,10 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         refundTransferFee: 0,
         refundNote: null,
         tradedFromCode: null,
+        tradedToCode: null,
         tradeNote: null,
         realizedTradeSurplus: 0,
+        driveBackupUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -193,8 +197,10 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         refundTransferFee: 0,
         refundNote: null,
         tradedFromCode: null,
+        tradedToCode: null,
         tradeNote: null,
         realizedTradeSurplus: 0,
+        driveBackupUrl: "",
         flags: {
           wtr: true,
           receipts: false,
@@ -265,8 +271,10 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         refundTransferFee: 0,
         refundNote: null,
         tradedFromCode: null,
+        tradedToCode: null,
         tradeNote: null,
         realizedTradeSurplus: 0,
+        driveBackupUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -309,8 +317,10 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         refundTransferFee: 0,
         refundNote: null,
         tradedFromCode: null,
+        tradedToCode: "FV-012",
         tradeNote: "Traded into FV-012 (+₱200 cash, ₱50 MM, ₱10 transfer)",
         realizedTradeSurplus: 0,
+        driveBackupUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -346,8 +356,10 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         refundTransferFee: 0,
         refundNote: "Domino refund settled (-₱70 fees)",
         tradedFromCode: null,
+        tradedToCode: null,
         tradeNote: null,
         realizedTradeSurplus: 0,
+        driveBackupUrl: "",
         flags: {
           wtr: false,
           receipts: true,
@@ -360,5 +372,33 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         closedAt: daysAgoIso(now, 9),
       },
     ],
+    trades: [
+      {
+        id: "trade-008-012",
+        cashDirection: "you_added",
+        cashAmount: 200,
+        tradeMmFee: 50,
+        tradeTransferFee: 10,
+        realizedSurplus: 0,
+        tradedAt: daysAgoIso(now, 2),
+        legs: [
+          {
+            id: "leg-008-out",
+            tradeId: "trade-008-012",
+            dealId: "fv-008",
+            dealCode: "FV-008",
+            direction: "out",
+          },
+          {
+            id: "leg-012-in",
+            tradeId: "trade-008-012",
+            dealId: "fv-012",
+            dealCode: "FV-012",
+            direction: "in",
+          },
+        ],
+      },
+    ],
+    shareLinks: [],
   };
 }

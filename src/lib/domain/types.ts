@@ -6,7 +6,40 @@ export type PriorDealStatus = "in_stock" | "sold" | "traded" | null;
 
 export type StockViewMode = "cards" | "compact";
 
+export type StockFilter = "all" | "aging_3d" | "missing_proof";
+
+export type HistoryFilter = "all" | "sold" | "traded" | "refunded";
+
 export type ThemeMode = "light" | "dark";
+
+export const VALORANT_RANKS = [
+  "Unranked",
+  "Iron 1",
+  "Iron 2",
+  "Iron 3",
+  "Bronze 1",
+  "Bronze 2",
+  "Bronze 3",
+  "Silver 1",
+  "Silver 2",
+  "Silver 3",
+  "Gold 1",
+  "Gold 2",
+  "Gold 3",
+  "Platinum 1",
+  "Platinum 2",
+  "Platinum 3",
+  "Diamond 1",
+  "Diamond 2",
+  "Diamond 3",
+  "Ascendant 1",
+  "Ascendant 2",
+  "Ascendant 3",
+  "Immortal 1",
+  "Immortal 2",
+  "Immortal 3",
+  "Radiant",
+] as const;
 
 export type ProofCategory =
   | "skin_image"
@@ -37,6 +70,8 @@ export interface ProofFileRecord {
   displayName: string;
   mimeType: string;
   fileSizeBytes: number;
+  storageKey?: string;
+  dataUrl?: string;
 }
 
 /**
@@ -68,8 +103,10 @@ export interface Deal {
   refundTransferFee: number;
   refundNote: string | null;
   tradedFromCode: string | null;
+  tradedToCode?: string | null;
   tradeNote: string | null;
   realizedTradeSurplus: number;
+  driveBackupUrl?: string;
   flags: VerificationFlags;
   ownerChain: OwnerChainEntry[];
   proofFiles: ProofFileRecord[];
@@ -80,6 +117,36 @@ export interface Deal {
 
 export interface ClosedDeal extends Deal {
   status: ClosedDealStatus;
+}
+
+export type TradeCashDirection = "straight" | "you_added" | "they_added";
+
+export interface TradeLegRecord {
+  id: string;
+  tradeId: string;
+  dealId: string;
+  dealCode: string;
+  direction: "out" | "in";
+}
+
+export interface TradeRecord {
+  id: string;
+  cashDirection: TradeCashDirection;
+  cashAmount: number;
+  tradeMmFee: number;
+  tradeTransferFee: number;
+  realizedSurplus: number;
+  tradedAt: string;
+  legs: TradeLegRecord[];
+}
+
+export interface ShareLinkRecord {
+  id: string;
+  dealId: string;
+  token: string;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
 }
 
 export interface WorkspaceSettings {
@@ -101,6 +168,8 @@ export interface WorkspaceSnapshot {
   settings: WorkspaceSettings;
   preferences: WorkspaceUiPreferences;
   deals: Deal[];
+  trades?: TradeRecord[];
+  shareLinks?: ShareLinkRecord[];
 }
 
 export type AgingSeverity = "fresh" | "warn" | "urgent";
@@ -131,4 +200,126 @@ export interface OverviewMetrics {
   budgetUsagePercent: number;
   attentionCount: number;
   attentionItems: DealSummary[];
+  thisMonthNetProfit: number;
+  allTimeNetProfit: number;
+  avgTurnDays: number | null;
+}
+
+export type UsernameCheckResult =
+  | { status: "clear" }
+  | { status: "duplicate_active"; dealId: string; dealCode: string }
+  | {
+      status: "prior_refunded";
+      dealId: string;
+      dealCode: string;
+      refundNote: string | null;
+    }
+  | {
+      status: "prior_closed";
+      dealId: string;
+      dealCode: string;
+      priorStatus: "sold" | "traded";
+    };
+
+export interface ProofFileUploadInput {
+  category: ProofCategory;
+  displayName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  storageKey?: string;
+  dataUrl?: string;
+}
+
+export interface QuickAddDealInput {
+  loginUsername: string;
+  buyPrice: number;
+  targetSellPrice: number;
+  mmFeeBuy: number;
+  transferFeeOut: number;
+  transferFeeIn: number;
+  currentRank: string;
+  peakRank: string;
+  highlightNote: string;
+  flags: VerificationFlags;
+  bannerVariant?: SkinBannerVariant;
+  initialSkinProof?: ProofFileUploadInput | null;
+}
+
+export interface UpdateDealInput {
+  loginUsername?: string;
+  boundEmail?: string;
+  currentRank?: string;
+  peakRank?: string;
+  highlightNote?: string;
+  targetSellPrice?: number;
+  otherFees?: number;
+  driveBackupUrl?: string;
+  flags?: VerificationFlags;
+}
+
+export interface MarkSoldInput {
+  actualSellPrice: number;
+  mmFeeSell: number;
+  transferFeeIn: number;
+}
+
+export interface RecordTradeInput {
+  cashDirection: TradeCashDirection;
+  cashAmount: number;
+  tradeMmFee: number;
+  tradeTransferFee: number;
+  incomingUsername: string;
+  incomingTargetSellPrice: number;
+  incomingCurrentRank: string;
+  incomingPeakRank: string;
+  incomingHighlightNote: string;
+  incomingFlags: VerificationFlags;
+  incomingBannerVariant?: SkinBannerVariant;
+  incomingSkinProof?: ProofFileUploadInput | null;
+}
+
+export interface MarkRefundedInput {
+  refundPaidBack: number;
+  refundRecovered: number;
+  refundTransferFee: number;
+  refundNote: string;
+}
+
+export interface UpdateRefundInput {
+  refundPaidBack: number;
+  refundRecovered: number;
+  refundTransferFee: number;
+  refundNote: string;
+}
+
+export type UpdateSettingsInput = Partial<Omit<WorkspaceSettings, "nextDealSeq">>;
+
+export interface PublicProofFile {
+  id: string;
+  category: ProofCategory;
+  displayName: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  url: string;
+}
+
+export interface PublicOwnerChainEntry {
+  id: string;
+  position: number;
+  ownerName: string;
+  fbProfileUrl: string;
+  note?: string;
+}
+
+/** Strictly redacted public DTO for /p/[token]. Never includes username, email, pricing, or internal notes. */
+export interface PublicProofPayload {
+  dealCode: string;
+  currentRank: string;
+  peakRank: string;
+  highlightNote: string;
+  bannerVariant: SkinBannerVariant;
+  flags: VerificationFlags;
+  ownerChain: PublicOwnerChainEntry[];
+  proofFiles: PublicProofFile[];
+  expiresAt: string;
 }

@@ -1,8 +1,14 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
+import { isNeonAuthConfigured } from "@/lib/auth/server";
+
+export const dynamic = "force-dynamic";
 
 export default function OwnerSignInPage() {
+  const configured = isNeonAuthConfigured();
+
   return (
     <div className="min-h-dvh fv-bg flex flex-col">
       <header className="w-full max-w-lg mx-auto px-5 pt-5 pb-3 flex items-center justify-between">
@@ -33,9 +39,10 @@ export default function OwnerSignInPage() {
           </div>
 
           <div className="pt-2 border-t fv-divider flex flex-col gap-2.5">
+            <GoogleSignInButton configured={configured} />
             <Link
               href="/demo"
-              className="min-h-[48px] px-5 rounded-full fv-btn-primary text-sm font-bold inline-flex items-center justify-center gap-2"
+              className="min-h-[48px] px-5 rounded-full fv-btn-secondary text-sm font-bold inline-flex items-center justify-center gap-2"
             >
               <span>Launch Demo Sandbox</span>
               <ArrowRight
@@ -46,7 +53,7 @@ export default function OwnerSignInPage() {
             </Link>
             <Link
               href="/"
-              className="min-h-[44px] px-5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center"
+              className="min-h-[44px] px-5 rounded-full text-xs font-semibold fv-muted inline-flex items-center justify-center"
             >
               Return to Entry Screen
             </Link>

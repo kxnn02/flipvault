@@ -5,6 +5,9 @@ import type {
   Deal,
   DealSummary,
   OverviewMetrics,
+  StockFilter,
+  TradeCashDirection,
+  UsernameCheckResult,
   WorkspaceSettings,
 } from "./types";
 import { maskUsername } from "./format";
@@ -23,7 +26,9 @@ export function needsAttention(
   );
 }
 
-export function calculateTotalCost(deal: Pick<Deal, "buyPrice" | "mmFeeBuy" | "transferFeeOut" | "otherFees">): number {
+export function calculateTotalCost(
+  deal: Pick<Deal, "buyPrice" | "mmFeeBuy" | "transferFeeOut" | "otherFees">
+): number {
   return (
     Math.trunc(deal.buyPrice) +
     Math.trunc(deal.mmFeeBuy) +
@@ -32,7 +37,9 @@ export function calculateTotalCost(deal: Pick<Deal, "buyPrice" | "mmFeeBuy" | "t
   );
 }
 
-export function calculateSellFees(deal: Pick<Deal, "mmFeeSell" | "transferFeeIn">): number {
+export function calculateSellFees(
+  deal: Pick<Deal, "mmFeeSell" | "transferFeeIn">
+): number {
   return Math.trunc(deal.mmFeeSell) + Math.trunc(deal.transferFeeIn);
 }
 
@@ -75,11 +82,105 @@ export function calculateRealizedProfit(deal: Deal): number | null {
     return (
       saleInflow +
       Math.trunc(deal.refundRecovered) -
-      (totalCost + Math.trunc(deal.refundPaidBack) + Math.trunc(deal.refundTransferFee))
+      (totalCost +
+        Math.trunc(deal.refundPaidBack) +
+        Math.trunc(deal.refundTransferFee))
     );
   }
 
   return null;
+}
+
+export function calculateTradeCarryover(
+  outgoingTotalCost: number,
+  cashDirection: TradeCashDirection,
+  cashAmount: number,
+  tradeMmFee: number,
+  tradeTransferFee: number
+): {
+  rawBasis: number;
+  incomingBuyPrice: number;
+  realizedTradeSurplus: number;
+} {
+  const safeCost = Math.trunc(outgoingTotalCost);
+  const safeCash = Math.max(0, Math.trunc(cashAmount));
+  const cashDelta =
+    cashDirection === "you_added"
+      ? safeCash
+      : cashDirection === "they_added"
+        ? -safeCash
+        : 0;
+  const rawBasis =
+    safeCost +
+    cashDelta +
+    Math.max(0, Math.trunc(tradeMmFee)) +
+    Math.max(0, Math.trunc(tradeTransferFee));
+
+  return {
+    rawBasis,
+    incomingBuyPrice: Math.max(0, rawBasis),
+    realizedTradeSurplus: Math.max(0, -rawBasis),
+  };
+}
+
+export function checkUsernameHistory(
+  deals: Deal[],
+  username: string,
+  excludeDealId?: string
+): UsernameCheckResult {
+  const normalized = username.trim().toLowerCase();
+  if (!normalized) {
+    return { status: "clear" };
+  }
+
+  const matches = deals.filter(
+    (deal) =>
+      deal.id !== excludeDealId &&
+      deal.loginUsername.trim().toLowerCase() === normalized
+  );
+
+  const active = matches.find((deal) => deal.status === "in_stock");
+  if (active) {
+    return {
+      status: "duplicate_active",
+      dealId: active.id,
+      dealCode: active.dealCode,
+    };
+  }
+
+  const refunded = matches.find((deal) => deal.status === "refunded");
+  if (refunded) {
+    return {
+      status: "prior_refunded",
+      dealId: refunded.id,
+      dealCode: refunded.dealCode,
+      refundNote: refunded.refundNote,
+    };
+  }
+
+  const closed = matches.find(
+    (deal): deal is Deal & { status: "sold" | "traded" } =>
+      deal.status === "sold" || deal.status === "traded"
+  );
+  if (closed) {
+    return {
+      status: "prior_closed",
+      dealId: closed.id,
+      dealCode: closed.dealCode,
+      priorStatus: closed.status,
+    };
+  }
+
+  return { status: "clear" };
+}
+
+export function calculateDealTurnDays(
+  deal: Pick<Deal, "capitalOriginAt" | "closedAt">
+): number | null {
+  if (!deal.closedAt) return null;
+  const originMs = new Date(deal.capitalOriginAt).getTime();
+  const closedMs = new Date(deal.closedAt).getTime();
+  return Math.max(0, Math.floor((closedMs - originMs) / MS_PER_DAY));
 }
 
 export function calculateAging(
@@ -132,10 +233,16 @@ export function calculateMissingSetup(
   if (!deal.proofFiles.some((file) => file.category === "skin_image")) {
     missing.push("Skin image");
   }
-  if (deal.flags.wtr && !deal.proofFiles.some((file) => file.category === "wtr_email")) {
+  if (
+    deal.flags.wtr &&
+    !deal.proofFiles.some((file) => file.category === "wtr_email")
+  ) {
     missing.push("WTR proof");
   }
-  if (deal.flags.receipts && !deal.proofFiles.some((file) => file.category === "receipt")) {
+  if (
+    deal.flags.receipts &&
+    !deal.proofFiles.some((file) => file.category === "receipt")
+  ) {
     missing.push("Receipt proof");
   }
   if (!deal.proofFiles.some((file) => file.category === "prior_mm_gc")) {
@@ -166,7 +273,9 @@ export function summarizeDeal(
 
 export function calculateOverviewMetrics(
   inStockSummaries: DealSummary[],
-  settings: WorkspaceSettings
+  settings: WorkspaceSettings,
+  allDeals: Deal[] = [],
+  now: Date = new Date()
 ): OverviewMetrics {
   const cashTiedUp = inStockSummaries.reduce(
     (sum, item) => sum + item.totalCost,
@@ -178,6 +287,39 @@ export function calculateOverviewMetrics(
     budgetCap > 0 ? Math.min(100, Math.round((cashTiedUp / budgetCap) * 100)) : 0;
   const attentionItems = inStockSummaries.filter((item) => item.needsAttention);
 
+  const nowYear = now.getUTCFullYear();
+  const nowMonth = now.getUTCMonth();
+
+  let allTimeNetProfit = 0;
+  let thisMonthNetProfit = 0;
+  let soldTurnSum = 0;
+  let soldTurnCount = 0;
+
+  for (const deal of allDeals) {
+    if (deal.status === "in_stock") continue;
+    const realized = calculateRealizedProfit(deal);
+    if (realized !== null) {
+      allTimeNetProfit += realized;
+      if (deal.closedAt) {
+        const closedDate = new Date(deal.closedAt);
+        if (
+          closedDate.getUTCFullYear() === nowYear &&
+          closedDate.getUTCMonth() === nowMonth
+        ) {
+          thisMonthNetProfit += realized;
+        }
+      }
+    }
+
+    if (deal.status === "sold") {
+      const turnDays = calculateDealTurnDays(deal);
+      if (turnDays !== null) {
+        soldTurnSum += turnDays;
+        soldTurnCount += 1;
+      }
+    }
+  }
+
   return {
     activeCount: inStockSummaries.length,
     cashTiedUp,
@@ -186,5 +328,60 @@ export function calculateOverviewMetrics(
     budgetUsagePercent,
     attentionCount: attentionItems.length,
     attentionItems,
+    thisMonthNetProfit,
+    allTimeNetProfit,
+    avgTurnDays:
+      soldTurnCount > 0 ? Math.round(soldTurnSum / soldTurnCount) : null,
   };
+}
+
+export function filterInStockSummaries(
+  summaries: DealSummary[],
+  query: string,
+  filter: StockFilter
+): DealSummary[] {
+  const q = query.trim().toLowerCase();
+  return summaries.filter((summary) => {
+    if (filter === "aging_3d" && summary.aging.severity === "fresh") {
+      return false;
+    }
+    if (filter === "missing_proof" && summary.missingSetup.length === 0) {
+      return false;
+    }
+    if (!q) return true;
+
+    const { deal } = summary;
+    return (
+      deal.dealCode.toLowerCase().includes(q) ||
+      deal.currentRank.toLowerCase().includes(q) ||
+      deal.peakRank.toLowerCase().includes(q) ||
+      deal.highlightNote.toLowerCase().includes(q) ||
+      deal.loginUsername.toLowerCase().includes(q)
+    );
+  });
+}
+
+export function collectBoundEmailSuggestions(deals: Deal[]): string[] {
+  const seen = new Set<string>();
+  const suggestions: string[] = [];
+  for (const deal of deals) {
+    const email = deal.boundEmail.trim();
+    if (!email) continue;
+    const key = email.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      suggestions.push(email);
+    }
+  }
+  return suggestions;
+}
+
+export function calculateStorageUsedBytes(deals: Deal[]): number {
+  let total = 0;
+  for (const deal of deals) {
+    for (const file of deal.proofFiles) {
+      total += Math.max(0, Math.trunc(file.fileSizeBytes));
+    }
+  }
+  return total;
 }

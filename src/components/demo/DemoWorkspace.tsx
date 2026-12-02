@@ -1,158 +1,190 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type {
-  ClosedDeal,
-  DealSummary,
-  OverviewMetrics,
-  StockViewMode,
-  WorkspaceSnapshot,
-} from "@/lib/domain/types";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { calculateStorageUsedBytes } from "@/lib/domain/calculations";
+import {
+  dataUrlToBytes,
+  fileToDataUrl,
+  generateDemoProofPng,
+} from "@/lib/domain/demo-artwork";
+import {
+  formatBytes,
+  STORAGE_QUOTA_BYTES,
+} from "@/lib/domain/storage-validation";
+import type { ProofFileUploadInput, WorkspaceSnapshot } from "@/lib/domain/types";
 import {
   createDemoWorkspaceRepository,
   type DemoWorkspaceRepository,
 } from "@/lib/repository/demo-repository";
 import { createMemoryStorage } from "@/lib/repository/storage-adapter";
-import { AppShell, type ShellTab } from "@/components/shell/AppShell";
-import { HistoryPreview } from "./HistoryPreview";
-import { InStockView } from "./InStockView";
-import { OverviewPreview } from "./OverviewPreview";
-import { SettingsPreview } from "./SettingsPreview";
+import type { WorkspaceController } from "@/lib/repository/workspace-adapter";
+import { WorkspaceApp } from "@/components/workspace/WorkspaceApp";
 
 const INITIAL_EPOCH = new Date("2026-04-10T12:00:00.000Z");
 
-interface WorkspaceViewState {
-  snapshot: WorkspaceSnapshot;
-  inStockSummaries: DealSummary[];
-  closedDeals: ClosedDeal[];
-  overviewMetrics: OverviewMetrics;
-}
-
-function readWorkspaceState(
-  repo: DemoWorkspaceRepository,
-  at: Date
-): WorkspaceViewState {
+async function fileToUploadInput(
+  category: ProofFileUploadInput["category"],
+  file: File
+): Promise<ProofFileUploadInput> {
+  const dataUrl = await fileToDataUrl(file);
   return {
-    snapshot: repo.loadSnapshot(),
-    inStockSummaries: repo.listInStockSummaries(at),
-    closedDeals: repo.listClosedDeals(),
-    overviewMetrics: repo.getOverviewMetrics(at),
+    category,
+    displayName: file.name,
+    mimeType: file.type,
+    fileSizeBytes: file.size,
+    dataUrl,
   };
 }
 
 export function DemoWorkspace() {
-  const [workspace, setWorkspace] = useState<WorkspaceViewState>(() => {
+  const [clock, setClock] = useState<Date>(INITIAL_EPOCH);
+  const [snapshot, setSnapshot] = useState<WorkspaceSnapshot>(() => {
     const initialRepo = createDemoWorkspaceRepository({
       storage: createMemoryStorage(),
       now: () => INITIAL_EPOCH,
     });
-    return readWorkspaceState(initialRepo, INITIAL_EPOCH);
+    return initialRepo.loadSnapshot();
   });
-  const [activeTab, setActiveTab] = useState<ShellTab>("stock");
-  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const repoRef = useRef<DemoWorkspaceRepository | null>(null);
 
+  const clockRef = useRef<Date>(INITIAL_EPOCH);
+  const repoRef = useRef<DemoWorkspaceRepository | null>(null);
   const getRepo = useCallback(() => {
     if (!repoRef.current) {
-      repoRef.current = createDemoWorkspaceRepository();
+      repoRef.current = createDemoWorkspaceRepository({
+        now: () => clockRef.current,
+      });
     }
     return repoRef.current;
   }, []);
 
-  useEffect(() => {
-    const repo = getRepo();
-    setWorkspace(readWorkspaceState(repo, new Date()));
-
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
+  const refresh = useCallback(() => {
+    const current = new Date();
+    clockRef.current = current;
+    setClock(current);
+    setSnapshot(getRepo().loadSnapshot());
   }, [getRepo]);
 
-  const showToast = useCallback((message: string, haptic = false) => {
-    if (haptic && typeof navigator !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(8);
-    }
-    setToastMessage(message);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null);
-    }, 2400);
-  }, []);
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
-  const handleChangeViewMode = useCallback(
-    (mode: StockViewMode) => {
-      const repo = getRepo();
-      repo.setStockViewMode(mode);
-      setWorkspace(readWorkspaceState(repo, new Date()));
-    },
-    [getRepo]
+  const controller = useMemo<WorkspaceController>(
+    () => ({
+      mode: "demo",
+      snapshot,
+      async setStockViewMode(mode) {
+        getRepo().setStockViewMode(mode);
+        refresh();
+      },
+      async quickAddDeal(input, skinFile) {
+        const initialSkinProof = skinFile
+          ? await fileToUploadInput("skin_image", skinFile)
+          : null;
+        const created = getRepo().quickAddDeal({
+          ...input,
+          initialSkinProof,
+        });
+        refresh();
+        return created;
+      },
+      async updateDeal(dealId, patch) {
+        const updated = getRepo().updateDeal(dealId, patch);
+        refresh();
+        return updated;
+      },
+      async deleteDeal(dealId) {
+        await getRepo().deleteDeal(dealId);
+        refresh();
+      },
+      async updateOwnerChain(dealId, entries) {
+        const updated = getRepo().updateOwnerChain(dealId, entries);
+        refresh();
+        return updated;
+      },
+      async uploadProofFile(dealId, category, file) {
+        const payload = await fileToUploadInput(category, file);
+        const record = getRepo().addProofFile(dealId, payload);
+        refresh();
+        return record;
+      },
+      async removeProofFile(dealId, proofId) {
+        await getRepo().removeProofFile(dealId, proofId);
+        refresh();
+      },
+      async getProofDownloadBytes(deal, proof) {
+        if (proof.dataUrl) {
+          return dataUrlToBytes(proof.dataUrl);
+        }
+        return generateDemoProofPng(deal, proof);
+      },
+      async getProofPreviewUrl(proof) {
+        return proof.dataUrl ?? null;
+      },
+      async markSold(dealId, input) {
+        const sold = getRepo().markSold(dealId, input);
+        refresh();
+        return sold;
+      },
+      async recordTrade(outgoingDealId, input, incomingSkinFile) {
+        const incomingSkinProof = incomingSkinFile
+          ? await fileToUploadInput("skin_image", incomingSkinFile)
+          : null;
+        const result = getRepo().recordTrade(outgoingDealId, {
+          ...input,
+          incomingSkinProof,
+        });
+        refresh();
+        return result;
+      },
+      async markRefunded(dealId, input) {
+        const refunded = getRepo().markRefunded(dealId, input);
+        refresh();
+        return refunded;
+      },
+      async updateRefundRecovery(dealId, input) {
+        const updated = getRepo().updateRefundRecovery(dealId, input);
+        refresh();
+        return updated;
+      },
+      async updateSettings(patch) {
+        getRepo().updateSettings(patch);
+        refresh();
+      },
+      async createShareLink(dealId) {
+        const link = getRepo().createShareLink(dealId);
+        refresh();
+        return link;
+      },
+      async revokeShareLink(linkId) {
+        getRepo().revokeShareLink(linkId);
+        refresh();
+      },
+      async resetDemo() {
+        getRepo().resetDemo();
+        refresh();
+      },
+    }),
+    [getRepo, refresh, snapshot]
   );
 
-  const handleToggleReveal = useCallback((dealId: string) => {
-    setRevealedIds((current) => ({
-      ...current,
-      [dealId]: !current[dealId],
-    }));
-  }, []);
-
-  const handleResetDemo = useCallback(() => {
-    const repo = getRepo();
-    repo.resetDemo();
-    setWorkspace(readWorkspaceState(repo, new Date()));
-    setRevealedIds({});
-    showToast("Demo sandbox reset", true);
-  }, [getRepo, showToast]);
-
-  const handleQuickAddClick = useCallback(() => {
-    showToast("Quick-Add sheet coming next");
-  }, [showToast]);
-
-  const { snapshot, inStockSummaries, closedDeals, overviewMetrics } = workspace;
+  const usedBytes = calculateStorageUsedBytes(snapshot.deals);
+  const percent = Math.min(
+    100,
+    Math.max(
+      usedBytes > 0 ? 1 : 0,
+      Math.round((usedBytes / STORAGE_QUOTA_BYTES) * 100)
+    )
+  );
 
   return (
-    <AppShell
-      activeTab={activeTab}
-      onSelectTab={setActiveTab}
-      activeStockCount={inStockSummaries.length}
-      onQuickAddClick={handleQuickAddClick}
-      toastMessage={toastMessage}
+    <WorkspaceApp
+      controller={controller}
       modeLabel="Demo sandbox"
       storageLabel="Demo storage"
-      storageValue="Local only"
+      storageValue={formatBytes(usedBytes)}
       storageCaption="Zero passwords stored"
-      onResetDemo={handleResetDemo}
-    >
-      {activeTab === "stock" && (
-        <InStockView
-          summaries={inStockSummaries}
-          viewMode={snapshot.preferences.stockViewMode}
-          onChangeViewMode={handleChangeViewMode}
-          revealedIds={revealedIds}
-          onToggleReveal={handleToggleReveal}
-        />
-      )}
-
-      {activeTab === "overview" && (
-        <OverviewPreview
-          metrics={overviewMetrics}
-          onGoToStock={() => setActiveTab("stock")}
-        />
-      )}
-
-      {activeTab === "history" && <HistoryPreview closedDeals={closedDeals} />}
-
-      {activeTab === "settings" && (
-        <SettingsPreview
-          settings={snapshot.settings}
-          onResetDemo={handleResetDemo}
-        />
-      )}
-    </AppShell>
+      storagePercent={percent}
+      clock={clock}
+    />
   );
 }

@@ -1,0 +1,228 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  confirmLiveProofUploadAction,
+  createLiveShareLinkAction,
+  createPresignedProofDownloadUrlAction,
+  createPresignedProofUploadAction,
+  deleteLiveDealAction,
+  markLiveDealRefundedAction,
+  markLiveDealSoldAction,
+  quickAddLiveDealAction,
+  recordLiveTradeAction,
+  removeLiveProofFileAction,
+  revokeLiveShareLinkAction,
+  setLiveViewModeAction,
+  updateLiveDealAction,
+  updateLiveOwnerChainAction,
+  updateLiveRefundRecoveryAction,
+  updateLiveSettingsAction,
+} from "@/app/app/actions";
+import { calculateStorageUsedBytes } from "@/lib/domain/calculations";
+import {
+  formatBytes,
+  STORAGE_QUOTA_BYTES,
+} from "@/lib/domain/storage-validation";
+import type {
+  ProofCategory,
+  ProofFileUploadInput,
+  WorkspaceSnapshot,
+} from "@/lib/domain/types";
+import type { WorkspaceController } from "@/lib/repository/workspace-adapter";
+import { WorkspaceApp } from "@/components/workspace/WorkspaceApp";
+
+interface LiveWorkspaceProps {
+  initialSnapshot: WorkspaceSnapshot;
+  ownerEmail: string;
+}
+
+async function uploadFileDirectToS3(
+  dealHint: string,
+  category: ProofCategory,
+  file: File
+): Promise<ProofFileUploadInput & { category: ProofCategory }> {
+  const { uploadUrl, storageKey } = await createPresignedProofUploadAction({
+    dealHint,
+    fileName: file.name,
+    mimeType: file.type,
+    fileSizeBytes: file.size,
+  });
+
+  const putRes = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+  if (!putRes.ok) {
+    throw new Error("Direct S3 proof upload failed.");
+  }
+
+  return {
+    category,
+    displayName: file.name,
+    mimeType: file.type,
+    fileSizeBytes: file.size,
+    storageKey,
+  };
+}
+
+export function LiveWorkspace({
+  initialSnapshot,
+  ownerEmail,
+}: LiveWorkspaceProps) {
+  const router = useRouter();
+  const [snapshot, setSnapshot] = useState<WorkspaceSnapshot>(initialSnapshot);
+
+  const controller = useMemo<WorkspaceController>(
+    () => ({
+      mode: "live",
+      snapshot,
+      async setStockViewMode(mode) {
+        setSnapshot(await setLiveViewModeAction(mode));
+      },
+      async quickAddDeal(input, skinFile) {
+        const initialSkinProof = skinFile
+          ? await uploadFileDirectToS3("quick-add", "skin_image", skinFile)
+          : null;
+        const { dealId, snapshot: next } = await quickAddLiveDealAction({
+          ...input,
+          initialSkinProof,
+        });
+        setSnapshot(next);
+        const created = next.deals.find((d) => d.id === dealId);
+        if (!created) throw new Error("Deal creation failed.");
+        return created;
+      },
+      async updateDeal(dealId, patch) {
+        const next = await updateLiveDealAction(dealId, patch);
+        setSnapshot(next);
+        const updated = next.deals.find((d) => d.id === dealId);
+        if (!updated) throw new Error("Deal not found.");
+        return updated;
+      },
+      async deleteDeal(dealId) {
+        setSnapshot(await deleteLiveDealAction(dealId));
+      },
+      async updateOwnerChain(dealId, entries) {
+        const next = await updateLiveOwnerChainAction(dealId, entries);
+        setSnapshot(next);
+        const updated = next.deals.find((d) => d.id === dealId);
+        if (!updated) throw new Error("Deal not found.");
+        return updated;
+      },
+      async uploadProofFile(dealId, category, file) {
+        const uploaded = await uploadFileDirectToS3(dealId, category, file);
+        const { proofId, snapshot: next } = await confirmLiveProofUploadAction(
+          dealId,
+          uploaded
+        );
+        setSnapshot(next);
+        const deal = next.deals.find((d) => d.id === dealId);
+        const record = deal?.proofFiles.find((p) => p.id === proofId);
+        if (!record) throw new Error("Proof record missing.");
+        return record;
+      },
+      async removeProofFile(dealId, proofId) {
+        setSnapshot(await removeLiveProofFileAction(dealId, proofId));
+      },
+      async getProofDownloadBytes(_deal, proof) {
+        if (!proof.storageKey) {
+          throw new Error("Missing storage key.");
+        }
+        const url = await createPresignedProofDownloadUrlAction(
+          proof.storageKey
+        );
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Failed to download proof object.");
+        return new Uint8Array(await res.arrayBuffer());
+      },
+      async getProofPreviewUrl(proof) {
+        if (!proof.storageKey) return null;
+        return createPresignedProofDownloadUrlAction(proof.storageKey);
+      },
+      async markSold(dealId, input) {
+        const next = await markLiveDealSoldAction(dealId, input);
+        setSnapshot(next);
+        const sold = next.deals.find((d) => d.id === dealId);
+        if (!sold) throw new Error("Deal not found.");
+        return sold;
+      },
+      async recordTrade(outgoingDealId, input, incomingSkinFile) {
+        const incomingSkinProof = incomingSkinFile
+          ? await uploadFileDirectToS3(
+              "trade-in",
+              "skin_image",
+              incomingSkinFile
+            )
+          : null;
+        const { incomingDealId, snapshot: next } = await recordLiveTradeAction(
+          outgoingDealId,
+          { ...input, incomingSkinProof }
+        );
+        setSnapshot(next);
+        const outgoingDeal = next.deals.find((d) => d.id === outgoingDealId);
+        const incomingDeal = next.deals.find((d) => d.id === incomingDealId);
+        const trade = next.trades?.[0];
+        if (!outgoingDeal || !incomingDeal || !trade) {
+          throw new Error("Trade confirmation failed.");
+        }
+        return { outgoingDeal, incomingDeal, trade };
+      },
+      async markRefunded(dealId, input) {
+        const next = await markLiveDealRefundedAction(dealId, input);
+        setSnapshot(next);
+        const refunded = next.deals.find((d) => d.id === dealId);
+        if (!refunded) throw new Error("Deal not found.");
+        return refunded;
+      },
+      async updateRefundRecovery(dealId, input) {
+        const next = await updateLiveRefundRecoveryAction(dealId, input);
+        setSnapshot(next);
+        const updated = next.deals.find((d) => d.id === dealId);
+        if (!updated) throw new Error("Deal not found.");
+        return updated;
+      },
+      async updateSettings(patch) {
+        setSnapshot(await updateLiveSettingsAction(patch));
+      },
+      async createShareLink(dealId) {
+        const { link, snapshot: next } = await createLiveShareLinkAction(dealId);
+        setSnapshot(next);
+        return link;
+      },
+      async revokeShareLink(linkId) {
+        setSnapshot(await revokeLiveShareLinkAction(linkId));
+      },
+      async signOut() {
+        await fetch("/api/auth/sign-out", {
+          method: "POST",
+          credentials: "include",
+        });
+        router.push("/sign-in");
+      },
+    }),
+    [router, snapshot]
+  );
+
+  const usedBytes = calculateStorageUsedBytes(snapshot.deals);
+  const percent = Math.min(
+    100,
+    Math.max(
+      usedBytes > 0 ? 1 : 0,
+      Math.round((usedBytes / STORAGE_QUOTA_BYTES) * 100)
+    )
+  );
+
+  return (
+    <WorkspaceApp
+      controller={controller}
+      modeLabel={`Live (${ownerEmail})`}
+      storageLabel="Neon S3 quota"
+      storageValue={`${formatBytes(usedBytes)} / 5 GB`}
+      storageCaption="Untouched proofs · zero passwords"
+      storagePercent={percent}
+    />
+  );
+}
