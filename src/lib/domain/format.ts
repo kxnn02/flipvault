@@ -27,3 +27,17 @@ export function maskUsername(username: string): string {
   }
   return `${trimmed.slice(0, 2)}••••${trimmed.slice(-2)}`;
 }
+
+export function parseWholePhp(raw: string): number {
+  const digits = raw.replace(/[^\d]/g, "");
+  return digits ? Number.parseInt(digits, 10) : 0;
+}
+
+export function sanitizeInt(value: number, min = 0): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.max(min, Math.trunc(value));
+}
+
+export function formatDealCode(seq: number): string {
+  return `FV-${String(seq).padStart(3, "0")}`;
+}

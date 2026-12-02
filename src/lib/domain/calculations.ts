@@ -287,8 +287,11 @@ export function calculateOverviewMetrics(
     budgetCap > 0 ? Math.min(100, Math.round((cashTiedUp / budgetCap) * 100)) : 0;
   const attentionItems = inStockSummaries.filter((item) => item.needsAttention);
 
-  const nowYear = now.getUTCFullYear();
-  const nowMonth = now.getUTCMonth();
+  // Philippine Standard Time (UTC+8) month boundary for local reseller rollups
+  const PHT_OFFSET_MS = 8 * 3_600_000;
+  const phtNow = new Date(now.getTime() + PHT_OFFSET_MS);
+  const nowYear = phtNow.getUTCFullYear();
+  const nowMonth = phtNow.getUTCMonth();
 
   let allTimeNetProfit = 0;
   let thisMonthNetProfit = 0;
@@ -301,7 +304,9 @@ export function calculateOverviewMetrics(
     if (realized !== null) {
       allTimeNetProfit += realized;
       if (deal.closedAt) {
-        const closedDate = new Date(deal.closedAt);
+        const closedDate = new Date(
+          new Date(deal.closedAt).getTime() + PHT_OFFSET_MS
+        );
         if (
           closedDate.getUTCFullYear() === nowYear &&
           closedDate.getUTCMonth() === nowMonth

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Info, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import {
   calculateProjectedProfit,
   calculateTotalCost,
   checkUsernameHistory,
 } from "@/lib/domain/calculations";
-import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
+import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import {
   VALORANT_RANKS,
@@ -17,6 +17,7 @@ import {
   type WorkspaceSettings,
 } from "@/lib/domain/types";
 import { DraggableSheet } from "./DraggableSheet";
+import { FlagToggleStrip, UsernameHistoryBanner } from "./shared";
 
 interface QuickAddSheetProps {
   open: boolean;
@@ -27,11 +28,6 @@ interface QuickAddSheetProps {
     input: Omit<QuickAddDealInput, "initialSkinProof">,
     skinFile?: File | null
   ) => Promise<void>;
-}
-
-function parseIntField(raw: string): number {
-  const digits = raw.replace(/[^\d]/g, "");
-  return digits ? Number.parseInt(digits, 10) : 0;
 }
 
 export function QuickAddSheet({
@@ -81,11 +77,11 @@ export function QuickAddSheet({
   }, [open, settings]);
 
   const usernameHistory = checkUsernameHistory(deals, loginUsername);
-  const buyNum = parseIntField(buyPrice);
-  const targetNum = parseIntField(targetSellPrice);
-  const mmBuyNum = parseIntField(mmFeeBuy);
-  const outNum = parseIntField(transferFeeOut);
-  const inNum = parseIntField(transferFeeIn);
+  const buyNum = parseWholePhp(buyPrice);
+  const targetNum = parseWholePhp(targetSellPrice);
+  const mmBuyNum = parseWholePhp(mmFeeBuy);
+  const outNum = parseWholePhp(transferFeeOut);
+  const inNum = parseWholePhp(transferFeeIn);
 
   const totalCost = calculateTotalCost({
     buyPrice: buyNum,
@@ -230,74 +226,10 @@ export function QuickAddSheet({
             className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm fv-mono font-medium"
           />
 
-          {usernameHistory.status === "duplicate_active" && (
-            <div
-              role="alert"
-              data-testid="quick-add-duplicate-error"
-              className="rounded-xl p-3 text-xs font-semibold flex items-start gap-2"
-              style={{
-                backgroundColor: "var(--fv-red-soft)",
-                color: "var(--fv-red)",
-              }}
-            >
-              <AlertTriangle
-                className="w-4 h-4 shrink-0 mt-0.5"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              <span>
-                Blocked: {loginUsername.trim()} is already In Stock as{" "}
-                {usernameHistory.dealCode}.
-              </span>
-            </div>
-          )}
-
-          {usernameHistory.status === "prior_refunded" && (
-            <div
-              role="alert"
-              data-testid="quick-add-pullback-warning"
-              className="rounded-xl p-3 text-xs font-semibold flex items-start gap-2"
-              style={{
-                backgroundColor: "var(--fv-red-soft)",
-                color: "var(--fv-red)",
-              }}
-            >
-              <AlertTriangle
-                className="w-4 h-4 shrink-0 mt-0.5"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              <div>
-                <div>
-                  Pullback warning: previously Refunded on{" "}
-                  {usernameHistory.dealCode}!
-                </div>
-                {usernameHistory.refundNote && (
-                  <div className="font-medium mt-0.5">
-                    {usernameHistory.refundNote}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {usernameHistory.status === "prior_closed" && (
-            <div
-              role="status"
-              data-testid="quick-add-history-notice"
-              className="rounded-xl p-3 text-xs font-medium fv-subtle flex items-start gap-2"
-            >
-              <Info
-                className="w-4 h-4 shrink-0 mt-0.5 fv-muted"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              <span>
-                Previously {usernameHistory.priorStatus} as{" "}
-                {usernameHistory.dealCode}. Re-buy allowed.
-              </span>
-            </div>
-          )}
+          <UsernameHistoryBanner
+            username={loginUsername}
+            history={usernameHistory}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -443,48 +375,7 @@ export function QuickAddSheet({
           <span className="block text-xs font-semibold fv-muted">
             Verification Flags
           </span>
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { key: "wtr", label: "WTR" },
-                { key: "receipts", label: "Receipts" },
-                { key: "cleanPremier", label: "Clean Premier" },
-              ] as const
-            ).map(({ key, label }) => {
-              const active = flags[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() =>
-                    setFlags((prev) => ({ ...prev, [key]: !prev[key] }))
-                  }
-                  className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
-                  style={
-                    active
-                      ? {
-                          backgroundColor: "var(--fv-accent-bg)",
-                          color: "var(--fv-accent-fg)",
-                        }
-                      : {
-                          backgroundColor: "var(--fv-subtle)",
-                          color: "var(--fv-muted)",
-                        }
-                  }
-                >
-                  {active && (
-                    <Check
-                      className="w-3.5 h-3.5"
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <FlagToggleStrip flags={flags} onChange={setFlags} />
         </div>
 
         <div className="space-y-1">

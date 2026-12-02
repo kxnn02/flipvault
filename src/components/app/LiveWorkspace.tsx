@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  cleanupOrphanedProofObjectAction,
   confirmLiveProofUploadAction,
   createLiveShareLinkAction,
   createPresignedProofDownloadUrlAction,
@@ -86,14 +87,23 @@ export function LiveWorkspace({
         const initialSkinProof = skinFile
           ? await uploadFileDirectToS3("quick-add", "skin_image", skinFile)
           : null;
-        const { dealId, snapshot: next } = await quickAddLiveDealAction({
-          ...input,
-          initialSkinProof,
-        });
-        setSnapshot(next);
-        const created = next.deals.find((d) => d.id === dealId);
-        if (!created) throw new Error("Deal creation failed.");
-        return created;
+        try {
+          const { dealId, snapshot: next } = await quickAddLiveDealAction({
+            ...input,
+            initialSkinProof,
+          });
+          setSnapshot(next);
+          const created = next.deals.find((d) => d.id === dealId);
+          if (!created) throw new Error("Deal creation failed.");
+          return created;
+        } catch (error) {
+          if (initialSkinProof?.storageKey) {
+            await cleanupOrphanedProofObjectAction(
+              initialSkinProof.storageKey
+            ).catch(() => {});
+          }
+          throw error;
+        }
       },
       async updateDeal(dealId, patch) {
         const next = await updateLiveDealAction(dealId, patch);
@@ -157,18 +167,28 @@ export function LiveWorkspace({
               incomingSkinFile
             )
           : null;
-        const { incomingDealId, snapshot: next } = await recordLiveTradeAction(
-          outgoingDealId,
-          { ...input, incomingSkinProof }
-        );
-        setSnapshot(next);
-        const outgoingDeal = next.deals.find((d) => d.id === outgoingDealId);
-        const incomingDeal = next.deals.find((d) => d.id === incomingDealId);
-        const trade = next.trades?.[0];
-        if (!outgoingDeal || !incomingDeal || !trade) {
-          throw new Error("Trade confirmation failed.");
+        try {
+          const { incomingDealId, snapshot: next } =
+            await recordLiveTradeAction(outgoingDealId, {
+              ...input,
+              incomingSkinProof,
+            });
+          setSnapshot(next);
+          const outgoingDeal = next.deals.find((d) => d.id === outgoingDealId);
+          const incomingDeal = next.deals.find((d) => d.id === incomingDealId);
+          const trade = next.trades?.[0];
+          if (!outgoingDeal || !incomingDeal || !trade) {
+            throw new Error("Trade confirmation failed.");
+          }
+          return { outgoingDeal, incomingDeal, trade };
+        } catch (error) {
+          if (incomingSkinProof?.storageKey) {
+            await cleanupOrphanedProofObjectAction(
+              incomingSkinProof.storageKey
+            ).catch(() => {});
+          }
+          throw error;
         }
-        return { outgoingDeal, incomingDeal, trade };
       },
       async markRefunded(dealId, input) {
         const next = await markLiveDealRefundedAction(dealId, input);

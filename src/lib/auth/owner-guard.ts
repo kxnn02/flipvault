@@ -13,6 +13,19 @@ export type OwnerGuardResult =
       email?: string;
     };
 
+export function isValidAuthProxyPath(segments: string[]): boolean {
+  if (!Array.isArray(segments) || segments.length === 0) {
+    return false;
+  }
+  return segments.every(
+    (segment) =>
+      segment.length > 0 &&
+      segment !== "." &&
+      segment !== ".." &&
+      /^[a-zA-Z0-9._-]+$/.test(segment)
+  );
+}
+
 export function evaluateOwnerSession(
   session: AuthSessionLike | null | undefined,
   ownerEmail: string | undefined | null

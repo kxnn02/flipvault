@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isValidAuthProxyPath } from "@/lib/auth/owner-guard";
 import { getNeonAuthBaseUrl } from "@/lib/auth/server";
 
 function stripDomainFromSetCookie(headerValue: string): string {
@@ -18,6 +19,13 @@ async function proxyAuthRequest(
   }
 
   const { path } = await context.params;
+  if (!isValidAuthProxyPath(path)) {
+    return NextResponse.json(
+      { error: "Invalid authentication endpoint path." },
+      { status: 400 }
+    );
+  }
+
   const targetUrl = new URL(`${baseUrl}/${path.join("/")}`);
   targetUrl.search = request.nextUrl.search;
 

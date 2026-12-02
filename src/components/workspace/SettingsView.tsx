@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, LogOut, RotateCcw, Save } from "lucide-react";
+import { parseWholePhp } from "@/lib/domain/format";
 import {
   formatBytes,
   STORAGE_QUOTA_BYTES,
@@ -11,6 +12,7 @@ import type {
   UpdateSettingsInput,
   WorkspaceSnapshot,
 } from "@/lib/domain/types";
+import { triggerBlobDownload } from "./shared";
 
 interface SettingsViewProps {
   mode: "demo" | "live";
@@ -20,23 +22,6 @@ interface SettingsViewProps {
   onNotify: (message: string, haptic?: boolean) => void;
   onResetDemo?: () => Promise<void>;
   onSignOut?: () => Promise<void>;
-}
-
-function parseIntField(raw: string): number {
-  const digits = raw.replace(/[^\d]/g, "");
-  return digits ? Number.parseInt(digits, 10) : 0;
-}
-
-function triggerTextDownload(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
 }
 
 export function SettingsView({
@@ -88,17 +73,21 @@ export function SettingsView({
     event.preventDefault();
     setSaving(true);
     try {
-      const warn = Math.max(1, parseIntField(agingWarnDays));
-      const urgent = Math.max(warn, parseIntField(agingUrgentDays));
+      const warn = Math.max(1, parseWholePhp(agingWarnDays));
+      const urgent = Math.max(warn, parseWholePhp(agingUrgentDays));
       await onSaveSettings({
-        budgetCap: parseIntField(budgetCap),
-        defaultMmFeeBuy: parseIntField(defaultMmFeeBuy),
-        defaultTransferFeeOut: parseIntField(defaultTransferFeeOut),
-        defaultTransferFeeIn: parseIntField(defaultTransferFeeIn),
+        budgetCap: parseWholePhp(budgetCap),
+        defaultMmFeeBuy: parseWholePhp(defaultMmFeeBuy),
+        defaultTransferFeeOut: parseWholePhp(defaultTransferFeeOut),
+        defaultTransferFeeIn: parseWholePhp(defaultTransferFeeIn),
         agingWarnDays: warn,
         agingUrgentDays: urgent,
       });
       onNotify("Settings saved", true);
+    } catch (error) {
+      onNotify(
+        error instanceof Error ? error.message : "Could not save settings."
+      );
     } finally {
       setSaving(false);
     }
@@ -106,13 +95,13 @@ export function SettingsView({
 
   function handleExportJson() {
     const content = buildWorkspaceJson(snapshot, new Date());
-    triggerTextDownload("flipvault-backup.json", content, "application/json");
+    triggerBlobDownload("flipvault-backup.json", content, "application/json");
     onNotify("Exported JSON backup", true);
   }
 
   function handleExportCsv() {
     const content = buildWorkspaceCsv(snapshot.deals);
-    triggerTextDownload("flipvault-deals.csv", content, "text/csv;charset=utf-8");
+    triggerBlobDownload("flipvault-deals.csv", content, "text/csv;charset=utf-8");
     onNotify("Exported CSV ledger", true);
   }
 

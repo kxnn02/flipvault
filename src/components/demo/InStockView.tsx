@@ -9,10 +9,10 @@ import { buildFbCaption } from "@/lib/domain/templates";
 import type {
   Deal,
   DealSummary,
-  SkinBannerVariant,
   StockFilter,
   StockViewMode,
 } from "@/lib/domain/types";
+import { BANNER_CLASS } from "@/components/workspace/shared";
 import { AgingPill } from "./AgingPill";
 import { MaskedUsernameButton } from "./MaskedUsernameButton";
 
@@ -22,15 +22,10 @@ interface InStockViewProps {
   onChangeViewMode: (mode: StockViewMode) => void;
   revealedIds: Record<string, boolean>;
   onToggleReveal: (dealId: string) => void;
+  skinPreviewUrls?: Record<string, string>;
   onOpenDeal?: (dealId: string) => void;
   onCopyText?: (text: string, label: string) => void;
 }
-
-const BANNER_CLASS: Record<SkinBannerVariant, string> = {
-  "skin-1": "fv-skin-1",
-  "skin-2": "fv-skin-2",
-  "skin-3": "fv-skin-3",
-};
 
 const SPRING_TRANSITION = {
   type: "spring" as const,
@@ -38,11 +33,13 @@ const SPRING_TRANSITION = {
   duration: 0.32,
 };
 
-function findSkinDataUrl(deal: Deal): string | null {
-  const skin = deal.proofFiles.find(
-    (file) => file.category === "skin_image" && file.dataUrl
-  );
-  return skin?.dataUrl ?? null;
+function findSkinPreviewUrl(
+  deal: Deal,
+  skinPreviewUrls?: Record<string, string>
+): string | null {
+  const skin = deal.proofFiles.find((file) => file.category === "skin_image");
+  if (!skin) return null;
+  return skin.dataUrl ?? skinPreviewUrls?.[deal.id] ?? null;
 }
 
 export function InStockView({
@@ -51,6 +48,7 @@ export function InStockView({
   onChangeViewMode,
   revealedIds,
   onToggleReveal,
+  skinPreviewUrls,
   onOpenDeal,
   onCopyText,
 }: InStockViewProps) {
@@ -243,7 +241,7 @@ export function InStockView({
           {filteredSummaries.map((item) => {
             const { deal } = item;
             const isRevealed = Boolean(revealedIds[deal.id]);
-            const skinDataUrl = findSkinDataUrl(deal);
+            const skinDataUrl = findSkinPreviewUrl(deal, skinPreviewUrls);
 
             return (
               <article
@@ -284,7 +282,7 @@ export function InStockView({
                       <span className="fv-mono">{deal.dealCode}</span>
                       <span>— Peak {deal.peakRank}</span>
                       {deal.tradedFromCode && (
-                        <span className="px-1.5 py-0.5 rounded bg-black/50 text-[11px]">
+                        <span className="px-2 py-0.5 rounded bg-black/50 text-xs">
                           Traded from {deal.tradedFromCode}
                         </span>
                       )}
@@ -492,14 +490,29 @@ export function InStockView({
                   >
                     {formatSignedPhp(item.projectedProfit)}
                   </div>
-                  <MaskedUsernameButton
-                    dealCode={deal.dealCode}
-                    loginUsername={deal.loginUsername}
-                    maskedUsername={item.maskedUsername}
-                    isRevealed={isRevealed}
-                    onToggle={() => onToggleReveal(deal.id)}
-                    compact
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyFb(deal)}
+                      aria-label={`Copy FB for ${deal.dealCode}`}
+                      className="min-h-[44px] px-2.5 rounded-xl fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1"
+                    >
+                      <Copy
+                        className="w-3.5 h-3.5 shrink-0"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                      <span>Copy FB</span>
+                    </button>
+                    <MaskedUsernameButton
+                      dealCode={deal.dealCode}
+                      loginUsername={deal.loginUsername}
+                      maskedUsername={item.maskedUsername}
+                      isRevealed={isRevealed}
+                      onToggle={() => onToggleReveal(deal.id)}
+                      compact
+                    />
+                  </div>
                 </div>
               </article>
             );

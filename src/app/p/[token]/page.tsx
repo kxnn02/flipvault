@@ -103,10 +103,13 @@ export default async function PublicProofPage({
 }) {
   const { token } = await params;
 
+  const isDemoToken = token.startsWith("demo-");
   const result = await loadPublicProofPack(token, {
-    findByToken: isDatabaseConfigured()
-      ? (t) => findPublicProofRecordByToken(t)
-      : findDemoProofRecord,
+    findByToken: isDemoToken
+      ? findDemoProofRecord
+      : isDatabaseConfigured()
+        ? (t) => findPublicProofRecordByToken(t)
+        : async () => null,
     storageProvider: isS3Configured()
       ? getStorageProvider()
       : {

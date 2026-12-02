@@ -98,7 +98,7 @@ export function DraggableSheet({
         transition={
           dragging
             ? { duration: 0 }
-            : { type: "spring", bounce: 0.12, duration: 0.32 }
+            : { type: "spring", bounce: 0, duration: 0.35 }
         }
         className="relative w-full sm:max-w-lg max-h-[90dvh] rounded-t-[24px] sm:rounded-[24px] fv-surface flex flex-col overflow-hidden"
         style={{ overscrollBehavior: "contain" }}

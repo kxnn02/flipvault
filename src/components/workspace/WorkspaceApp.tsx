@@ -50,6 +50,9 @@ export function WorkspaceApp({
   const [tradeDeal, setTradeDeal] = useState<Deal | null>(null);
   const [refundDeal, setRefundDeal] = useState<Deal | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [skinPreviewUrls, setSkinPreviewUrls] = useState<
+    Record<string, string>
+  >({});
   const [internalNow, setInternalNow] = useState<Date>(
     () => clock ?? new Date()
   );
@@ -63,6 +66,29 @@ export function WorkspaceApp({
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, [clock]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadCardSkinPreviews() {
+      const next: Record<string, string> = {};
+      for (const deal of snapshot.deals) {
+        if (deal.status !== "in_stock") continue;
+        const skin = deal.proofFiles.find((f) => f.category === "skin_image");
+        if (!skin) continue;
+        if (skin.dataUrl) {
+          next[deal.id] = skin.dataUrl;
+        } else if (skin.storageKey) {
+          const url = await controller.getProofPreviewUrl(skin).catch(() => null);
+          if (url) next[deal.id] = url;
+        }
+      }
+      if (!cancelled) setSkinPreviewUrls(next);
+    }
+    void loadCardSkinPreviews();
+    return () => {
+      cancelled = true;
+    };
+  }, [controller, snapshot.deals]);
 
   const now = clock ?? internalNow;
 
@@ -166,7 +192,6 @@ export function WorkspaceApp({
       {selectedDeal ? (
         <DealDetailView
           deal={selectedDeal}
-          allDeals={snapshot.deals}
           settings={snapshot.settings}
           boundEmailSuggestions={boundEmailSuggestions}
           shareLinks={(snapshot.shareLinks ?? []).filter(
@@ -230,6 +255,7 @@ export function WorkspaceApp({
               onToggleReveal={(id) =>
                 setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }))
               }
+              skinPreviewUrls={skinPreviewUrls}
               onOpenDeal={(id) => setSelectedDealId(id)}
               onCopyText={handleCopyText}
             />

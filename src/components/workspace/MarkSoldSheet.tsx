@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { calculateTotalCost } from "@/lib/domain/calculations";
-import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
+import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
 import type { Deal, MarkSoldInput, WorkspaceSettings } from "@/lib/domain/types";
 import { DraggableSheet } from "./DraggableSheet";
 
@@ -11,11 +11,6 @@ interface MarkSoldSheetProps {
   settings: WorkspaceSettings;
   onClose: () => void;
   onSubmit: (dealId: string, input: MarkSoldInput) => Promise<void>;
-}
-
-function parseIntField(raw: string): number {
-  const digits = raw.replace(/[^\d]/g, "");
-  return digits ? Number.parseInt(digits, 10) : 0;
 }
 
 export function MarkSoldSheet({
@@ -30,27 +25,30 @@ export function MarkSoldSheet({
     String(settings.defaultTransferFeeIn)
   );
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!deal) return;
     setActualSellPrice(String(deal.targetSellPrice));
     setMmFeeSell(String(deal.mmFeeSell));
     setTransferFeeIn(String(deal.transferFeeIn ?? settings.defaultTransferFeeIn));
+    setErrorMsg(null);
     setSubmitting(false);
   }, [deal, settings.defaultTransferFeeIn]);
 
   if (!deal) return null;
 
   const totalCost = calculateTotalCost(deal);
-  const sellNum = parseIntField(actualSellPrice);
-  const mmNum = parseIntField(mmFeeSell);
-  const inNum = parseIntField(transferFeeIn);
+  const sellNum = parseWholePhp(actualSellPrice);
+  const mmNum = parseWholePhp(mmFeeSell);
+  const inNum = parseWholePhp(transferFeeIn);
   const realizedProfit = sellNum - totalCost - mmNum - inNum;
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!deal) return;
     setSubmitting(true);
+    setErrorMsg(null);
     try {
       await onSubmit(deal.id, {
         actualSellPrice: sellNum,
@@ -58,6 +56,10 @@ export function MarkSoldSheet({
         transferFeeIn: inNum,
       });
       onClose();
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error ? error.message : "Could not mark deal sold."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -159,6 +161,19 @@ export function MarkSoldSheet({
             />
           </div>
         </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="rounded-xl p-3 text-xs font-semibold"
+            style={{
+              backgroundColor: "var(--fv-red-soft)",
+              color: "var(--fv-red)",
+            }}
+          >
+            {errorMsg}
+          </div>
+        )}
       </form>
     </DraggableSheet>
   );

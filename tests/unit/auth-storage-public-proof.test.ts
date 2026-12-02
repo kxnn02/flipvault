@@ -1,6 +1,9 @@
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { evaluateOwnerSession } from "@/lib/auth/owner-guard";
+import {
+  evaluateOwnerSession,
+  isValidAuthProxyPath,
+} from "@/lib/auth/owner-guard";
 import {
   deals,
   ownerChainEntries,
@@ -10,8 +13,15 @@ import {
   trades,
   workspaceSettings,
 } from "@/lib/db/schema";
+import type { FlipVaultDb } from "@/lib/db";
+import { calculateOverviewMetrics } from "@/lib/domain/calculations";
+import { createDemoSeedSnapshot } from "@/lib/domain/seed";
 import { MAX_PROOF_FILE_BYTES } from "@/lib/domain/storage-validation";
 import { loadPublicProofPack } from "@/lib/proof/public-proof";
+import {
+  deleteNeonDeal,
+  removeNeonProofFile,
+} from "@/lib/repository/neon-repository";
 import { createInMemoryStorageProvider } from "@/lib/storage/storage-provider";
 
 const BASE_TIME = new Date("2026-04-10T12:00:00.000Z");
@@ -200,5 +210,95 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
       now: () => BASE_TIME,
     });
     expect(revoked).toEqual({ ok: false, reason: "revoked" });
+  });
+
+  it("validates auth proxy path segments, deletes S3 objects on Neon deal/proof removal, and respects PHT month boundaries", async () => {
+    expect(isValidAuthProxyPath(["get-session"])).toBe(true);
+    expect(isValidAuthProxyPath(["sign-in", "social"])).toBe(true);
+    expect(isValidAuthProxyPath([])).toBe(false);
+    expect(isValidAuthProxyPath(["..", "admin"])).toBe(false);
+    expect(isValidAuthProxyPath(["foo?bar=1"])).toBe(false);
+
+    // Fake minimal Drizzle DB verifying deleteNeonDeal & removeNeonProofFile invoke StorageProvider.deleteObject
+    const fakeStorage = createInMemoryStorageProvider();
+    const deletedDealIds: string[] = [];
+    const deletedProofIds: string[] = [];
+    const fakeDb = {
+      select() {
+        return {
+          from(table: unknown) {
+            return {
+              where() {
+                if (table === proofFiles) {
+                  return Promise.resolve([
+                    { id: "pf-1", storageKey: "proofs/fv-001/skin.png" },
+                  ]);
+                }
+                return {
+                  limit: () =>
+                    Promise.resolve([
+                      { id: "pf-1", storageKey: "proofs/fv-001/skin.png" },
+                    ]),
+                };
+              },
+            };
+          },
+        };
+      },
+      delete(table: unknown) {
+        return {
+          where() {
+            if (table === deals) deletedDealIds.push("deal-1");
+            if (table === proofFiles) deletedProofIds.push("pf-1");
+            return Promise.resolve();
+          },
+        };
+      },
+    } as unknown as FlipVaultDb;
+
+    // removeNeonProofFile uses .select().from().where().limit(1)
+    const fakeDbForProof = {
+      select() {
+        return {
+          from() {
+            return {
+              where() {
+                return {
+                  limit: () =>
+                    Promise.resolve([
+                      { id: "pf-1", storageKey: "proofs/fv-001/single.png" },
+                    ]),
+                };
+              },
+            };
+          },
+        };
+      },
+      delete: fakeDb.delete,
+    } as unknown as FlipVaultDb;
+
+    await removeNeonProofFile("deal-1", "pf-1", fakeStorage, fakeDbForProof);
+    await deleteNeonDeal("deal-1", fakeStorage, fakeDb);
+    expect(fakeStorage.deletedKeys).toEqual([
+      "proofs/fv-001/single.png",
+      "proofs/fv-001/skin.png",
+    ]);
+    expect(deletedProofIds).toEqual(["pf-1"]);
+    expect(deletedDealIds).toEqual(["deal-1"]);
+
+    // 2026-04-30T16:30:00Z is 2026-05-01T00:30:00+08:00 (May in PHT)
+    const phtMay1 = new Date("2026-04-30T16:30:00.000Z");
+    const seed = createDemoSeedSnapshot(BASE_TIME);
+    const soldInMayPht = {
+      ...seed.deals[3],
+      closedAt: phtMay1.toISOString(),
+    };
+    const metrics = calculateOverviewMetrics(
+      [],
+      seed.settings,
+      [soldInMayPht],
+      phtMay1
+    );
+    expect(metrics.thisMonthNetProfit).toBe(720);
   });
 });

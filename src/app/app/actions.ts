@@ -98,6 +98,16 @@ export async function createPresignedProofDownloadUrlAction(
   return getStorageProvider().createPresignedGetUrl(storageKey);
 }
 
+export async function cleanupOrphanedProofObjectAction(
+  storageKey: string
+): Promise<void> {
+  await assertOwnerEmail();
+  if (!storageKey.startsWith("proofs/") || storageKey.includes("..")) {
+    throw new Error("Invalid proof storage key.");
+  }
+  await getStorageProvider().deleteObject(storageKey);
+}
+
 export async function quickAddLiveDealAction(
   input: QuickAddDealInput
 ): Promise<{ dealId: string; snapshot: WorkspaceSnapshot }> {

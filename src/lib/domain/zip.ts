@@ -104,32 +104,3 @@ export function createStoreZip(entries: ZipEntryInput[]): Uint8Array {
 
   return concatBytes([...localParts, centralBytes, eocd]);
 }
-
-export function readStoreZipEntries(
-  zipBytes: Uint8Array
-): Array<{ name: string; data: Uint8Array }> {
-  const decoder = new TextDecoder();
-  const view = new DataView(
-    zipBytes.buffer,
-    zipBytes.byteOffset,
-    zipBytes.byteLength
-  );
-  const results: Array<{ name: string; data: Uint8Array }> = [];
-  let offset = 0;
-
-  while (offset + 4 <= zipBytes.length) {
-    const sig = view.getUint32(offset, true);
-    if (sig !== 0x04034b50) break;
-    const compressedSize = view.getUint32(offset + 18, true);
-    const nameLen = view.getUint16(offset + 26, true);
-    const extraLen = view.getUint16(offset + 28, true);
-    const nameStart = offset + 30;
-    const dataStart = nameStart + nameLen + extraLen;
-    const name = decoder.decode(zipBytes.subarray(nameStart, nameStart + nameLen));
-    const data = zipBytes.slice(dataStart, dataStart + compressedSize);
-    results.push({ name, data });
-    offset = dataStart + compressedSize;
-  }
-
-  return results;
-}

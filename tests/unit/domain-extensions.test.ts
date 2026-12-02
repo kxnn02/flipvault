@@ -22,7 +22,35 @@ import {
   buildWorkspaceCsv,
   buildWorkspaceJson,
 } from "@/lib/domain/templates";
-import { createStoreZip, readStoreZipEntries } from "@/lib/domain/zip";
+import { createStoreZip } from "@/lib/domain/zip";
+
+function readStoreZipEntries(
+  zipBytes: Uint8Array
+): Array<{ name: string; data: Uint8Array }> {
+  const decoder = new TextDecoder();
+  const view = new DataView(
+    zipBytes.buffer,
+    zipBytes.byteOffset,
+    zipBytes.byteLength
+  );
+  const results: Array<{ name: string; data: Uint8Array }> = [];
+  let offset = 0;
+  while (offset + 4 <= zipBytes.length) {
+    const sig = view.getUint32(offset, true);
+    if (sig !== 0x04034b50) break;
+    const compressedSize = view.getUint32(offset + 18, true);
+    const nameLen = view.getUint16(offset + 26, true);
+    const extraLen = view.getUint16(offset + 28, true);
+    const nameStart = offset + 30;
+    const dataStart = nameStart + nameLen + extraLen;
+    results.push({
+      name: decoder.decode(zipBytes.subarray(nameStart, nameStart + nameLen)),
+      data: zipBytes.slice(dataStart, dataStart + compressedSize),
+    });
+    offset = dataStart + compressedSize;
+  }
+  return results;
+}
 
 const FIXED_NOW = new Date("2026-04-10T12:00:00.000Z");
 

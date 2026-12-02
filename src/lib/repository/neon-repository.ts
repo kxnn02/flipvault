@@ -14,6 +14,7 @@ import {
   calculateTotalCost,
   calculateTradeCarryover,
 } from "@/lib/domain/calculations";
+import { formatDealCode, sanitizeInt } from "@/lib/domain/format";
 import { DEFAULT_WORKSPACE_SETTINGS } from "@/lib/domain/seed";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import type {
@@ -43,18 +44,46 @@ import type { StorageProvider } from "@/lib/storage/storage-provider";
 
 const DAY_MS = 86_400_000;
 
-function sanitizeInt(value: number, min = 0): number {
-  if (!Number.isFinite(value)) return min;
-  return Math.max(min, Math.trunc(value));
-}
-
-function formatDealCode(seq: number): string {
-  return `FV-${String(seq).padStart(3, "0")}`;
-}
-
 function pickBannerVariant(seq: number): SkinBannerVariant {
   const variants: SkinBannerVariant[] = ["skin-1", "skin-2", "skin-3"];
   return variants[seq % variants.length];
+}
+
+async function lockOrCreateSettingsInTx(
+  tx: Parameters<Parameters<FlipVaultDb["transaction"]>[0]>[0],
+  ownerEmail: string
+) {
+  const normalized = ownerEmail.trim().toLowerCase();
+  let rows = await tx
+    .select()
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.ownerEmail, normalized))
+    .for("update");
+
+  if (!rows[0]) {
+    await tx
+      .insert(workspaceSettings)
+      .values({
+        ownerEmail: normalized,
+        budgetCap: DEFAULT_WORKSPACE_SETTINGS.budgetCap,
+        defaultMmFeeBuy: DEFAULT_WORKSPACE_SETTINGS.defaultMmFeeBuy,
+        defaultTransferFeeOut: DEFAULT_WORKSPACE_SETTINGS.defaultTransferFeeOut,
+        defaultTransferFeeIn: DEFAULT_WORKSPACE_SETTINGS.defaultTransferFeeIn,
+        agingWarnDays: DEFAULT_WORKSPACE_SETTINGS.agingWarnDays,
+        agingUrgentDays: DEFAULT_WORKSPACE_SETTINGS.agingUrgentDays,
+        nextDealSeq: 1,
+        stockViewMode: "cards",
+      })
+      .onConflictDoNothing();
+
+    rows = await tx
+      .select()
+      .from(workspaceSettings)
+      .where(eq(workspaceSettings.ownerEmail, normalized))
+      .for("update");
+  }
+
+  return rows[0];
 }
 
 async function ensureSettingsRow(db: FlipVaultDb, ownerEmail: string) {
@@ -304,13 +333,8 @@ export async function quickAddNeonDeal(
       );
     }
 
-    const normalizedEmail = ownerEmail.trim().toLowerCase();
-    const [settingsRow] = await tx
-      .select()
-      .from(workspaceSettings)
-      .where(eq(workspaceSettings.ownerEmail, normalizedEmail))
-      .limit(1);
-    const seq = settingsRow?.nextDealSeq ?? 1;
+    const settingsRow = await lockOrCreateSettingsInTx(tx, ownerEmail);
+    const seq = settingsRow.nextDealSeq;
     const dealCode = formatDealCode(seq);
     const now = new Date();
 
@@ -338,12 +362,10 @@ export async function quickAddNeonDeal(
       })
       .returning({ id: deals.id });
 
-    if (settingsRow) {
-      await tx
-        .update(workspaceSettings)
-        .set({ nextDealSeq: seq + 1, updatedAt: now })
-        .where(eq(workspaceSettings.id, settingsRow.id));
-    }
+    await tx
+      .update(workspaceSettings)
+      .set({ nextDealSeq: seq + 1, updatedAt: now })
+      .where(eq(workspaceSettings.id, settingsRow.id));
 
     if (input.initialSkinProof?.storageKey) {
       await tx.insert(proofFiles).values({
@@ -554,14 +576,9 @@ export async function recordNeonTrade(
       );
     }
 
-    const normalizedEmail = ownerEmail.trim().toLowerCase();
-    const [settingsRow] = await tx
-      .select()
-      .from(workspaceSettings)
-      .where(eq(workspaceSettings.ownerEmail, normalizedEmail))
-      .limit(1);
+    const settingsRow = await lockOrCreateSettingsInTx(tx, ownerEmail);
 
-    const seq = settingsRow?.nextDealSeq ?? 1;
+    const seq = settingsRow.nextDealSeq;
     const incomingCode = formatDealCode(seq);
     const now = new Date();
 
@@ -652,12 +669,10 @@ export async function recordNeonTrade(
       });
     }
 
-    if (settingsRow) {
-      await tx
-        .update(workspaceSettings)
-        .set({ nextDealSeq: seq + 1, updatedAt: now })
-        .where(eq(workspaceSettings.id, settingsRow.id));
-    }
+    await tx
+      .update(workspaceSettings)
+      .set({ nextDealSeq: seq + 1, updatedAt: now })
+      .where(eq(workspaceSettings.id, settingsRow.id));
 
     return incoming.id;
   });

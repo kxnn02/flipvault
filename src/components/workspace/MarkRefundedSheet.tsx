@@ -6,7 +6,7 @@ import {
   calculateSellFees,
   calculateTotalCost,
 } from "@/lib/domain/calculations";
-import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
+import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
 import type { Deal, MarkRefundedInput } from "@/lib/domain/types";
 import { DraggableSheet } from "./DraggableSheet";
 
@@ -14,11 +14,6 @@ interface MarkRefundedSheetProps {
   deal: Deal | null;
   onClose: () => void;
   onSubmit: (dealId: string, input: MarkRefundedInput) => Promise<void>;
-}
-
-function parseIntField(raw: string): number {
-  const digits = raw.replace(/[^\d]/g, "");
-  return digits ? Number.parseInt(digits, 10) : 0;
 }
 
 export function MarkRefundedSheet({
@@ -30,6 +25,7 @@ export function MarkRefundedSheet({
   const [refundRecovered, setRefundRecovered] = useState("0");
   const [refundTransferFee, setRefundTransferFee] = useState("0");
   const [refundNote, setRefundNote] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -49,6 +45,7 @@ export function MarkRefundedSheet({
       setRefundTransferFee("0");
       setRefundNote("");
     }
+    setErrorMsg(null);
     setSubmitting(false);
   }, [deal]);
 
@@ -56,9 +53,9 @@ export function MarkRefundedSheet({
 
   const effectivePriorStatus =
     deal.status === "refunded" ? deal.priorStatus : deal.status;
-  const paidNum = parseIntField(refundPaidBack);
-  const recNum = parseIntField(refundRecovered);
-  const txNum = parseIntField(refundTransferFee);
+  const paidNum = parseWholePhp(refundPaidBack);
+  const recNum = parseWholePhp(refundRecovered);
+  const txNum = parseWholePhp(refundTransferFee);
 
   const previewNet = calculateRealizedProfit({
     ...deal,
@@ -76,6 +73,7 @@ export function MarkRefundedSheet({
     event.preventDefault();
     if (!deal) return;
     setSubmitting(true);
+    setErrorMsg(null);
     try {
       await onSubmit(deal.id, {
         refundPaidBack: paidNum,
@@ -84,6 +82,10 @@ export function MarkRefundedSheet({
         refundNote: refundNote.trim() || "Refund settled",
       });
       onClose();
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error ? error.message : "Could not save refund."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -209,6 +211,19 @@ export function MarkRefundedSheet({
             className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
           />
         </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="rounded-xl p-3 text-xs font-semibold"
+            style={{
+              backgroundColor: "var(--fv-red-soft)",
+              color: "var(--fv-red)",
+            }}
+          >
+            {errorMsg}
+          </div>
+        )}
       </form>
     </DraggableSheet>
   );

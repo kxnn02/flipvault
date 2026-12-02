@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import {
   calculateTotalCost,
   calculateTradeCarryover,
   checkUsernameHistory,
 } from "@/lib/domain/calculations";
-import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
+import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import {
   VALORANT_RANKS,
@@ -18,6 +18,7 @@ import {
   type WorkspaceSettings,
 } from "@/lib/domain/types";
 import { DraggableSheet } from "./DraggableSheet";
+import { FlagToggleStrip, UsernameHistoryBanner } from "./shared";
 
 interface RecordTradeSheetProps {
   outgoingDeal: Deal | null;
@@ -29,11 +30,6 @@ interface RecordTradeSheetProps {
     input: Omit<RecordTradeInput, "incomingSkinProof">,
     incomingSkinFile?: File | null
   ) => Promise<void>;
-}
-
-function parseIntField(raw: string): number {
-  const digits = raw.replace(/[^\d]/g, "");
-  return digits ? Number.parseInt(digits, 10) : 0;
 }
 
 export function RecordTradeSheet({
@@ -87,9 +83,9 @@ export function RecordTradeSheet({
   if (!outgoingDeal) return null;
 
   const outgoingTotalCost = calculateTotalCost(outgoingDeal);
-  const cashNum = cashDirection === "straight" ? 0 : parseIntField(cashAmount);
-  const mmNum = parseIntField(tradeMmFee);
-  const txNum = parseIntField(tradeTransferFee);
+  const cashNum = cashDirection === "straight" ? 0 : parseWholePhp(cashAmount);
+  const mmNum = parseWholePhp(tradeMmFee);
+  const txNum = parseWholePhp(tradeTransferFee);
   const carryover = calculateTradeCarryover(
     outgoingTotalCost,
     cashDirection,
@@ -143,7 +139,7 @@ export function RecordTradeSheet({
           tradeMmFee: mmNum,
           tradeTransferFee: txNum,
           incomingUsername: trimmed,
-          incomingTargetSellPrice: parseIntField(incomingTargetSellPrice),
+          incomingTargetSellPrice: parseWholePhp(incomingTargetSellPrice),
           incomingCurrentRank,
           incomingPeakRank,
           incomingHighlightNote: incomingHighlightNote.trim(),
@@ -334,38 +330,10 @@ export function RecordTradeSheet({
               className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm fv-mono font-medium"
             />
 
-            {usernameHistory.status === "duplicate_active" && (
-              <div
-                role="alert"
-                className="rounded-xl p-3 text-xs font-semibold flex items-start gap-2"
-                style={{
-                  backgroundColor: "var(--fv-red-soft)",
-                  color: "var(--fv-red)",
-                }}
-              >
-                <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.8} />
-                <span>
-                  Blocked: already In Stock as {usernameHistory.dealCode}.
-                </span>
-              </div>
-            )}
-
-            {usernameHistory.status === "prior_refunded" && (
-              <div
-                role="alert"
-                className="rounded-xl p-3 text-xs font-semibold flex items-start gap-2"
-                style={{
-                  backgroundColor: "var(--fv-red-soft)",
-                  color: "var(--fv-red)",
-                }}
-              >
-                <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.8} />
-                <span>
-                  Pullback warning: previously Refunded on{" "}
-                  {usernameHistory.dealCode}!
-                </span>
-              </div>
-            )}
+            <UsernameHistoryBanner
+              username={incomingUsername}
+              history={usernameHistory}
+            />
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
@@ -431,45 +399,10 @@ export function RecordTradeSheet({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { key: "wtr", label: "WTR" },
-                { key: "receipts", label: "Receipts" },
-                { key: "cleanPremier", label: "Clean Premier" },
-              ] as const
-            ).map(({ key, label }) => {
-              const active = incomingFlags[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() =>
-                    setIncomingFlags((prev) => ({
-                      ...prev,
-                      [key]: !prev[key],
-                    }))
-                  }
-                  className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
-                  style={
-                    active
-                      ? {
-                          backgroundColor: "var(--fv-accent-bg)",
-                          color: "var(--fv-accent-fg)",
-                        }
-                      : {
-                          backgroundColor: "var(--fv-subtle)",
-                          color: "var(--fv-muted)",
-                        }
-                  }
-                >
-                  {active && <Check className="w-3.5 h-3.5" strokeWidth={1.8} />}
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <FlagToggleStrip
+            flags={incomingFlags}
+            onChange={setIncomingFlags}
+          />
 
           <div className="space-y-1">
             <label

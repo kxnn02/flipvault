@@ -29,7 +29,12 @@ import {
   calculateTotalCost,
 } from "@/lib/domain/calculations";
 import { generateDemoProofPng } from "@/lib/domain/demo-artwork";
-import { formatPhp, formatSignedPhp, maskUsername } from "@/lib/domain/format";
+import {
+  formatPhp,
+  formatSignedPhp,
+  maskUsername,
+  parseWholePhp,
+} from "@/lib/domain/format";
 import {
   formatBytes,
   validateProofUpload,
@@ -53,10 +58,15 @@ import {
 import { createStoreZip } from "@/lib/domain/zip";
 import { AgingPill } from "@/components/demo/AgingPill";
 import { MaskedUsernameButton } from "@/components/demo/MaskedUsernameButton";
+import {
+  BANNER_CLASS,
+  CATEGORY_LABELS,
+  FlagToggleStrip,
+  triggerBlobDownload,
+} from "./shared";
 
 interface DealDetailViewProps {
   deal: Deal;
-  allDeals: Deal[];
   settings: WorkspaceSettings;
   boundEmailSuggestions: string[];
   shareLinks: ShareLinkRecord[];
@@ -78,34 +88,6 @@ interface DealDetailViewProps {
   onDeleteDeal: () => Promise<void>;
   onCopyText: (text: string, label: string) => void;
   onNotify: (message: string, haptic?: boolean) => void;
-}
-
-const BANNER_CLASS: Record<Deal["bannerVariant"], string> = {
-  "skin-1": "fv-skin-1",
-  "skin-2": "fv-skin-2",
-  "skin-3": "fv-skin-3",
-};
-
-const CATEGORY_LABELS: Record<ProofCategory, string> = {
-  skin_image: "Skin Showcase",
-  wtr_email: "WTR Email",
-  receipt: "Receipt",
-  prior_mm_gc: "Prior MM GC",
-  other: "Other Proof",
-};
-
-function triggerBlobDownload(filename: string, bytes: Uint8Array, mime: string) {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  const blob = new Blob([copy], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
 }
 
 export function DealDetailView({
@@ -218,15 +200,36 @@ export function DealDetailView({
         boundEmail: boundEmail.trim(),
         currentRank,
         peakRank,
-        targetSellPrice: Number.parseInt(targetSellPrice || "0", 10) || 0,
-        otherFees: Number.parseInt(otherFees || "0", 10) || 0,
+        targetSellPrice: parseWholePhp(targetSellPrice),
+        otherFees: parseWholePhp(otherFees),
         highlightNote: highlightNote.trim(),
         driveBackupUrl: driveBackupUrl.trim(),
         flags,
       });
       onNotify("Deal details saved", true);
+    } catch (error) {
+      onNotify(
+        error instanceof Error ? error.message : "Could not save deal details."
+      );
     } finally {
       setSavingDetails(false);
+    }
+  }
+
+  async function saveOwnerEntries(
+    next: OwnerChainEntry[],
+    successMsg: string
+  ) {
+    const previous = ownerEntries;
+    setOwnerEntries(next);
+    try {
+      await onSaveOwnerChain(next);
+      onNotify(successMsg, true);
+    } catch (error) {
+      setOwnerEntries(previous);
+      onNotify(
+        error instanceof Error ? error.message : "Could not save owner chain."
+      );
     }
   }
 
@@ -254,13 +257,11 @@ export function DealDetailView({
             note: newOwnerNote.trim() || undefined,
           },
         ];
-    setOwnerEntries(next);
     setEditingOwnerId(null);
     setNewOwnerName("");
     setNewOwnerFbUrl("");
     setNewOwnerNote("");
-    await onSaveOwnerChain(next);
-    onNotify("Owner chain updated", true);
+    await saveOwnerEntries(next, "Owner chain updated");
   }
 
   async function handleMoveOwner(index: number, delta: -1 | 1) {
@@ -269,17 +270,14 @@ export function DealDetailView({
     const copy = [...ownerEntries];
     [copy[index], copy[target]] = [copy[target], copy[index]];
     const reindexed = copy.map((entry, idx) => ({ ...entry, position: idx + 1 }));
-    setOwnerEntries(reindexed);
-    await onSaveOwnerChain(reindexed);
+    await saveOwnerEntries(reindexed, "Owner order updated");
   }
 
   async function handleRemoveOwner(id: string) {
     const filtered = ownerEntries
       .filter((entry) => entry.id !== id)
       .map((entry, idx) => ({ ...entry, position: idx + 1 }));
-    setOwnerEntries(filtered);
-    await onSaveOwnerChain(filtered);
-    onNotify("Owner removed", true);
+    await saveOwnerEntries(filtered, "Owner removed");
   }
 
   async function handleProofFileSelect(
@@ -318,10 +316,14 @@ export function DealDetailView({
       const ext = skinProof?.displayName.split(".").pop() || "png";
       triggerBlobDownload(
         `${deal.dealCode}_skin.${ext}`,
-        bytes,
+        new Uint8Array(bytes),
         skinProof?.mimeType || "image/png"
       );
       onNotify(`Saved ${deal.dealCode} PNG`, true);
+    } catch (error) {
+      onNotify(
+        error instanceof Error ? error.message : "Could not save PNG."
+      );
     } finally {
       setBusyHandover(null);
     }
@@ -350,10 +352,14 @@ export function DealDetailView({
       const zipBytes = createStoreZip(entries);
       triggerBlobDownload(
         `${deal.dealCode}_proof.zip`,
-        zipBytes,
+        new Uint8Array(zipBytes),
         "application/zip"
       );
       onNotify(`Downloaded ${deal.dealCode}_proof.zip`, true);
+    } catch (error) {
+      onNotify(
+        error instanceof Error ? error.message : "Could not build ZIP pack."
+      );
     } finally {
       setBusyHandover(null);
     }
@@ -368,6 +374,10 @@ export function DealDetailView({
           ? `${window.location.origin}/p/${link.token}`
           : `/p/${link.token}`;
       onCopyText(shareUrl, `24h proof link copied (${deal.dealCode})`);
+    } catch (error) {
+      onNotify(
+        error instanceof Error ? error.message : "Could not create proof link."
+      );
     } finally {
       setBusyHandover(null);
     }
@@ -908,42 +918,7 @@ export function DealDetailView({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                { key: "wtr", label: "WTR" },
-                { key: "receipts", label: "Receipts" },
-                { key: "cleanPremier", label: "Clean Premier" },
-              ] as const
-            ).map(({ key, label }) => {
-              const active = flags[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() =>
-                    setFlags((prev) => ({ ...prev, [key]: !prev[key] }))
-                  }
-                  className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
-                  style={
-                    active
-                      ? {
-                          backgroundColor: "var(--fv-accent-bg)",
-                          color: "var(--fv-accent-fg)",
-                        }
-                      : {
-                          backgroundColor: "var(--fv-subtle)",
-                          color: "var(--fv-muted)",
-                        }
-                  }
-                >
-                  {active && <Check className="w-3.5 h-3.5" strokeWidth={1.8} />}
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <FlagToggleStrip flags={flags} onChange={setFlags} />
 
           <button
             type="submit"
@@ -1164,12 +1139,22 @@ export function DealDetailView({
                     type="button"
                     aria-label={`Download ${proof.displayName}`}
                     onClick={async () => {
-                      const bytes = await onGetProofBytes(proof);
-                      triggerBlobDownload(
-                        proof.displayName,
-                        bytes,
-                        proof.mimeType
-                      );
+                      try {
+                        const bytes = await onGetProofBytes(proof);
+                        const safeCopy = new Uint8Array(bytes.byteLength);
+                        safeCopy.set(bytes);
+                        triggerBlobDownload(
+                          proof.displayName,
+                          safeCopy,
+                          proof.mimeType
+                        );
+                      } catch (error) {
+                        onNotify(
+                          error instanceof Error
+                            ? error.message
+                            : "Could not download proof file."
+                        );
+                      }
                     }}
                     className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center"
                   >
@@ -1226,7 +1211,7 @@ export function DealDetailView({
               className="min-h-[44px] px-4 rounded-full text-xs font-bold"
               style={{
                 backgroundColor: "var(--fv-red)",
-                color: "#FFFFFF",
+                color: "var(--fv-bg)",
               }}
             >
               Confirm Delete

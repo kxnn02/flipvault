@@ -6,6 +6,7 @@ import {
   isClosedDeal,
   summarizeDeal,
 } from "@/lib/domain/calculations";
+import { formatDealCode, sanitizeInt } from "@/lib/domain/format";
 import { createDemoSeedSnapshot } from "@/lib/domain/seed";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import type {
@@ -87,10 +88,6 @@ function isValidSnapshot(value: unknown): value is WorkspaceSnapshot {
   );
 }
 
-function formatDealCode(seq: number): string {
-  return `FV-${String(seq).padStart(3, "0")}`;
-}
-
 function makeId(prefix: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
@@ -101,11 +98,6 @@ function makeId(prefix: string): string {
 function pickBannerVariant(seq: number): SkinBannerVariant {
   const variants: SkinBannerVariant[] = ["skin-1", "skin-2", "skin-3"];
   return variants[seq % variants.length];
-}
-
-function sanitizeInt(value: number, min = 0): number {
-  if (!Number.isFinite(value)) return min;
-  return Math.max(min, Math.trunc(value));
 }
 
 export function createDemoWorkspaceRepository(
