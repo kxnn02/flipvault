@@ -1,0 +1,258 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --fv-bg: #F2F4F7;
+  --fv-surface: #FFFFFF;
+  --fv-subtle: #EAECEF;
+  --fv-divider: rgba(15, 23, 42, 0.08);
+  --fv-fg: #0F172A;
+  --fv-muted: #526071;
+  --fv-accent-bg: #9FE870;
+  --fv-accent-hover: #8EDC5E;
+  --fv-accent-fg: #142E00;
+  --fv-dock-bg: rgba(255, 255, 255, 0.86);
+  --fv-dock-top-edge: rgba(255, 255, 255, 0.7);
+  --fv-dock-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+  --fv-green: #15803D;
+  --fv-green-soft: #DCFCE7;
+  --fv-amber: #9A3412;
+  --fv-amber-soft: #FFEDD5;
+  --fv-red: #B91C1C;
+  --fv-red-soft: #FEE2E2;
+  --fv-card-border-width: 0px;
+  --fv-card-border-color: transparent;
+  --fv-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --fv-focus: #163300;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --fv-bg: #0A0B0E;
+  --fv-surface: #14171D;
+  --fv-subtle: #1D212B;
+  --fv-divider: rgba(255, 255, 255, 0.09);
+  --fv-fg: #F8FAFC;
+  --fv-muted: #9AA6B8;
+  --fv-accent-bg: #9FE870;
+  --fv-accent-hover: #B1F089;
+  --fv-accent-fg: #0D1F00;
+  --fv-dock-bg: rgba(20, 23, 29, 0.86);
+  --fv-dock-top-edge: rgba(255, 255, 255, 0.16);
+  --fv-dock-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --fv-green: #4ADE80;
+  --fv-green-soft: rgba(74, 222, 128, 0.14);
+  --fv-amber: #FBBF24;
+  --fv-amber-soft: rgba(251, 191, 36, 0.14);
+  --fv-red: #F87171;
+  --fv-red-soft: rgba(248, 113, 113, 0.15);
+  --fv-card-border-width: 1px;
+  --fv-card-border-color: rgba(255, 255, 255, 0.09);
+  --fv-card-shadow: none;
+  --fv-focus: #9FE870;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--fv-bg);
+  color: var(--fv-fg);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--fv-accent-bg);
+  color: var(--fv-accent-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--fv-focus);
+  outline-offset: 2px;
+}
+
+.fv-bg {
+  background-color: var(--fv-bg);
+  color: var(--fv-fg);
+}
+
+/* Single elevation rule: shadow only in Light Mode, 1px hairline only in Dark Mode */
+.fv-surface {
+  background-color: var(--fv-surface);
+  border-width: var(--fv-card-border-width);
+  border-style: solid;
+  border-color: var(--fv-card-border-color);
+  box-shadow: var(--fv-card-shadow);
+}
+
+.fv-subtle {
+  background-color: var(--fv-subtle);
+  color: var(--fv-fg);
+}
+
+.fv-divider {
+  border-color: var(--fv-divider);
+}
+
+.fv-divide-y > :not(:first-child) {
+  border-top: 1px solid var(--fv-divider);
+}
+
+.fv-muted {
+  color: var(--fv-muted);
+}
+
+.fv-mono {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo,
+    Consolas, monospace;
+}
+
+.fv-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Optical size-specific tracking */
+.fv-hero-num {
+  font-size: 2rem;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-optical-sizing: auto;
+}
+
+.fv-h1 {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-optical-sizing: auto;
+}
+
+.fv-micro {
+  letter-spacing: 0.01em;
+}
+
+.fv-btn-primary {
+  background-color: var(--fv-accent-bg);
+  color: var(--fv-accent-fg);
+  transition: transform 100ms ease-out, background-color 150ms ease;
+}
+
+.fv-btn-primary:hover {
+  background-color: var(--fv-accent-hover);
+}
+
+.fv-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.fv-btn-secondary {
+  background-color: var(--fv-subtle);
+  color: var(--fv-fg);
+  transition: transform 100ms ease-out, opacity 150ms ease;
+}
+
+.fv-btn-secondary:hover {
+  opacity: 0.9;
+}
+
+.fv-btn-secondary:active {
+  transform: scale(0.97);
+}
+
+.fv-press {
+  transition: transform 100ms ease-out, background-color 150ms ease, color 150ms ease;
+}
+
+.fv-press:active {
+  transform: scale(0.97);
+}
+
+/* Floating mobile dock with translucent backdrop & top catch-light edge */
+.fv-dock {
+  background: var(--fv-dock-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--fv-divider);
+  border-top-color: var(--fv-dock-top-edge);
+  box-shadow: var(--fv-dock-shadow);
+}
+
+.fv-artwork-pill {
+  background-color: rgba(0, 0, 0, 0.65);
+  color: #FFFFFF;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Synthetic Canva skin showcase banners (DICE full-bleed media style) */
+.fv-skin-1 {
+  background:
+    radial-gradient(circle at 20% 22%, rgba(99, 102, 241, 0.65), transparent 54%),
+    radial-gradient(circle at 86% 78%, rgba(16, 185, 129, 0.42), transparent 54%),
+    linear-gradient(135deg, #0F172A 0%, #1E1B4B 55%, #090D16 100%);
+}
+
+.fv-skin-2 {
+  background:
+    radial-gradient(circle at 80% 18%, rgba(245, 158, 11, 0.64), transparent 54%),
+    radial-gradient(circle at 18% 82%, rgba(239, 68, 68, 0.48), transparent 54%),
+    linear-gradient(135deg, #1A101E 0%, #2B1712 55%, #0D0B10 100%);
+}
+
+.fv-skin-3 {
+  background:
+    radial-gradient(circle at 22% 24%, rgba(14, 165, 233, 0.64), transparent 54%),
+    radial-gradient(circle at 82% 76%, rgba(168, 85, 247, 0.44), transparent 54%),
+    linear-gradient(135deg, #0B1928 0%, #1D1538 55%, #090B12 100%);
+}
+
+/* Three mandatory accessibility media queries */
+@media (prefers-reduced-motion: reduce) {
+  .fv-btn-primary,
+  .fv-btn-secondary,
+  .fv-press {
+    transition: opacity 150ms ease !important;
+  }
+  .fv-btn-primary:active,
+  .fv-btn-secondary:active,
+  .fv-press:active {
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .fv-dock {
+    background: var(--fv-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .fv-artwork-pill {
+    background-color: #0F172A !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .fv-surface,
+  .fv-dock {
+    border: 2px solid var(--fv-fg) !important;
+  }
+}
