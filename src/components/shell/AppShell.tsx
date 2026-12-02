@@ -18,9 +18,14 @@ interface AppShellProps {
   activeTab: ShellTab;
   onSelectTab: (tab: ShellTab) => void;
   activeStockCount: number;
-  onResetDemo: () => void;
   onQuickAddClick: () => void;
   toastMessage: string | null;
+  modeLabel: string;
+  storageLabel: string;
+  storageValue: string;
+  storageCaption: string;
+  storagePercent?: number;
+  onResetDemo?: () => void;
   children: ReactNode;
 }
 
@@ -56,15 +61,49 @@ const NAV_ITEMS: Array<{
   },
 ];
 
+function DockNavButton({
+  item,
+  isActive,
+  onSelect,
+}: {
+  item: (typeof NAV_ITEMS)[number];
+  isActive: boolean;
+  onSelect: (tab: ShellTab) => void;
+}) {
+  const { id, mobileLabel, Icon } = item;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(id)}
+      aria-current={isActive ? "page" : undefined}
+      className="flex-1 min-w-[54px] min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold fv-press"
+      style={{
+        color: isActive ? "var(--fv-fg)" : "var(--fv-muted)",
+      }}
+    >
+      <Icon className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
+      <span>{mobileLabel}</span>
+    </button>
+  );
+}
+
 export function AppShell({
   activeTab,
   onSelectTab,
   activeStockCount,
-  onResetDemo,
   onQuickAddClick,
   toastMessage,
+  modeLabel,
+  storageLabel,
+  storageValue,
+  storageCaption,
+  storagePercent = 12,
+  onResetDemo,
   children,
 }: AppShellProps) {
+  const clampedStoragePercent = Math.min(100, Math.max(0, storagePercent));
+
   return (
     <div className="min-h-dvh fv-bg flex flex-col lg:flex-row">
       {/* Desktop Left Sidebar (>= 1024px) */}
@@ -81,7 +120,11 @@ export function AppShell({
               className="flex items-center gap-2.5 min-h-[44px] rounded-xl fv-press"
             >
               <span
-                className="w-8 h-8 rounded-xl fv-btn-primary flex items-center justify-center font-bold text-xs tracking-tight"
+                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs tracking-tight"
+                style={{
+                  backgroundColor: "var(--fv-accent-bg)",
+                  color: "var(--fv-accent-fg)",
+                }}
                 translate="no"
               >
                 FV
@@ -149,31 +192,42 @@ export function AppShell({
 
         <div className="pt-4 border-t fv-divider space-y-2 text-xs">
           <div className="flex justify-between">
-            <span className="fv-muted">Demo storage</span>
-            <span className="fv-tabular font-semibold">Local only</span>
+            <span className="fv-muted">{storageLabel}</span>
+            <span className="fv-tabular font-semibold">{storageValue}</span>
           </div>
           <div className="h-1.5 rounded-full overflow-hidden fv-subtle">
             <div
-              className="h-full w-[12%] rounded-full"
-              style={{ backgroundColor: "var(--fv-green)" }}
+              className="h-full rounded-full"
+              style={{
+                width: `${clampedStoragePercent}%`,
+                backgroundColor: "var(--fv-green)",
+              }}
             />
           </div>
-          <div className="fv-muted">Zero passwords stored</div>
+          <div className="fv-muted">{storageCaption}</div>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 relative">
-        {/* Quiet Demo Utility Strip */}
+        {/* Quiet Workspace Utility Strip */}
         <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
             <Link
               href="/"
-              className="lg:hidden w-8 h-8 rounded-xl fv-btn-primary flex items-center justify-center font-bold text-xs shrink-0"
+              className="lg:hidden min-w-[44px] min-h-[44px] w-11 h-11 -ml-1.5 rounded-xl inline-flex items-center justify-center shrink-0 fv-press"
               aria-label="FlipVault Home"
               translate="no"
             >
-              FV
+              <span
+                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs tracking-tight"
+                style={{
+                  backgroundColor: "var(--fv-accent-bg)",
+                  color: "var(--fv-accent-fg)",
+                }}
+              >
+                FV
+              </span>
             </Link>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium fv-muted truncate">
               <span
@@ -181,7 +235,7 @@ export function AppShell({
                 aria-hidden="true"
                 style={{ backgroundColor: "var(--fv-green)" }}
               />
-              <span>Demo sandbox</span>
+              <span>{modeLabel}</span>
             </span>
           </div>
 
@@ -189,18 +243,20 @@ export function AppShell({
             <div className="lg:hidden">
               <ThemeToggleButton />
             </div>
-            <button
-              type="button"
-              onClick={onResetDemo}
-              className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <RotateCcw
-                className="w-3.5 h-3.5 shrink-0"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              <span>Reset Demo</span>
-            </button>
+            {onResetDemo && (
+              <button
+                type="button"
+                onClick={onResetDemo}
+                className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <RotateCcw
+                  className="w-3.5 h-3.5 shrink-0"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                <span>Reset Demo</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -219,24 +275,14 @@ export function AppShell({
           }}
         >
           <div className="pointer-events-auto max-w-md mx-auto fv-dock rounded-[26px] px-1.5 py-1.5 flex items-center justify-between gap-1">
-            {NAV_ITEMS.slice(0, 2).map(({ id, mobileLabel, Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onSelectTab(id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className="flex-1 min-w-[54px] min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold fv-press"
-                  style={{
-                    color: isActive ? "var(--fv-fg)" : "var(--fv-muted)",
-                  }}
-                >
-                  <Icon className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
-                  <span>{mobileLabel}</span>
-                </button>
-              );
-            })}
+            {NAV_ITEMS.slice(0, 2).map((item) => (
+              <DockNavButton
+                key={item.id}
+                item={item}
+                isActive={activeTab === item.id}
+                onSelect={onSelectTab}
+              />
+            ))}
 
             <button
               type="button"
@@ -247,24 +293,14 @@ export function AppShell({
               <Plus className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
             </button>
 
-            {NAV_ITEMS.slice(2).map(({ id, mobileLabel, Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onSelectTab(id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className="flex-1 min-w-[54px] min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold fv-press"
-                  style={{
-                    color: isActive ? "var(--fv-fg)" : "var(--fv-muted)",
-                  }}
-                >
-                  <Icon className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
-                  <span>{mobileLabel}</span>
-                </button>
-              );
-            })}
+            {NAV_ITEMS.slice(2).map((item) => (
+              <DockNavButton
+                key={item.id}
+                item={item}
+                isActive={activeTab === item.id}
+                onSelect={onSelectTab}
+              />
+            ))}
           </div>
         </nav>
 

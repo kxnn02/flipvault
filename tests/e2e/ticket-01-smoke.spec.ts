@@ -130,22 +130,102 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
     expect(lightSurfaceStyle.boxShadow).not.toBe("none");
     expect(lightSurfaceStyle.fontVariantNumeric).toContain("tabular-nums");
 
-    // Touch target ergonomics on mobile (>= 44px height on dock & interactive controls)
+    // Touch target ergonomics on mobile (>= 44x44px on all visible header & dock controls)
     if (isMobileProject) {
-      const dockButtonHeights = await mobileDock
-        .locator("button")
-        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
-      for (const height of dockButtonHeights) {
-        expect(height).toBeGreaterThanOrEqual(44);
+      const mobileHeaderBoxes = await page
+        .locator("header")
+        .locator("a, button")
+        .evaluateAll((els) =>
+          els
+            .filter((el) => {
+              const style = getComputedStyle(el);
+              const rect = el.getBoundingClientRect();
+              return (
+                style.display !== "none" &&
+                style.visibility !== "hidden" &&
+                rect.width > 0 &&
+                rect.height > 0
+              );
+            })
+            .map((el) => {
+              const rect = el.getBoundingClientRect();
+              return {
+                label:
+                  el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "",
+                width: rect.width,
+                height: rect.height,
+              };
+            })
+        );
+      expect(mobileHeaderBoxes.length).toBeGreaterThanOrEqual(3);
+      for (const box of mobileHeaderBoxes) {
+        expect(
+          box.width,
+          `Header control "${box.label}" width should be >= 44px`
+        ).toBeGreaterThanOrEqual(44);
+        expect(
+          box.height,
+          `Header control "${box.label}" height should be >= 44px`
+        ).toBeGreaterThanOrEqual(44);
+      }
+
+      const dockButtonBoxes = await mobileDock
+        .locator("a, button")
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const rect = el.getBoundingClientRect();
+            return {
+              label:
+                el.getAttribute("aria-label") ?? el.textContent?.trim() ?? "",
+              width: rect.width,
+              height: rect.height,
+            };
+          })
+        );
+      expect(dockButtonBoxes.length).toBe(5);
+      for (const box of dockButtonBoxes) {
+        expect(
+          box.width,
+          `Dock button "${box.label}" width should be >= 44px`
+        ).toBeGreaterThanOrEqual(44);
+        expect(
+          box.height,
+          `Dock button "${box.label}" height should be >= 44px`
+        ).toBeGreaterThanOrEqual(44);
       }
     }
 
-    // Explicit username reveal & hide
+    // Verify Geist Mono CSS variable is loaded and applied to dealCode & masked usernames
+    const monoCheck = await fv012Card.evaluate((card) => {
+      const monoNodes = card.querySelectorAll(".fv-mono");
+      const rootFontVar = getComputedStyle(document.documentElement)
+        .getPropertyValue("--font-geist-mono")
+        .trim();
+      const families = Array.from(monoNodes).map(
+        (node) => getComputedStyle(node).fontFamily
+      );
+      return {
+        rootFontVar,
+        monoCount: monoNodes.length,
+        families,
+      };
+    });
+    expect(monoCheck.rootFontVar.length).toBeGreaterThan(0);
+    expect(monoCheck.monoCount).toBeGreaterThanOrEqual(2);
+    for (const family of monoCheck.families) {
+      expect(family.toLowerCase()).toContain("geist");
+    }
+
+    // Explicit username reveal & hide with aria-pressed state
     const revealBtn = page.getByRole("button", {
       name: "Reveal username for FV-012",
     });
+    await expect(revealBtn).toHaveAttribute("aria-pressed", "false");
     await revealBtn.click();
     await expect(fv012Card).toContainText("val_kuro92");
+    await expect(
+      page.getByRole("button", { name: "Hide username for FV-012" })
+    ).toHaveAttribute("aria-pressed", "true");
 
     // Switch to OLED Dark Mode and verify single-elevation switch + persistence across reload
     const themeToggle = isMobileProject
@@ -172,6 +252,9 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
     await expect(page.getByTestId("deal-compact-FV-012")).toContainText(
       "Held 2d, locked 6d"
     );
+    await expect(
+      page.getByRole("button", { name: "Hide username for FV-012" })
+    ).toHaveAttribute("aria-pressed", "true");
 
     // Mutate persisted demo deals in localStorage to verify Reset Demo genuinely restores seed
     await page.evaluate(() => {
@@ -214,16 +297,84 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
     await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
     await expect(page.locator("main")).toContainText("FV-010");
     await expect(page.locator("main")).toContainText("+₱720");
+    await expect(page.locator("main")).toContainText("FV-008");
+    await expect(page.locator("main")).toContainText("Cost carried");
+    await expect(page.locator("main")).toContainText("FV-004");
+    await expect(page.locator("main")).toContainText("-₱70");
 
-    // Verify prefers-contrast: more and prefers-reduced-motion: reduce media queries apply cleanly
+    // Verify prefers-reduced-motion: reduce, prefers-contrast: more, and prefers-reduced-transparency: reduce
+    await navScope
+      .getByRole("button", { name: isMobileProject ? "Stock" : "In Stock" })
+      .click();
+    await expect(page.getByTestId("stock-cards-grid")).toBeVisible();
+
+    const defaultTransitionProp = await page
+      .locator(".fv-btn-secondary")
+      .first()
+      .evaluate((el) => getComputedStyle(el).transitionProperty);
+    expect(defaultTransitionProp).toContain("transform");
+
     await page.emulateMedia({
       contrast: "more",
       reducedMotion: "reduce",
     });
+
+    const reducedMotionCheck = await page
+      .locator(".fv-btn-secondary")
+      .first()
+      .evaluate((el) => ({
+        matchesReducedMotion: window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches,
+        transitionProperty: getComputedStyle(el).transitionProperty,
+        transitionDuration: getComputedStyle(el).transitionDuration,
+      }));
+    expect(reducedMotionCheck.matchesReducedMotion).toBe(true);
+    expect(reducedMotionCheck.transitionProperty).toBe("opacity");
+    expect(reducedMotionCheck.transitionProperty).not.toContain("transform");
+
     const highContrastBorder = await page
       .locator(".fv-surface")
       .first()
       .evaluate((el) => getComputedStyle(el).borderTopWidth);
-    expect(parseFloat(highContrastBorder)).toBeGreaterThanOrEqual(1.5);
+    expect(parseFloat(highContrastBorder)).toBeGreaterThanOrEqual(2);
+
+    // Emulate prefers-reduced-transparency: reduce via CDP to verify solid badge & dock fallback
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+    });
+    const reducedTransparencyCheck = await page.evaluate(() => {
+      const glassPill = document.querySelector(".fv-glass-pill");
+      const rankPill = document.querySelector(".fv-rank-pill");
+      const dock = document.querySelector(".fv-dock");
+      return {
+        matchesReducedTransparency: window.matchMedia(
+          "(prefers-reduced-transparency: reduce)"
+        ).matches,
+        glassBackdrop: glassPill
+          ? getComputedStyle(glassPill).backdropFilter
+          : null,
+        glassBg: glassPill
+          ? getComputedStyle(glassPill).backgroundColor
+          : null,
+        rankBackdrop: rankPill
+          ? getComputedStyle(rankPill).backdropFilter
+          : null,
+        rankBg: rankPill ? getComputedStyle(rankPill).backgroundColor : null,
+        dockBackdrop: dock ? getComputedStyle(dock).backdropFilter : null,
+        dockBg: dock ? getComputedStyle(dock).backgroundColor : null,
+      };
+    });
+    expect(reducedTransparencyCheck.matchesReducedTransparency).toBe(true);
+    expect(reducedTransparencyCheck.glassBackdrop).toBe("none");
+    expect(reducedTransparencyCheck.glassBg).toBe("rgb(15, 23, 42)");
+    expect(reducedTransparencyCheck.rankBackdrop).toBe("none");
+    expect(reducedTransparencyCheck.rankBg).toBe("rgb(255, 255, 255)");
+    if (isMobileProject) {
+      expect(reducedTransparencyCheck.dockBackdrop).toBe("none");
+      expect(reducedTransparencyCheck.dockBg).toBe("rgb(20, 23, 29)");
+    }
+    await cdp.detach();
   });
 });

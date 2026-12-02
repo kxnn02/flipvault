@@ -12,6 +12,7 @@ const compat = new FlatCompat({
 const eslintConfig = [
   {
     ignores: [
+      ".agents/**",
       ".next/**",
       "node_modules/**",
       "playwright-report/**",

@@ -1,10 +1,11 @@
 import {
   calculateOverviewMetrics,
+  isClosedDeal,
   summarizeDeal,
 } from "@/lib/domain/calculations";
 import { createDemoSeedSnapshot } from "@/lib/domain/seed";
 import type {
-  Deal,
+  ClosedDeal,
   DealSummary,
   OverviewMetrics,
   StockViewMode,
@@ -24,9 +25,9 @@ export interface DemoWorkspaceRepositoryOptions {
 
 export interface DemoWorkspaceRepository {
   loadSnapshot(): WorkspaceSnapshot;
-  listInStockSummaries(): DealSummary[];
-  listClosedDeals(): Deal[];
-  getOverviewMetrics(): OverviewMetrics;
+  listInStockSummaries(at?: Date): DealSummary[];
+  listClosedDeals(): ClosedDeal[];
+  getOverviewMetrics(at?: Date): OverviewMetrics;
   setStockViewMode(mode: StockViewMode): WorkspaceSnapshot;
   resetDemo(): WorkspaceSnapshot;
 }
@@ -74,24 +75,22 @@ export function createDemoWorkspaceRepository(
     return saveSnapshot(seeded);
   }
 
-  function listInStockSummaries(): DealSummary[] {
+  function listInStockSummaries(at: Date = now()): DealSummary[] {
     const snapshot = loadSnapshot();
-    const currentNow = now();
     return snapshot.deals
       .filter((deal) => deal.status === "in_stock")
-      .map((deal) => summarizeDeal(deal, currentNow, snapshot.settings));
+      .map((deal) => summarizeDeal(deal, at, snapshot.settings));
   }
 
-  function listClosedDeals(): Deal[] {
-    return loadSnapshot().deals.filter((deal) => deal.status !== "in_stock");
+  function listClosedDeals(): ClosedDeal[] {
+    return loadSnapshot().deals.filter(isClosedDeal);
   }
 
-  function getOverviewMetrics(): OverviewMetrics {
+  function getOverviewMetrics(at: Date = now()): OverviewMetrics {
     const snapshot = loadSnapshot();
-    const currentNow = now();
     const summaries = snapshot.deals
       .filter((deal) => deal.status === "in_stock")
-      .map((deal) => summarizeDeal(deal, currentNow, snapshot.settings));
+      .map((deal) => summarizeDeal(deal, at, snapshot.settings));
     return calculateOverviewMetrics(summaries, snapshot.settings);
   }
 

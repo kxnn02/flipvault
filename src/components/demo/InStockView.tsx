@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Eye, EyeOff, LayoutGrid, List } from "lucide-react";
+import { Check, LayoutGrid, List } from "lucide-react";
 import { motion } from "motion/react";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
 import type { DealSummary, SkinBannerVariant, StockViewMode } from "@/lib/domain/types";
 import { AgingPill } from "./AgingPill";
+import { MaskedUsernameButton } from "./MaskedUsernameButton";
 
 interface InStockViewProps {
   summaries: DealSummary[];
@@ -127,7 +128,7 @@ export function InStockView({
                   className={`relative h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between`}
                 >
                   <div className="flex items-center justify-between gap-2 w-full">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-white/95 text-slate-900">
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill">
                       {deal.currentRank}
                     </span>
                     <AgingPill aging={item.aging} onArtwork />
@@ -138,7 +139,8 @@ export function InStockView({
                       className="text-xs text-white/80 font-medium fv-micro"
                       translate="no"
                     >
-                      {deal.dealCode} — Peak {deal.peakRank}
+                      <span className="fv-mono">{deal.dealCode}</span> — Peak{" "}
+                      {deal.peakRank}
                     </div>
                     <h2 className="text-base font-bold text-white tracking-tight truncate mt-0.5">
                       {deal.highlightNote}
@@ -150,35 +152,13 @@ export function InStockView({
                 <div className="p-4 space-y-3.5 flex-1 flex flex-col justify-between">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onToggleReveal(deal.id)}
-                        aria-label={
-                          isRevealed
-                            ? `Hide username for ${deal.dealCode}`
-                            : `Reveal username for ${deal.dealCode}`
-                        }
-                        aria-pressed={isRevealed}
-                        className="min-h-[44px] px-3 rounded-xl fv-btn-secondary inline-flex items-center gap-2 text-xs fv-mono font-semibold"
-                        translate="no"
-                      >
-                        <span>
-                          {isRevealed ? deal.loginUsername : item.maskedUsername}
-                        </span>
-                        {isRevealed ? (
-                          <EyeOff
-                            className="w-3.5 h-3.5 shrink-0"
-                            strokeWidth={1.8}
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Eye
-                            className="w-3.5 h-3.5 shrink-0"
-                            strokeWidth={1.8}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
+                      <MaskedUsernameButton
+                        dealCode={deal.dealCode}
+                        loginUsername={deal.loginUsername}
+                        maskedUsername={item.maskedUsername}
+                        isRevealed={isRevealed}
+                        onToggle={() => onToggleReveal(deal.id)}
+                      />
 
                       {item.missingSetup.length > 0 ? (
                         <span
@@ -295,7 +275,7 @@ export function InStockView({
                     className={`w-14 h-14 rounded-xl ${BANNER_CLASS[deal.bannerVariant]} shrink-0 flex items-end justify-center p-1`}
                   >
                     <span
-                      className="text-[10px] leading-none font-bold px-1.5 py-0.5 rounded bg-black/65 text-white fv-mono whitespace-nowrap"
+                      className="text-[10px] leading-none font-bold px-1.5 py-0.5 rounded fv-glass-pill fv-mono whitespace-nowrap"
                       translate="no"
                     >
                       {deal.dealCode}
@@ -331,34 +311,14 @@ export function InStockView({
                   >
                     {formatSignedPhp(item.projectedProfit)}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onToggleReveal(deal.id)}
-                    aria-label={
-                      isRevealed
-                        ? `Hide username for ${deal.dealCode}`
-                        : `Reveal username for ${deal.dealCode}`
-                    }
-                    className="min-h-[44px] px-2.5 rounded-xl fv-btn-secondary inline-flex items-center gap-1.5 text-xs fv-mono font-medium"
-                    translate="no"
-                  >
-                    <span>
-                      {isRevealed ? deal.loginUsername : item.maskedUsername}
-                    </span>
-                    {isRevealed ? (
-                      <EyeOff
-                        className="w-3.5 h-3.5 shrink-0"
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Eye
-                        className="w-3.5 h-3.5 shrink-0"
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
+                  <MaskedUsernameButton
+                    dealCode={deal.dealCode}
+                    loginUsername={deal.loginUsername}
+                    maskedUsername={item.maskedUsername}
+                    isRevealed={isRevealed}
+                    onToggle={() => onToggleReveal(deal.id)}
+                    compact
+                  />
                 </div>
               </article>
             );

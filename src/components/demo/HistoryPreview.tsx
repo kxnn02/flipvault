@@ -3,13 +3,13 @@ import {
   calculateTotalCost,
 } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
-import type { Deal } from "@/lib/domain/types";
+import type { ClosedDeal, ClosedDealStatus } from "@/lib/domain/types";
 
 interface HistoryPreviewProps {
-  closedDeals: Deal[];
+  closedDeals: ClosedDeal[];
 }
 
-const STATUS_LABELS: Record<Exclude<Deal["status"], "in_stock">, string> = {
+const STATUS_LABELS: Record<ClosedDealStatus, string> = {
   sold: "Sold",
   traded: "Traded",
   refunded: "Refunded",
@@ -27,17 +27,17 @@ export function HistoryPreview({ closedDeals }: HistoryPreviewProps) {
 
       <div className="rounded-2xl fv-surface fv-divide-y overflow-hidden">
         {closedDeals.map((deal) => {
-          const status = deal.status === "in_stock" ? "sold" : deal.status;
           const totalCost = calculateTotalCost(deal);
-          const profit = calculateRealizedProfit(deal);
+          const realized = calculateRealizedProfit(deal);
+          const isZeroSurplusTrade = deal.status === "traded" && realized === 0;
 
           const pillStyle =
-            status === "sold"
+            deal.status === "sold"
               ? {
                   backgroundColor: "var(--fv-green-soft)",
                   color: "var(--fv-green)",
                 }
-              : status === "traded"
+              : deal.status === "traded"
                 ? {
                     backgroundColor: "var(--fv-subtle)",
                     color: "var(--fv-fg)",
@@ -62,31 +62,32 @@ export function HistoryPreview({ closedDeals }: HistoryPreviewProps) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-bold" translate="no">
-                    {deal.dealCode} — {deal.currentRank}
+                    <span className="fv-mono">{deal.dealCode}</span> —{" "}
+                    {deal.currentRank}
                   </span>
                   <span
                     className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
                     style={pillStyle}
                   >
-                    {STATUS_LABELS[status]}
+                    {STATUS_LABELS[deal.status]}
                   </span>
                 </div>
                 <div className="text-xs fv-muted mt-1 truncate">{note}</div>
               </div>
 
               <div className="text-right shrink-0">
-                {profit !== null ? (
+                {isZeroSurplusTrade || realized === null ? (
+                  <div className="text-xs fv-muted">Cost carried</div>
+                ) : (
                   <div
                     className="text-sm font-bold fv-tabular"
                     style={{
                       color:
-                        profit >= 0 ? "var(--fv-green)" : "var(--fv-red)",
+                        realized >= 0 ? "var(--fv-green)" : "var(--fv-red)",
                     }}
                   >
-                    {formatSignedPhp(profit)}
+                    {formatSignedPhp(realized)}
                   </div>
-                ) : (
-                  <div className="text-xs fv-muted">Cost carried</div>
                 )}
               </div>
             </div>

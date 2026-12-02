@@ -14,7 +14,7 @@ const DOT_COLORS = {
 export function AgingPill({ aging, onArtwork = false }: AgingPillProps) {
   if (onArtwork) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full fv-artwork-pill fv-tabular shrink-0">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full fv-glass-pill fv-tabular shrink-0">
         <span
           className="w-1.5 h-1.5 rounded-full shrink-0"
           aria-hidden="true"

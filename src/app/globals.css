@@ -6,12 +6,12 @@
   --fv-bg: #F2F4F7;
   --fv-surface: #FFFFFF;
   --fv-subtle: #EAECEF;
-  --fv-divider: rgba(15, 23, 42, 0.08);
+  --fv-border: rgba(15, 23, 42, 0.08);
   --fv-fg: #0F172A;
   --fv-muted: #526071;
   --fv-accent-bg: #9FE870;
   --fv-accent-hover: #8EDC5E;
-  --fv-accent-fg: #142E00;
+  --fv-accent-fg: #163300;
   --fv-dock-bg: rgba(255, 255, 255, 0.86);
   --fv-dock-top-edge: rgba(255, 255, 255, 0.7);
   --fv-dock-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
@@ -32,7 +32,7 @@
   --fv-bg: #0A0B0E;
   --fv-surface: #14171D;
   --fv-subtle: #1D212B;
-  --fv-divider: rgba(255, 255, 255, 0.09);
+  --fv-border: rgba(255, 255, 255, 0.09);
   --fv-fg: #F8FAFC;
   --fv-muted: #9AA6B8;
   --fv-accent-bg: #9FE870;
@@ -48,7 +48,7 @@
   --fv-red: #F87171;
   --fv-red-soft: rgba(248, 113, 113, 0.15);
   --fv-card-border-width: 1px;
-  --fv-card-border-color: rgba(255, 255, 255, 0.09);
+  --fv-card-border-color: var(--fv-border);
   --fv-card-shadow: none;
   --fv-focus: #9FE870;
 }
@@ -109,11 +109,11 @@ h3 {
 }
 
 .fv-divider {
-  border-color: var(--fv-divider);
+  border-color: var(--fv-border);
 }
 
 .fv-divide-y > :not(:first-child) {
-  border-top: 1px solid var(--fv-divider);
+  border-top: 1px solid var(--fv-border);
 }
 
 .fv-muted {
@@ -121,8 +121,8 @@ h3 {
 }
 
 .fv-mono {
-  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo,
-    Consolas, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
 }
 
 .fv-tabular {
@@ -187,16 +187,23 @@ h3 {
 /* Floating mobile dock with translucent backdrop & top catch-light edge */
 .fv-dock {
   background: var(--fv-dock-bg);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid var(--fv-divider);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--fv-border);
   border-top-color: var(--fv-dock-top-edge);
   box-shadow: var(--fv-dock-shadow);
 }
 
-.fv-artwork-pill {
+.fv-glass-pill {
   background-color: rgba(0, 0, 0, 0.65);
   color: #FFFFFF;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.fv-rank-pill {
+  background-color: rgba(255, 255, 255, 0.95);
+  color: #0F172A;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -243,8 +250,15 @@ h3 {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
-  .fv-artwork-pill {
+  .fv-glass-pill {
     background-color: #0F172A !important;
+    color: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .fv-rank-pill {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }

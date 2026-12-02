@@ -1,5 +1,7 @@
 export type DealStatus = "in_stock" | "sold" | "traded" | "refunded";
 
+export type ClosedDealStatus = Exclude<DealStatus, "in_stock">;
+
 export type PriorDealStatus = "in_stock" | "sold" | "traded" | null;
 
 export type StockViewMode = "cards" | "compact";
@@ -76,6 +78,10 @@ export interface Deal {
   closedAt: string | null;
 }
 
+export interface ClosedDeal extends Deal {
+  status: ClosedDealStatus;
+}
+
 export interface WorkspaceSettings {
   budgetCap: number;
   defaultMmFeeBuy: number;
@@ -114,6 +120,7 @@ export interface DealSummary {
   projectedProfit: number;
   aging: AgingInfo;
   missingSetup: string[];
+  needsAttention: boolean;
 }
 
 export interface OverviewMetrics {
@@ -123,4 +130,5 @@ export interface OverviewMetrics {
   budgetRemaining: number;
   budgetUsagePercent: number;
   attentionCount: number;
+  attentionItems: DealSummary[];
 }

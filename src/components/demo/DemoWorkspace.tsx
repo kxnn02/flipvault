@@ -1,13 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  ClosedDeal,
+  DealSummary,
+  OverviewMetrics,
+  StockViewMode,
+  WorkspaceSnapshot,
+} from "@/lib/domain/types";
 import {
-  calculateOverviewMetrics,
-  summarizeDeal,
-} from "@/lib/domain/calculations";
-import { createDemoSeedSnapshot } from "@/lib/domain/seed";
-import type { StockViewMode, WorkspaceSnapshot } from "@/lib/domain/types";
-import { createDemoWorkspaceRepository } from "@/lib/repository/demo-repository";
+  createDemoWorkspaceRepository,
+  type DemoWorkspaceRepository,
+} from "@/lib/repository/demo-repository";
+import { createMemoryStorage } from "@/lib/repository/storage-adapter";
 import { AppShell, type ShellTab } from "@/components/shell/AppShell";
 import { HistoryPreview } from "./HistoryPreview";
 import { InStockView } from "./InStockView";
@@ -16,19 +21,38 @@ import { SettingsPreview } from "./SettingsPreview";
 
 const INITIAL_EPOCH = new Date("2026-04-10T12:00:00.000Z");
 
+interface WorkspaceViewState {
+  snapshot: WorkspaceSnapshot;
+  inStockSummaries: DealSummary[];
+  closedDeals: ClosedDeal[];
+  overviewMetrics: OverviewMetrics;
+}
+
+function readWorkspaceState(
+  repo: DemoWorkspaceRepository,
+  at: Date
+): WorkspaceViewState {
+  return {
+    snapshot: repo.loadSnapshot(),
+    inStockSummaries: repo.listInStockSummaries(at),
+    closedDeals: repo.listClosedDeals(),
+    overviewMetrics: repo.getOverviewMetrics(at),
+  };
+}
+
 export function DemoWorkspace() {
-  const [snapshot, setSnapshot] = useState<WorkspaceSnapshot>(() =>
-    createDemoSeedSnapshot(INITIAL_EPOCH)
-  );
-  const [referenceNow, setReferenceNow] = useState<Date>(INITIAL_EPOCH);
+  const [workspace, setWorkspace] = useState<WorkspaceViewState>(() => {
+    const initialRepo = createDemoWorkspaceRepository({
+      storage: createMemoryStorage(),
+      now: () => INITIAL_EPOCH,
+    });
+    return readWorkspaceState(initialRepo, INITIAL_EPOCH);
+  });
   const [activeTab, setActiveTab] = useState<ShellTab>("stock");
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const repoRef = useRef<ReturnType<typeof createDemoWorkspaceRepository> | null>(
-    null
-  );
+  const repoRef = useRef<DemoWorkspaceRepository | null>(null);
 
   const getRepo = useCallback(() => {
     if (!repoRef.current) {
@@ -39,9 +63,7 @@ export function DemoWorkspace() {
 
   useEffect(() => {
     const repo = getRepo();
-    const loaded = repo.loadSnapshot();
-    setSnapshot(loaded);
-    setReferenceNow(new Date());
+    setWorkspace(readWorkspaceState(repo, new Date()));
 
     return () => {
       if (toastTimerRef.current) {
@@ -63,28 +85,11 @@ export function DemoWorkspace() {
     }, 2400);
   }, []);
 
-  const inStockSummaries = useMemo(
-    () =>
-      snapshot.deals
-        .filter((deal) => deal.status === "in_stock")
-        .map((deal) => summarizeDeal(deal, referenceNow, snapshot.settings)),
-    [snapshot, referenceNow]
-  );
-
-  const closedDeals = useMemo(
-    () => snapshot.deals.filter((deal) => deal.status !== "in_stock"),
-    [snapshot]
-  );
-
-  const overviewMetrics = useMemo(
-    () => calculateOverviewMetrics(inStockSummaries, snapshot.settings),
-    [inStockSummaries, snapshot.settings]
-  );
-
   const handleChangeViewMode = useCallback(
     (mode: StockViewMode) => {
-      const updated = getRepo().setStockViewMode(mode);
-      setSnapshot(updated);
+      const repo = getRepo();
+      repo.setStockViewMode(mode);
+      setWorkspace(readWorkspaceState(repo, new Date()));
     },
     [getRepo]
   );
@@ -97,25 +102,31 @@ export function DemoWorkspace() {
   }, []);
 
   const handleResetDemo = useCallback(() => {
-    const fresh = getRepo().resetDemo();
-    setSnapshot(fresh);
-    setReferenceNow(new Date());
+    const repo = getRepo();
+    repo.resetDemo();
+    setWorkspace(readWorkspaceState(repo, new Date()));
     setRevealedIds({});
     showToast("Demo sandbox reset", true);
   }, [getRepo, showToast]);
 
   const handleQuickAddClick = useCallback(() => {
-    showToast("Quick-Add sheet arrives in Ticket 03");
+    showToast("Quick-Add sheet coming next");
   }, [showToast]);
+
+  const { snapshot, inStockSummaries, closedDeals, overviewMetrics } = workspace;
 
   return (
     <AppShell
       activeTab={activeTab}
       onSelectTab={setActiveTab}
       activeStockCount={inStockSummaries.length}
-      onResetDemo={handleResetDemo}
       onQuickAddClick={handleQuickAddClick}
       toastMessage={toastMessage}
+      modeLabel="Demo sandbox"
+      storageLabel="Demo storage"
+      storageValue="Local only"
+      storageCaption="Zero passwords stored"
+      onResetDemo={handleResetDemo}
     >
       {activeTab === "stock" && (
         <InStockView
@@ -130,7 +141,6 @@ export function DemoWorkspace() {
       {activeTab === "overview" && (
         <OverviewPreview
           metrics={overviewMetrics}
-          summaries={inStockSummaries}
           onGoToStock={() => setActiveTab("stock")}
         />
       )}

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { GeistMono } from "geist/font/mono";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { THEME_STORAGE_KEY } from "@/lib/theme/theme-storage";
 import "./globals.css";
@@ -53,7 +54,12 @@ const themeInitScript = `
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme="light"
+      className={GeistMono.variable}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

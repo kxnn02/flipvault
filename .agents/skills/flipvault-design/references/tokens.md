@@ -14,8 +14,8 @@
 | `--fv-accent-bg` | `#9FE870` | Wise lime primary pill buttons & active chips |
 | `--fv-accent-fg` | `#163300` | High-contrast text/icons on lime accent |
 | `--fv-green` / `--fv-green-soft` | `#15803D` / `#DCFCE7` | Profit figures, `<3d` aging, Proof Ready |
-| `--fv-amber` / `--fv-amber-soft` | `#B45309` / `#FEF3C7` | `3–4d` aging warning, Missing Proof/Email |
-| `--fv-red` / `--fv-red-soft` | `#DC2626` / `#FEE2E2` | `5d+` aging urgent, Refunded status, pullback warning |
+| `--fv-amber` / `--fv-amber-soft` | `#9A3412` / `#FFEDD5` | `3–4d` aging warning, Missing Proof/Email (WCAG AA `>= 6.1:1`) |
+| `--fv-red` / `--fv-red-soft` | `#B91C1C` / `#FEE2E2` | `5d+` aging urgent, Refunded status, pullback warning (WCAG AA `>= 5.3:1`) |
 
 ### Apple Dark Mode (Switchable)
 | Token | Value | Usage |
@@ -25,7 +25,7 @@
 | `--fv-subtle` | `#1D212B` | Input fills, secondary pills, fee breakdown box |
 | `--fv-border` | `rgba(255, 255, 255, 0.09)` | 1px hairlines |
 | `--fv-fg` | `#F8FAFC` | Primary text & hero PHP figures |
-| `--fv-muted` | `#94A3B8` | Labels, metadata, timestamps |
+| `--fv-muted` | `#9AA6B8` | Labels, metadata, timestamps (≥ 6.8:1 WCAG AA contrast) |
 | `--fv-accent-bg` | `#9FE870` | Primary pill buttons & active chips |
 | `--fv-accent-fg` | `#0D1F00` | High-contrast text/icons on lime accent |
 | `--fv-green` / `--fv-green-soft` | `#4ADE80` / `rgba(74, 222, 128, 0.14)` | Profit, `<3d` aging, Proof Ready |

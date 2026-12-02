@@ -1,6 +1,7 @@
 import type {
   AgingInfo,
   AgingSeverity,
+  ClosedDeal,
   Deal,
   DealSummary,
   OverviewMetrics,
@@ -9,6 +10,18 @@ import type {
 import { maskUsername } from "./format";
 
 const MS_PER_DAY = 86_400_000;
+
+export function isClosedDeal(deal: Deal): deal is ClosedDeal {
+  return deal.status !== "in_stock";
+}
+
+export function needsAttention(
+  summary: Pick<DealSummary, "aging" | "missingSetup">
+): boolean {
+  return (
+    summary.aging.severity !== "fresh" || summary.missingSetup.length > 0
+  );
+}
 
 export function calculateTotalCost(deal: Pick<Deal, "buyPrice" | "mmFeeBuy" | "transferFeeOut" | "otherFees">): number {
   return (
@@ -51,7 +64,7 @@ export function calculateRealizedProfit(deal: Deal): number | null {
   }
 
   if (deal.status === "traded") {
-    return deal.realizedTradeSurplus > 0 ? Math.trunc(deal.realizedTradeSurplus) : null;
+    return Math.trunc(deal.realizedTradeSurplus);
   }
 
   if (deal.status === "refunded") {
@@ -122,6 +135,9 @@ export function calculateMissingSetup(
   if (deal.flags.wtr && !deal.proofFiles.some((file) => file.category === "wtr_email")) {
     missing.push("WTR proof");
   }
+  if (deal.flags.receipts && !deal.proofFiles.some((file) => file.category === "receipt")) {
+    missing.push("Receipt proof");
+  }
   if (!deal.proofFiles.some((file) => file.category === "prior_mm_gc")) {
     missing.push("MM GC proof");
   }
@@ -134,14 +150,17 @@ export function summarizeDeal(
   now: Date,
   settings: WorkspaceSettings
 ): DealSummary {
+  const aging = calculateAging(deal, now, settings);
+  const missingSetup = calculateMissingSetup(deal);
   return {
     deal,
     maskedUsername: maskUsername(deal.loginUsername),
     totalCost: calculateTotalCost(deal),
     sellFees: calculateSellFees(deal),
     projectedProfit: calculateProjectedProfit(deal),
-    aging: calculateAging(deal, now, settings),
-    missingSetup: calculateMissingSetup(deal),
+    aging,
+    missingSetup,
+    needsAttention: needsAttention({ aging, missingSetup }),
   };
 }
 
@@ -157,9 +176,7 @@ export function calculateOverviewMetrics(
   const budgetRemaining = Math.max(0, budgetCap - cashTiedUp);
   const budgetUsagePercent =
     budgetCap > 0 ? Math.min(100, Math.round((cashTiedUp / budgetCap) * 100)) : 0;
-  const attentionCount = inStockSummaries.filter(
-    (item) => item.aging.severity !== "fresh" || item.missingSetup.length > 0
-  ).length;
+  const attentionItems = inStockSummaries.filter((item) => item.needsAttention);
 
   return {
     activeCount: inStockSummaries.length,
@@ -167,6 +184,7 @@ export function calculateOverviewMetrics(
     budgetCap,
     budgetRemaining,
     budgetUsagePercent,
-    attentionCount,
+    attentionCount: attentionItems.length,
+    attentionItems,
   };
 }

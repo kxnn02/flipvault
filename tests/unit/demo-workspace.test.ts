@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+  calculateMissingSetup,
+  calculateRealizedProfit,
+  calculateTotalCost,
+} from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp, maskUsername } from "@/lib/domain/format";
 import { createDemoWorkspaceRepository } from "@/lib/repository/demo-repository";
 import { createMemoryStorage } from "@/lib/repository/storage-adapter";
@@ -120,7 +125,7 @@ describe("FlipVault Demo Workspace Repository", () => {
     });
 
     const metrics = repo.getOverviewMetrics();
-    expect(metrics).toEqual({
+    expect(metrics).toMatchObject({
       activeCount: 3,
       cashTiedUp: 3530,
       budgetCap: 5000,
@@ -128,6 +133,107 @@ describe("FlipVault Demo Workspace Repository", () => {
       budgetUsagePercent: 71,
       attentionCount: 3,
     });
+    expect(metrics.attentionItems.map((item) => item.deal.dealCode)).toEqual([
+      "FV-012",
+      "FV-013",
+      "FV-011",
+    ]);
+  });
+
+  it("maintains exact trade cost-basis carryover between seeded FV-008 and FV-012", () => {
+    const storage = createMemoryStorage();
+    const repo = createDemoWorkspaceRepository({
+      storage,
+      now: () => FIXED_NOW,
+    });
+
+    const snapshot = repo.loadSnapshot();
+    const fv008 = snapshot.deals.find((deal) => deal.dealCode === "FV-008");
+    const fv012 = snapshot.deals.find((deal) => deal.dealCode === "FV-012");
+
+    expect(fv008).toBeDefined();
+    expect(fv012).toBeDefined();
+    if (!fv008 || !fv012) return;
+
+    const outgoingTotalCost = calculateTotalCost(fv008);
+    expect(outgoingTotalCost).toBe(1300);
+
+    // rawTradeBasis = outgoingTotalCost (1300) + cashAdded (200) + tradeMmFee (50) + tradeTransferFee (10)
+    const rawTradeBasis = outgoingTotalCost + 200 + 50 + 10;
+    expect(rawTradeBasis).toBe(1560);
+
+    expect(fv012.buyPrice).toBe(rawTradeBasis);
+    expect(fv012.mmFeeBuy).toBe(0);
+    expect(fv012.transferFeeOut).toBe(0);
+    expect(fv012.transferFeeIn).toBe(10);
+    expect(calculateTotalCost(fv012)).toBe(1560);
+  });
+
+  it("returns 0 realized profit for zero-surplus traded deals and null only for active in_stock deals", () => {
+    const storage = createMemoryStorage();
+    const repo = createDemoWorkspaceRepository({
+      storage,
+      now: () => FIXED_NOW,
+    });
+
+    const inStock = repo.listInStockSummaries();
+    const closed = repo.listClosedDeals();
+
+    expect(calculateRealizedProfit(inStock[0].deal)).toBeNull();
+    expect(closed.map((deal) => deal.dealCode)).toEqual([
+      "FV-010",
+      "FV-008",
+      "FV-004",
+    ]);
+
+    const fv010 = closed.find((deal) => deal.dealCode === "FV-010");
+    const fv008 = closed.find((deal) => deal.dealCode === "FV-008");
+    const fv004 = closed.find((deal) => deal.dealCode === "FV-004");
+
+    expect(fv010 && calculateRealizedProfit(fv010)).toBe(720);
+    expect(fv008 && calculateRealizedProfit(fv008)).toBe(0);
+    expect(fv004 && calculateRealizedProfit(fv004)).toBe(-70);
+
+    if (fv008) {
+      expect(
+        calculateRealizedProfit({ ...fv008, realizedTradeSurplus: 250 })
+      ).toBe(250);
+    }
+  });
+
+  it("flags missing Receipt proof whenever flags.receipts is true and no receipt file is attached", () => {
+    const storage = createMemoryStorage();
+    const repo = createDemoWorkspaceRepository({
+      storage,
+      now: () => FIXED_NOW,
+    });
+
+    const fv013 = repo
+      .loadSnapshot()
+      .deals.find((deal) => deal.dealCode === "FV-013");
+    expect(fv013).toBeDefined();
+    if (!fv013) return;
+
+    // Seeded FV-013 includes a receipt proof so it still reports Missing 2 (Bound email + MM GC proof)
+    expect(calculateMissingSetup(fv013)).toEqual([
+      "Bound email",
+      "MM GC proof",
+    ]);
+
+    // Removing the receipt proof when flags.receipts === true reports Receipt proof missing
+    const withoutReceipt = {
+      ...fv013,
+      proofFiles: fv013.proofFiles.filter((file) => file.category !== "receipt"),
+    };
+    expect(calculateMissingSetup(withoutReceipt)).toContain("Receipt proof");
+
+    // When flags.receipts === false, absence of a receipt file is not flagged
+    expect(
+      calculateMissingSetup({
+        ...withoutReceipt,
+        flags: { ...withoutReceipt.flags, receipts: false },
+      })
+    ).not.toContain("Receipt proof");
   });
 
   it("defaults theme preference to light mode and persists OLED dark mode toggle", () => {

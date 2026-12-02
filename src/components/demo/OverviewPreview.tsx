@@ -1,21 +1,17 @@
 import { ChevronRight } from "lucide-react";
 import { formatPhp } from "@/lib/domain/format";
-import type { DealSummary, OverviewMetrics } from "@/lib/domain/types";
+import type { OverviewMetrics } from "@/lib/domain/types";
 
 interface OverviewPreviewProps {
   metrics: OverviewMetrics;
-  summaries: DealSummary[];
   onGoToStock: () => void;
 }
 
 export function OverviewPreview({
   metrics,
-  summaries,
   onGoToStock,
 }: OverviewPreviewProps) {
-  const attentionItems = summaries.filter(
-    (item) => item.aging.severity !== "fresh" || item.missingSetup.length > 0
-  );
+  const { attentionItems } = metrics;
 
   return (
     <div className="space-y-6">
