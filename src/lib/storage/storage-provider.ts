@@ -63,13 +63,34 @@ export interface NeonS3Config {
   secretAccessKey: string;
 }
 
+function resolveS3Env(): NeonS3Config | null {
+  const endpoint =
+    process.env.NEON_S3_ENDPOINT?.trim() ||
+    process.env.AWS_ENDPOINT_URL_S3?.trim() ||
+    "";
+  const region =
+    process.env.NEON_S3_REGION?.trim() ||
+    process.env.AWS_REGION?.trim() ||
+    "auto";
+  const bucket = process.env.NEON_S3_BUCKET?.trim() || "uploads";
+  const accessKeyId =
+    process.env.NEON_S3_ACCESS_KEY_ID?.trim() ||
+    process.env.AWS_ACCESS_KEY_ID?.trim() ||
+    "";
+  const secretAccessKey =
+    process.env.NEON_S3_SECRET_ACCESS_KEY?.trim() ||
+    process.env.AWS_SECRET_ACCESS_KEY?.trim() ||
+    "";
+
+  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
+    return null;
+  }
+
+  return { endpoint, region, bucket, accessKeyId, secretAccessKey };
+}
+
 export function isS3Configured(): boolean {
-  return Boolean(
-    process.env.NEON_S3_ENDPOINT?.trim() &&
-      process.env.NEON_S3_BUCKET?.trim() &&
-      process.env.NEON_S3_ACCESS_KEY_ID?.trim() &&
-      process.env.NEON_S3_SECRET_ACCESS_KEY?.trim()
-  );
+  return resolveS3Env() !== null;
 }
 
 export function createNeonS3StorageProvider(
@@ -124,15 +145,10 @@ let cachedS3Provider: StorageProvider | null = null;
 
 export function getStorageProvider(): StorageProvider {
   if (cachedS3Provider) return cachedS3Provider;
-  if (!isS3Configured()) {
+  const config = resolveS3Env();
+  if (!config) {
     throw new Error("Neon S3 storage environment variables are not configured.");
   }
-  cachedS3Provider = createNeonS3StorageProvider({
-    endpoint: process.env.NEON_S3_ENDPOINT!.trim(),
-    region: process.env.NEON_S3_REGION?.trim() || "auto",
-    bucket: process.env.NEON_S3_BUCKET!.trim(),
-    accessKeyId: process.env.NEON_S3_ACCESS_KEY_ID!.trim(),
-    secretAccessKey: process.env.NEON_S3_SECRET_ACCESS_KEY!.trim(),
-  });
+  cachedS3Provider = createNeonS3StorageProvider(config);
   return cachedS3Provider;
 }

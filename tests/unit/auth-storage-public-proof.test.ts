@@ -22,7 +22,10 @@ import {
   deleteNeonDeal,
   removeNeonProofFile,
 } from "@/lib/repository/neon-repository";
-import { createInMemoryStorageProvider } from "@/lib/storage/storage-provider";
+import {
+  createInMemoryStorageProvider,
+  isS3Configured,
+} from "@/lib/storage/storage-provider";
 
 const BASE_TIME = new Date("2026-04-10T12:00:00.000Z");
 
@@ -114,6 +117,17 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
         fileSizeBytes: MAX_PROOF_FILE_BYTES + 1,
       })
     ).rejects.toThrow(/10 MB/i);
+
+    const prevEndpoint = process.env.AWS_ENDPOINT_URL_S3;
+    const prevKey = process.env.AWS_ACCESS_KEY_ID;
+    const prevSecret = process.env.AWS_SECRET_ACCESS_KEY;
+    process.env.AWS_ENDPOINT_URL_S3 = "https://storage.ap-southeast-1.aws.neon.tech";
+    process.env.AWS_ACCESS_KEY_ID = "test-key";
+    process.env.AWS_SECRET_ACCESS_KEY = "test-secret";
+    expect(isS3Configured()).toBe(true);
+    process.env.AWS_ENDPOINT_URL_S3 = prevEndpoint;
+    process.env.AWS_ACCESS_KEY_ID = prevKey;
+    process.env.AWS_SECRET_ACCESS_KEY = prevSecret;
   });
 
   it("rejects unknown, expired, and revoked /p/[token] links and redacts all private fields", async () => {

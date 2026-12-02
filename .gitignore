@@ -40,3 +40,4 @@ Thumbs.db
 .agents/skills/*
 !.agents/skills/flipvault-design/
 skills-lock.json
+.neon
