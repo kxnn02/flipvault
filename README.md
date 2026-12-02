@@ -6,8 +6,9 @@ A mobile-first gaming asset reselling inventory, P&L ledger, and proof-pack mana
 
 ---
 
-## Design System & Prototype
+## Product Docs & Design System
 
+- **Product Requirements Document (PRD):** [docs/PRD.md](docs/PRD.md)
 - **Figma Design System & Screens (Light + Dark Variable Modes):** [View on Figma](https://www.figma.com/design/TxUhJqNO9hx5TBUiz3IIbB)
 - **Design Rules & Tokens:** [.agents/skills/flipvault-design/SKILL.md](.agents/skills/flipvault-design/SKILL.md)
 
