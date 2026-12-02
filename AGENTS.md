@@ -15,10 +15,6 @@ Mobile-first gaming asset flip & proof-pack tracker (Next.js App Router, TypeScr
 - **Untouched media**: Upload and download Canva PNG skin images and proof files via direct S3 presigned URLs behind `StorageProvider` without re-encoding; delete the S3 object whenever its DB record is removed.
 - **Owner-only live auth**: Guard every `/app` route and Server Action with `requireOwnerSession()` checking `OWNER_EMAIL`; pass absolute `callbackURL` values to Neon Auth social sign-in.
 
-## Environment gotchas
-
-- **Windows PowerShell**: Run `npm.cmd` and `npx.cmd` instead of `npm`/`npx` (`.ps1` scripts are blocked by execution policy).
-
 ## Agent skills
 
 ### Issue tracker
