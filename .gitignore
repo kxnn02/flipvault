@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+
+# Next.js & Build Outputs
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment Variables (NEVER commit Neon/Auth secrets)
+.env
+.env.*
+!.env.example
+
+# Testing & Debug Logs
+coverage/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+*.pem
+.vscode/
+.idea/
+
+# Third-party agent skills installed locally via `npx skills add`
+# (Keep FlipVault's own custom design skill tracked)
+.agents/skills/*
+!.agents/skills/flipvault-design/
+skills-lock.json
