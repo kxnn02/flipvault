@@ -2,7 +2,9 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import {
   evaluateOwnerSession,
+  extractForwardableSetCookies,
   isValidAuthProxyPath,
+  stripDomainFromSetCookie,
 } from "@/lib/auth/owner-guard";
 import {
   deals,
@@ -232,6 +234,28 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
     expect(isValidAuthProxyPath([])).toBe(false);
     expect(isValidAuthProxyPath(["..", "admin"])).toBe(false);
     expect(isValidAuthProxyPath(["foo?bar=1"])).toBe(false);
+
+    expect(
+      stripDomainFromSetCookie(
+        "__Secure-neon-auth.session_token=abc; Domain=.neon.tech; Path=/; HttpOnly; Secure; SameSite=None"
+      )
+    ).toBe(
+      "__Secure-neon-auth.session_token=abc; Path=/; HttpOnly; Secure; SameSite=None"
+    );
+
+    const cookieHeaders = new Headers();
+    cookieHeaders.append(
+      "set-cookie",
+      "__Secure-neon-auth.session_token=tok1; domain=example.com; Path=/; HttpOnly; Secure; SameSite=None"
+    );
+    cookieHeaders.append(
+      "set-cookie",
+      "__Secure-neon-auth.session_challenge=tok2; Domain=.neonauth.aws.neon.tech; Path=/; HttpOnly"
+    );
+    expect(extractForwardableSetCookies(cookieHeaders)).toEqual([
+      "__Secure-neon-auth.session_token=tok1; Path=/; HttpOnly; Secure; SameSite=None",
+      "__Secure-neon-auth.session_challenge=tok2; Path=/; HttpOnly",
+    ]);
 
     // Fake minimal Drizzle DB verifying deleteNeonDeal & removeNeonProofFile invoke StorageProvider.deleteObject
     const fakeStorage = createInMemoryStorageProvider();

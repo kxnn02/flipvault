@@ -218,9 +218,12 @@ export function LiveWorkspace({
       async signOut() {
         await fetch("/api/auth/sign-out", {
           method: "POST",
+          headers: { "content-type": "application/json" },
           credentials: "include",
+          body: "{}",
         });
         router.push("/sign-in");
+        router.refresh();
       },
     }),
     [router, snapshot]

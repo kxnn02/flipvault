@@ -1,10 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isValidAuthProxyPath } from "@/lib/auth/owner-guard";
+import {
+  extractForwardableSetCookies,
+  isValidAuthProxyPath,
+} from "@/lib/auth/owner-guard";
 import { getNeonAuthBaseUrl } from "@/lib/auth/server";
-
-function stripDomainFromSetCookie(headerValue: string): string {
-  return headerValue.replace(/;\s*domain=[^;]+/gi, "");
-}
 
 async function proxyAuthRequest(
   request: NextRequest,
@@ -60,21 +59,8 @@ async function proxyAuthRequest(
     responseHeaders.set("location", location);
   }
 
-  const getSetCookie = (
-    upstream.headers as Headers & { getSetCookie?: () => string[] }
-  ).getSetCookie;
-  const setCookies =
-    typeof getSetCookie === "function"
-      ? getSetCookie.call(upstream.headers)
-      : upstream.headers.get("set-cookie")
-        ? [upstream.headers.get("set-cookie")!]
-        : [];
-
-  for (const cookieHeader of setCookies) {
-    responseHeaders.append(
-      "set-cookie",
-      stripDomainFromSetCookie(cookieHeader)
-    );
+  for (const cookieHeader of extractForwardableSetCookies(upstream.headers)) {
+    responseHeaders.append("set-cookie", cookieHeader);
   }
 
   const body = await upstream.arrayBuffer();

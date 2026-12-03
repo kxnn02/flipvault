@@ -46,3 +46,20 @@ export function evaluateOwnerSession(
 
   return { ok: true, email: sessionEmail };
 }
+
+export function stripDomainFromSetCookie(headerValue: string): string {
+  return headerValue.replace(/;\s*domain=[^;]+/gi, "");
+}
+
+export function extractForwardableSetCookies(headers: Headers): string[] {
+  const getSetCookie = (
+    headers as Headers & { getSetCookie?: () => string[] }
+  ).getSetCookie;
+  const setCookies =
+    typeof getSetCookie === "function"
+      ? getSetCookie.call(headers)
+      : headers.get("set-cookie")
+        ? [headers.get("set-cookie")!]
+        : [];
+  return setCookies.map(stripDomainFromSetCookie);
+}
