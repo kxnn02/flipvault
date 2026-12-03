@@ -4,7 +4,6 @@ import { isDatabaseConfigured } from "@/lib/db";
 import {
   evaluateOwnerSession,
   hasAuthCookie,
-  shouldRedirectOwnerToApp,
   type AuthSessionLike,
   type OwnerGuardResult,
 } from "./owner-guard";
@@ -66,10 +65,14 @@ export async function requireOwnerSession(): Promise<OwnerGuardResult> {
   return evaluateOwnerSession(session, process.env.OWNER_EMAIL);
 }
 
-export async function redirectIfAuthenticatedOwner(): Promise<void> {
-  if (!isDatabaseConfigured()) return;
-  const guard = await requireOwnerSession();
-  if (shouldRedirectOwnerToApp(guard, true)) {
-    redirect("/app");
+export async function redirectIfAuthenticatedOwner(deps?: {
+  isDbConfigured?: () => boolean;
+  getGuard?: () => Promise<OwnerGuardResult>;
+  redirectTo?: (url: string) => void;
+}): Promise<void> {
+  if (!(deps?.isDbConfigured ?? isDatabaseConfigured)()) return;
+  const guard = await (deps?.getGuard ?? requireOwnerSession)();
+  if (guard.ok) {
+    (deps?.redirectTo ?? redirect)("/app");
   }
 }

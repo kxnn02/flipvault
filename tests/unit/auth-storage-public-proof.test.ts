@@ -5,9 +5,9 @@ import {
   extractForwardableSetCookies,
   hasAuthCookie,
   isValidAuthProxyPath,
-  shouldRedirectOwnerToApp,
   stripDomainFromSetCookie,
 } from "@/lib/auth/owner-guard";
+import { redirectIfAuthenticatedOwner } from "@/lib/auth/server";
 import {
   deals,
   ownerChainEntries,
@@ -382,7 +382,7 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
     ).rejects.toThrow("Primary confirm failure");
   });
 
-  it("detects auth cookies for fast-path session checks and avoids redirect loops without DATABASE_URL", () => {
+  it("detects auth cookies for fast-path unauthenticated checks", () => {
     expect(hasAuthCookie([])).toBe(false);
     expect(hasAuthCookie([{ name: "theme" }])).toBe(false);
     expect(
@@ -391,21 +391,42 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
     expect(
       hasAuthCookie([{ name: "better-auth.session_token" }])
     ).toBe(true);
+  });
 
-    expect(
-      shouldRedirectOwnerToApp({ ok: true, email: "owner@flipvault.app" }, true)
-    ).toBe(true);
-    expect(
-      shouldRedirectOwnerToApp({ ok: true, email: "owner@flipvault.app" }, false)
-    ).toBe(false);
-    expect(
-      shouldRedirectOwnerToApp({ ok: false, reason: "unauthenticated" }, true)
-    ).toBe(false);
-    expect(
-      shouldRedirectOwnerToApp(
-        { ok: false, reason: "forbidden", email: "other@gmail.com" },
-        true
-      )
-    ).toBe(false);
+  it("redirectIfAuthenticatedOwner redirects only when DB is configured and owner session is valid", async () => {
+    const redirected: string[] = [];
+    let guardCalls = 0;
+
+    // Missing DATABASE_URL must not redirect (prevents /sign-in <-> /app loop)
+    await redirectIfAuthenticatedOwner({
+      isDbConfigured: () => false,
+      getGuard: async () => {
+        guardCalls++;
+        return { ok: true, email: "owner@flipvault.app" };
+      },
+      redirectTo: (url) => redirected.push(url),
+    });
+    expect(redirected).toEqual([]);
+    expect(guardCalls).toBe(0);
+
+    // Non-owner or unauthenticated sessions stay on entry/sign-in
+    await redirectIfAuthenticatedOwner({
+      isDbConfigured: () => true,
+      getGuard: async () => ({
+        ok: false,
+        reason: "forbidden",
+        email: "other@gmail.com",
+      }),
+      redirectTo: (url) => redirected.push(url),
+    });
+    expect(redirected).toEqual([]);
+
+    // Valid owner session with configured DB redirects to /app
+    await redirectIfAuthenticatedOwner({
+      isDbConfigured: () => true,
+      getGuard: async () => ({ ok: true, email: "owner@flipvault.app" }),
+      redirectTo: (url) => redirected.push(url),
+    });
+    expect(redirected).toEqual(["/app"]);
   });
 });

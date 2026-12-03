@@ -302,7 +302,9 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
     await expect(page.locator("main")).toContainText("FV-004");
     await expect(page.locator("main")).toContainText("-₱70");
 
-    // Brand logo stays inside the workspace (returns to In Stock instead of leaving to /)
+    // Open a Deal Detail, then tap brand logo -> closes detail and stays in workspace on In Stock
+    await page.getByTestId("history-row-FV-010").click();
+    await expect(page.getByTestId("deal-detail-FV-010")).toBeVisible();
     const brandHomeButton = isMobileProject
       ? page.locator("header").getByRole("button", { name: "FlipVault Home" })
       : desktopSidebar.getByRole("button", { name: "FlipVault" });

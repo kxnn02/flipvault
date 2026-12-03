@@ -34,13 +34,6 @@ export function hasAuthCookie(
   );
 }
 
-export function shouldRedirectOwnerToApp(
-  guard: OwnerGuardResult,
-  dbConfigured: boolean
-): boolean {
-  return guard.ok && dbConfigured;
-}
-
 export function evaluateOwnerSession(
   session: AuthSessionLike | null | undefined,
   ownerEmail: string | undefined | null
