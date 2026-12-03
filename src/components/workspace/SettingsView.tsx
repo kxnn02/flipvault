@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Download, LogOut, RotateCcw, Save } from "lucide-react";
 import { parseWholePhp } from "@/lib/domain/format";
@@ -305,19 +306,27 @@ export function SettingsView({
       {onResetDemo && (
         <section className="rounded-2xl fv-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-sm font-bold">Reset Demo Sandbox</div>
+            <div className="text-sm font-bold">Demo Sandbox</div>
             <p className="text-xs fv-muted mt-0.5">
-              Restore seeded Figma specimen deals and default Cards layout.
+              Restore seeded Figma specimen deals or return to the entry screen.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void onResetDemo()}
-            className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
-          >
-            <RotateCcw className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            <span>Reset Demo</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void onResetDemo()}
+              className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+              <span>Reset Demo</span>
+            </button>
+            <Link
+              href="/"
+              className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center"
+            >
+              Exit Demo
+            </Link>
+          </div>
         </section>
       )}
 
@@ -331,7 +340,15 @@ export function SettingsView({
           </div>
           <button
             type="button"
-            onClick={() => void onSignOut()}
+            onClick={async () => {
+              try {
+                await onSignOut();
+              } catch (error) {
+                onNotify(
+                  error instanceof Error ? error.message : "Could not sign out."
+                );
+              }
+            }}
             className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <LogOut className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />

@@ -1,16 +1,12 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowRight, Calculator, Layers, Lock, ShieldCheck } from "lucide-react";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
-import { requireOwnerSession } from "@/lib/auth/server";
+import { redirectIfAuthenticatedOwner } from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function EntryPage() {
-  const guard = await requireOwnerSession();
-  if (guard.ok) {
-    redirect("/app");
-  }
+  await redirectIfAuthenticatedOwner();
 
   return (
     <div className="min-h-dvh fv-bg flex flex-col">

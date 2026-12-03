@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
-import { isNeonAuthConfigured, requireOwnerSession } from "@/lib/auth/server";
+import {
+  isNeonAuthConfigured,
+  redirectIfAuthenticatedOwner,
+} from "@/lib/auth/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function OwnerSignInPage() {
-  const guard = await requireOwnerSession();
-  if (guard.ok) {
-    redirect("/app");
-  }
+  await redirectIfAuthenticatedOwner();
 
   const configured = isNeonAuthConfigured();
 

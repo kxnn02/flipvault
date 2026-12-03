@@ -302,6 +302,21 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
     await expect(page.locator("main")).toContainText("FV-004");
     await expect(page.locator("main")).toContainText("-₱70");
 
+    // Brand logo stays inside the workspace (returns to In Stock instead of leaving to /)
+    const brandHomeButton = isMobileProject
+      ? page.locator("header").getByRole("button", { name: "FlipVault Home" })
+      : desktopSidebar.getByRole("button", { name: "FlipVault" });
+    await brandHomeButton.click();
+    await expect(page).toHaveURL(/\/demo$/);
+    await expect(page.getByTestId("stock-cards-grid")).toBeVisible();
+
+    // Demo Settings retains an explicit Exit Demo link back to /
+    await navScope.getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByRole("link", { name: "Exit Demo" })).toHaveAttribute(
+      "href",
+      "/"
+    );
+
     // Verify prefers-reduced-motion: reduce, prefers-contrast: more, and prefers-reduced-transparency: reduce
     await navScope
       .getByRole("button", { name: isMobileProject ? "Stock" : "In Stock" })

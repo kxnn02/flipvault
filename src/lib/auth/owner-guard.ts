@@ -26,12 +26,19 @@ export function isValidAuthProxyPath(segments: string[]): boolean {
   );
 }
 
-export function hasAuthSessionCookie(
+export function hasAuthCookie(
   cookies: ReadonlyArray<{ name: string }>
 ): boolean {
   return cookies.some((cookie) =>
     /neon-auth|better-auth|session_token/i.test(cookie.name)
   );
+}
+
+export function shouldRedirectOwnerToApp(
+  guard: OwnerGuardResult,
+  dbConfigured: boolean
+): boolean {
+  return guard.ok && dbConfigured;
 }
 
 export function evaluateOwnerSession(

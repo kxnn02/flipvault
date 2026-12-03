@@ -117,10 +117,10 @@ export function AppShell({
             <button
               type="button"
               onClick={() => onSelectTab("stock")}
-              aria-label="FlipVault Home"
               className="flex items-center gap-2.5 min-h-[44px] rounded-xl fv-press"
             >
               <span
+                aria-hidden="true"
                 className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs tracking-tight"
                 style={{
                   backgroundColor: "var(--fv-accent-bg)",

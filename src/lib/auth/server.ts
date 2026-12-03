@@ -1,7 +1,10 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { isDatabaseConfigured } from "@/lib/db";
 import {
   evaluateOwnerSession,
-  hasAuthSessionCookie,
+  hasAuthCookie,
+  shouldRedirectOwnerToApp,
   type AuthSessionLike,
   type OwnerGuardResult,
 } from "./owner-guard";
@@ -23,7 +26,7 @@ export async function getServerSession(): Promise<AuthSessionLike | null> {
   const cookieStore = await cookies();
   const allCookies = cookieStore.getAll();
   // Skip upstream auth fetch for unauthenticated visitors without a session cookie.
-  if (!hasAuthSessionCookie(allCookies)) return null;
+  if (!hasAuthCookie(allCookies)) return null;
 
   const cookieHeader = allCookies
     .map((c) => `${c.name}=${c.value}`)
@@ -61,4 +64,12 @@ export async function requireOwnerSession(): Promise<OwnerGuardResult> {
   }
   const session = await getServerSession();
   return evaluateOwnerSession(session, process.env.OWNER_EMAIL);
+}
+
+export async function redirectIfAuthenticatedOwner(): Promise<void> {
+  if (!isDatabaseConfigured()) return;
+  const guard = await requireOwnerSession();
+  if (shouldRedirectOwnerToApp(guard, true)) {
+    redirect("/app");
+  }
 }

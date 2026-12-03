@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateOwnerSession,
   extractForwardableSetCookies,
-  hasAuthSessionCookie,
+  hasAuthCookie,
   isValidAuthProxyPath,
+  shouldRedirectOwnerToApp,
   stripDomainFromSetCookie,
 } from "@/lib/auth/owner-guard";
 import {
@@ -237,15 +238,6 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
     expect(isValidAuthProxyPath(["..", "admin"])).toBe(false);
     expect(isValidAuthProxyPath(["foo?bar=1"])).toBe(false);
 
-    expect(hasAuthSessionCookie([])).toBe(false);
-    expect(hasAuthSessionCookie([{ name: "theme" }])).toBe(false);
-    expect(
-      hasAuthSessionCookie([{ name: "__Secure-neon-auth.session_token" }])
-    ).toBe(true);
-    expect(
-      hasAuthSessionCookie([{ name: "better-auth.session_token" }])
-    ).toBe(true);
-
     expect(
       stripDomainFromSetCookie(
         "__Secure-neon-auth.session_token=abc; Domain=.neon.tech; Path=/; HttpOnly; Secure; SameSite=None"
@@ -388,5 +380,32 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
         }
       )
     ).rejects.toThrow("Primary confirm failure");
+  });
+
+  it("detects auth cookies for fast-path session checks and avoids redirect loops without DATABASE_URL", () => {
+    expect(hasAuthCookie([])).toBe(false);
+    expect(hasAuthCookie([{ name: "theme" }])).toBe(false);
+    expect(
+      hasAuthCookie([{ name: "__Secure-neon-auth.session_token" }])
+    ).toBe(true);
+    expect(
+      hasAuthCookie([{ name: "better-auth.session_token" }])
+    ).toBe(true);
+
+    expect(
+      shouldRedirectOwnerToApp({ ok: true, email: "owner@flipvault.app" }, true)
+    ).toBe(true);
+    expect(
+      shouldRedirectOwnerToApp({ ok: true, email: "owner@flipvault.app" }, false)
+    ).toBe(false);
+    expect(
+      shouldRedirectOwnerToApp({ ok: false, reason: "unauthenticated" }, true)
+    ).toBe(false);
+    expect(
+      shouldRedirectOwnerToApp(
+        { ok: false, reason: "forbidden", email: "other@gmail.com" },
+        true
+      )
+    ).toBe(false);
   });
 });

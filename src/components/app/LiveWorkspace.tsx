@@ -211,12 +211,15 @@ export function LiveWorkspace({
         setSnapshot(await revokeLiveShareLinkAction(linkId));
       },
       async signOut() {
-        await fetch("/api/auth/sign-out", {
+        const res = await fetch("/api/auth/sign-out", {
           method: "POST",
           headers: { "content-type": "application/json" },
           credentials: "include",
           body: "{}",
         });
+        if (!res.ok) {
+          throw new Error("Could not sign out. Please try again.");
+        }
         router.push("/sign-in");
         router.refresh();
       },
