@@ -49,3 +49,18 @@ export interface WorkspaceController {
   resetDemo?: () => Promise<void>;
   signOut?: () => Promise<void>;
 }
+
+export async function confirmUploadOrCleanup<T>(
+  storageKey: string | null | undefined,
+  confirm: () => Promise<T>,
+  cleanup: (storageKey: string) => Promise<void>
+): Promise<T> {
+  try {
+    return await confirm();
+  } catch (error) {
+    if (storageKey) {
+      await cleanup(storageKey).catch(() => {});
+    }
+    throw error;
+  }
+}

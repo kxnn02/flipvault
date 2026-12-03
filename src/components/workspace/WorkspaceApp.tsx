@@ -8,7 +8,6 @@ import {
   isClosedDeal,
   summarizeDeal,
 } from "@/lib/domain/calculations";
-import { generateDemoProofPng } from "@/lib/domain/demo-artwork";
 import type { Deal, ProofFileRecord } from "@/lib/domain/types";
 import type { WorkspaceController } from "@/lib/repository/workspace-adapter";
 import { AppShell, type ShellTab } from "@/components/shell/AppShell";
@@ -191,6 +190,7 @@ export function WorkspaceApp({
     >
       {selectedDeal ? (
         <DealDetailView
+          mode={controller.mode}
           deal={selectedDeal}
           settings={snapshot.settings}
           boundEmailSuggestions={boundEmailSuggestions}
@@ -219,13 +219,9 @@ export function WorkspaceApp({
             await controller.removeProofFile(selectedDeal.id, proofId);
             showToast("Proof file removed", true);
           }}
-          onGetProofBytes={async (proof: ProofFileRecord) => {
-            try {
-              return await controller.getProofDownloadBytes(selectedDeal, proof);
-            } catch {
-              return generateDemoProofPng(selectedDeal, proof);
-            }
-          }}
+          onGetProofBytes={(proof: ProofFileRecord) =>
+            controller.getProofDownloadBytes(selectedDeal, proof)
+          }
           onGetProofPreviewUrl={controller.getProofPreviewUrl}
           onCreateShareLink={() => controller.createShareLink(selectedDeal.id)}
           onRevokeShareLink={async (linkId) => {

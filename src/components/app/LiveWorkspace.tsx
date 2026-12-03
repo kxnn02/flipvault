@@ -31,7 +31,10 @@ import type {
   ProofFileUploadInput,
   WorkspaceSnapshot,
 } from "@/lib/domain/types";
-import type { WorkspaceController } from "@/lib/repository/workspace-adapter";
+import {
+  confirmUploadOrCleanup,
+  type WorkspaceController,
+} from "@/lib/repository/workspace-adapter";
 import { WorkspaceApp } from "@/components/workspace/WorkspaceApp";
 
 interface LiveWorkspaceProps {
@@ -87,23 +90,19 @@ export function LiveWorkspace({
         const initialSkinProof = skinFile
           ? await uploadFileDirectToS3("quick-add", "skin_image", skinFile)
           : null;
-        try {
-          const { dealId, snapshot: next } = await quickAddLiveDealAction({
-            ...input,
-            initialSkinProof,
-          });
-          setSnapshot(next);
-          const created = next.deals.find((d) => d.id === dealId);
-          if (!created) throw new Error("Deal creation failed.");
-          return created;
-        } catch (error) {
-          if (initialSkinProof?.storageKey) {
-            await cleanupOrphanedProofObjectAction(
-              initialSkinProof.storageKey
-            ).catch(() => {});
-          }
-          throw error;
-        }
+        const { dealId, snapshot: next } = await confirmUploadOrCleanup(
+          initialSkinProof?.storageKey,
+          () =>
+            quickAddLiveDealAction({
+              ...input,
+              initialSkinProof,
+            }),
+          cleanupOrphanedProofObjectAction
+        );
+        setSnapshot(next);
+        const created = next.deals.find((d) => d.id === dealId);
+        if (!created) throw new Error("Deal creation failed.");
+        return created;
       },
       async updateDeal(dealId, patch) {
         const next = await updateLiveDealAction(dealId, patch);
@@ -124,9 +123,10 @@ export function LiveWorkspace({
       },
       async uploadProofFile(dealId, category, file) {
         const uploaded = await uploadFileDirectToS3(dealId, category, file);
-        const { proofId, snapshot: next } = await confirmLiveProofUploadAction(
-          dealId,
-          uploaded
+        const { proofId, snapshot: next } = await confirmUploadOrCleanup(
+          uploaded.storageKey,
+          () => confirmLiveProofUploadAction(dealId, uploaded),
+          cleanupOrphanedProofObjectAction
         );
         setSnapshot(next);
         const deal = next.deals.find((d) => d.id === dealId);
@@ -167,28 +167,23 @@ export function LiveWorkspace({
               incomingSkinFile
             )
           : null;
-        try {
-          const { incomingDealId, snapshot: next } =
-            await recordLiveTradeAction(outgoingDealId, {
+        const { incomingDealId, snapshot: next } = await confirmUploadOrCleanup(
+          incomingSkinProof?.storageKey,
+          () =>
+            recordLiveTradeAction(outgoingDealId, {
               ...input,
               incomingSkinProof,
-            });
-          setSnapshot(next);
-          const outgoingDeal = next.deals.find((d) => d.id === outgoingDealId);
-          const incomingDeal = next.deals.find((d) => d.id === incomingDealId);
-          const trade = next.trades?.[0];
-          if (!outgoingDeal || !incomingDeal || !trade) {
-            throw new Error("Trade confirmation failed.");
-          }
-          return { outgoingDeal, incomingDeal, trade };
-        } catch (error) {
-          if (incomingSkinProof?.storageKey) {
-            await cleanupOrphanedProofObjectAction(
-              incomingSkinProof.storageKey
-            ).catch(() => {});
-          }
-          throw error;
+            }),
+          cleanupOrphanedProofObjectAction
+        );
+        setSnapshot(next);
+        const outgoingDeal = next.deals.find((d) => d.id === outgoingDealId);
+        const incomingDeal = next.deals.find((d) => d.id === incomingDealId);
+        const trade = next.trades?.[0];
+        if (!outgoingDeal || !incomingDeal || !trade) {
+          throw new Error("Trade confirmation failed.");
         }
+        return { outgoingDeal, incomingDeal, trade };
       },
       async markRefunded(dealId, input) {
         const next = await markLiveDealRefundedAction(dealId, input);

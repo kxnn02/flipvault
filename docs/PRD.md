@@ -67,7 +67,7 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
 
 ## 4. Functional Requirements & Acceptance Criteria
 
-### FR-1 — 15-Second Mobile Quick-Add (`Vaul` Draggable Sheet)
+### FR-1 — 15-Second Mobile Quick-Add (`DraggableSheet`)
 - Collects essentials only:
   - `Riot Login Username` (required, `spellCheck={false}`, never stores passwords).
   - Live case-insensitive duplicate check: **blocks** creation if another deal with the same username is currently `In Stock`; displays a non-blocking **History Warning Banner** (loud red if previously `Refunded`, neutral info if previously `Sold`/`Traded`) when re-buying closed accounts.
@@ -192,7 +192,7 @@ Derived from [flipvault-design/SKILL.md](../.agents/skills/flipvault-design/SKIL
 - **Visual Hybrid:** **Wise** (crisp white light-mode fintech shell, bold `tabular-nums` currency, `#9FE870` lime primary pills, 4-circle handover row, vertical fee-to-profit ladder) × **DICE** (full-bleed Canva skin showcase banners with floating dark glass pills) × **Tiimo** (calm semantic status pills, budget cap progress bar, friction-free Quick-Add drawer).
 - **Theming & Single-Elevation Rule:** Apple Light Mode default (`#F2F4F7` canvas, `#FFFFFF` surface, `#526071` muted text at `>= 5.7:1` contrast) with 1-tap OLED Dark Mode switch (`#0A0B0E` canvas, `#14171D` surface, `#9AA6B8` muted text at `>= 6.8:1` contrast). Light cards use subtle shadow only; Dark cards use `1px` hairline border only (no ghost cards, no nested cards).
 - **Typography & Iconography:** Platform sans (`SF Pro` / system-ui) with optical size-specific tracking (`-0.025em` hero figures, `-0.02em` headings, `0` body) and `Geist Mono` for deal codes and masked usernames. Consistent `1.8px` Lucide SVG icons only (zero emojis or raw unicode glyphs).
-- **Mobile Ergonomics & Fluid Motion:** `44–48px` minimum tap targets, floating translucent bottom dock respecting `env(safe-area-inset-bottom)`, `Vaul` 1:1 draggable sheets, critically damped `motion/react` springs (`bounce: 0` default), and `navigator.vibrate(8)` haptic feedback aligned with primary copy/save actions.
+- **Mobile Ergonomics & Fluid Motion:** `44–48px` minimum tap targets, floating translucent bottom dock respecting `env(safe-area-inset-bottom)`, custom `DraggableSheet` 1:1 draggable sheets, critically damped `motion/react` springs (`bounce: 0` default), and `navigator.vibrate(8)` haptic feedback aligned with primary copy/save actions.
 - **Accessibility Floor:** WCAG AA contrast across both themes, `:focus-visible` rings, semantic `<button>` / `<nav>` / `<main>` elements, `aria-live="polite"` toasts, and support for `prefers-reduced-motion`, `prefers-reduced-transparency`, and `prefers-contrast`.
 
 ---

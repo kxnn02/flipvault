@@ -24,6 +24,7 @@ import {
   deleteNeonDeal,
   removeNeonProofFile,
 } from "@/lib/repository/neon-repository";
+import { confirmUploadOrCleanup } from "@/lib/repository/workspace-adapter";
 import {
   createInMemoryStorageProvider,
   isS3Configured,
@@ -338,5 +339,44 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
       phtMay1
     );
     expect(metrics.thisMonthNetProfit).toBe(720);
+  });
+
+  it("cleans up orphaned S3 keys when proof DB confirmation fails without masking the error", async () => {
+    const cleaned: string[] = [];
+
+    const ok = await confirmUploadOrCleanup(
+      "proofs/deal-1/skin.png",
+      async () => "confirmed",
+      async (key) => {
+        cleaned.push(key);
+      }
+    );
+    expect(ok).toBe("confirmed");
+    expect(cleaned).toEqual([]);
+
+    await expect(
+      confirmUploadOrCleanup(
+        "proofs/deal-1/orphan.png",
+        async () => {
+          throw new Error("DB constraint error");
+        },
+        async (key) => {
+          cleaned.push(key);
+        }
+      )
+    ).rejects.toThrow("DB constraint error");
+    expect(cleaned).toEqual(["proofs/deal-1/orphan.png"]);
+
+    await expect(
+      confirmUploadOrCleanup(
+        "proofs/deal-1/orphan-2.png",
+        async () => {
+          throw new Error("Primary confirm failure");
+        },
+        async () => {
+          throw new Error("Cleanup network blip");
+        }
+      )
+    ).rejects.toThrow("Primary confirm failure");
   });
 });

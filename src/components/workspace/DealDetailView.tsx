@@ -66,6 +66,7 @@ import {
 } from "./shared";
 
 interface DealDetailViewProps {
+  mode: "demo" | "live";
   deal: Deal;
   settings: WorkspaceSettings;
   boundEmailSuggestions: string[];
@@ -91,6 +92,7 @@ interface DealDetailViewProps {
 }
 
 export function DealDetailView({
+  mode,
   deal,
   settings,
   boundEmailSuggestions,
@@ -308,6 +310,10 @@ export function DealDetailView({
   }
 
   async function handleSavePng() {
+    if (!skinProof && mode === "live") {
+      onNotify("Upload a Canva skin image first.");
+      return;
+    }
     setBusyHandover("png");
     try {
       const bytes = skinProof
@@ -339,10 +345,12 @@ export function DealDetailView({
         },
       ];
       if (deal.proofFiles.length === 0) {
-        entries.push({
-          name: `${deal.dealCode}_showcase.png`,
-          data: await generateDemoProofPng(deal),
-        });
+        if (mode === "demo") {
+          entries.push({
+            name: `${deal.dealCode}_showcase.png`,
+            data: await generateDemoProofPng(deal),
+          });
+        }
       } else {
         for (const proof of deal.proofFiles) {
           const bytes = await onGetProofBytes(proof);
