@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   BarChart3,
@@ -115,8 +114,10 @@ export function AppShell({
       >
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-2">
-            <Link
-              href="/"
+            <button
+              type="button"
+              onClick={() => onSelectTab("stock")}
+              aria-label="FlipVault Home"
               className="flex items-center gap-2.5 min-h-[44px] rounded-xl fv-press"
             >
               <span
@@ -132,7 +133,7 @@ export function AppShell({
               <span className="text-sm font-bold tracking-tight" translate="no">
                 FlipVault
               </span>
-            </Link>
+            </button>
             <ThemeToggleButton compact />
           </div>
 
@@ -213,8 +214,9 @@ export function AppShell({
         {/* Quiet Workspace Utility Strip */}
         <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Link
-              href="/"
+            <button
+              type="button"
+              onClick={() => onSelectTab("stock")}
               className="lg:hidden min-w-[44px] min-h-[44px] w-11 h-11 -ml-1.5 rounded-xl inline-flex items-center justify-center shrink-0 fv-press"
               aria-label="FlipVault Home"
               translate="no"
@@ -228,7 +230,7 @@ export function AppShell({
               >
                 FV
               </span>
-            </Link>
+            </button>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium fv-muted truncate">
               <span
                 className="w-2 h-2 rounded-full shrink-0"

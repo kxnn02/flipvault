@@ -26,6 +26,14 @@ export function isValidAuthProxyPath(segments: string[]): boolean {
   );
 }
 
+export function hasAuthSessionCookie(
+  cookies: ReadonlyArray<{ name: string }>
+): boolean {
+  return cookies.some((cookie) =>
+    /neon-auth|better-auth|session_token/i.test(cookie.name)
+  );
+}
+
 export function evaluateOwnerSession(
   session: AuthSessionLike | null | undefined,
   ownerEmail: string | undefined | null

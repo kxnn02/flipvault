@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import {
   evaluateOwnerSession,
+  hasAuthSessionCookie,
   type AuthSessionLike,
   type OwnerGuardResult,
 } from "./owner-guard";
@@ -20,12 +21,13 @@ export async function getServerSession(): Promise<AuthSessionLike | null> {
   if (!baseUrl) return null;
 
   const cookieStore = await cookies();
-  const cookieHeader = cookieStore
-    .getAll()
+  const allCookies = cookieStore.getAll();
+  // Skip upstream auth fetch for unauthenticated visitors without a session cookie.
+  if (!hasAuthSessionCookie(allCookies)) return null;
+
+  const cookieHeader = allCookies
     .map((c) => `${c.name}=${c.value}`)
     .join("; ");
-
-  if (!cookieHeader) return null;
 
   try {
     const response = await fetch(`${baseUrl}/get-session`, {

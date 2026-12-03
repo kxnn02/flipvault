@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateOwnerSession,
   extractForwardableSetCookies,
+  hasAuthSessionCookie,
   isValidAuthProxyPath,
   stripDomainFromSetCookie,
 } from "@/lib/auth/owner-guard";
@@ -235,6 +236,15 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
     expect(isValidAuthProxyPath([])).toBe(false);
     expect(isValidAuthProxyPath(["..", "admin"])).toBe(false);
     expect(isValidAuthProxyPath(["foo?bar=1"])).toBe(false);
+
+    expect(hasAuthSessionCookie([])).toBe(false);
+    expect(hasAuthSessionCookie([{ name: "theme" }])).toBe(false);
+    expect(
+      hasAuthSessionCookie([{ name: "__Secure-neon-auth.session_token" }])
+    ).toBe(true);
+    expect(
+      hasAuthSessionCookie([{ name: "better-auth.session_token" }])
+    ).toBe(true);
 
     expect(
       stripDomainFromSetCookie(

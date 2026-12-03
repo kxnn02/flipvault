@@ -1,8 +1,17 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, Calculator, Layers, Lock, ShieldCheck } from "lucide-react";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
+import { requireOwnerSession } from "@/lib/auth/server";
 
-export default function EntryPage() {
+export const dynamic = "force-dynamic";
+
+export default async function EntryPage() {
+  const guard = await requireOwnerSession();
+  if (guard.ok) {
+    redirect("/app");
+  }
+
   return (
     <div className="min-h-dvh fv-bg flex flex-col">
       <header className="w-full max-w-2xl mx-auto px-5 pt-5 pb-3 flex items-center justify-between">
