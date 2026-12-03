@@ -64,3 +64,38 @@ export async function confirmUploadOrCleanup<T>(
     throw error;
   }
 }
+
+export const PRESIGN_REFRESH_MS = 12 * 60 * 1000;
+
+export async function resolveProofPreviewMap(
+  entries: ReadonlyArray<{ key: string; proof: ProofFileRecord }>,
+  getPreviewUrl: (proof: ProofFileRecord) => Promise<string | null>,
+  options: { forceRefresh?: boolean } = {}
+): Promise<Record<string, string>> {
+  const result: Record<string, string> = {};
+  const pending: Array<{ key: string; proof: ProofFileRecord }> = [];
+
+  for (const entry of entries) {
+    if (entry.proof.dataUrl) {
+      result[entry.key] = entry.proof.dataUrl;
+    } else if (entry.proof.previewUrl && !options.forceRefresh) {
+      result[entry.key] = entry.proof.previewUrl;
+    } else if (entry.proof.storageKey) {
+      pending.push(entry);
+    }
+  }
+
+  if (pending.length > 0) {
+    const resolved = await Promise.all(
+      pending.map(async ({ key, proof }) => {
+        const url = await getPreviewUrl(proof).catch(() => null);
+        return url ? ([key, url] as const) : null;
+      })
+    );
+    for (const pair of resolved) {
+      if (pair) result[pair[0]] = pair[1];
+    }
+  }
+
+  return result;
+}

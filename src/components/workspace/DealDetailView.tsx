@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Archive,
   ArrowDown,
@@ -56,6 +56,10 @@ import {
   type WorkspaceSettings,
 } from "@/lib/domain/types";
 import { createStoreZip } from "@/lib/domain/zip";
+import {
+  PRESIGN_REFRESH_MS,
+  resolveProofPreviewMap,
+} from "@/lib/repository/workspace-adapter";
 import { AgingPill } from "@/components/demo/AgingPill";
 import { MaskedUsernameButton } from "@/components/demo/MaskedUsernameButton";
 import {
@@ -81,6 +85,7 @@ interface DealDetailViewProps {
   onRemoveProof: (proofId: string) => Promise<void>;
   onGetProofBytes: (proof: ProofFileRecord) => Promise<Uint8Array>;
   onGetProofPreviewUrl: (proof: ProofFileRecord) => Promise<string | null>;
+  isPreloadedUrlStale?: () => boolean;
   onCreateShareLink: () => Promise<ShareLinkRecord>;
   onRevokeShareLink: (linkId: string) => Promise<void>;
   onOpenMarkSold: () => void;
@@ -107,6 +112,7 @@ export function DealDetailView({
   onRemoveProof,
   onGetProofBytes,
   onGetProofPreviewUrl,
+  isPreloadedUrlStale,
   onCreateShareLink,
   onRevokeShareLink,
   onOpenMarkSold,
@@ -144,6 +150,7 @@ export function DealDetailView({
     useState<ProofCategory>("skin_image");
   const [uploadingProof, setUploadingProof] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
+  const lastResolvedAtRef = useRef<number>(Date.now());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busyHandover, setBusyHandover] = useState<string | null>(null);
 
@@ -162,23 +169,46 @@ export function DealDetailView({
 
   useEffect(() => {
     let cancelled = false;
-    async function resolvePreviews() {
-      const next: Record<string, string> = {};
-      for (const proof of deal.proofFiles) {
-        if (proof.dataUrl) {
-          next[proof.id] = proof.dataUrl;
-        } else if (proof.storageKey) {
-          const url = await onGetProofPreviewUrl(proof);
-          if (url) next[proof.id] = url;
-        }
+    const entries = deal.proofFiles.map((proof) => ({ key: proof.id, proof }));
+    const forceRefresh = isPreloadedUrlStale?.() ?? false;
+    void resolveProofPreviewMap(entries, onGetProofPreviewUrl, {
+      forceRefresh,
+    }).then((next) => {
+      if (!cancelled) {
+        lastResolvedAtRef.current = Date.now();
+        setPreviewUrls(next);
       }
-      if (!cancelled) setPreviewUrls(next);
-    }
-    void resolvePreviews();
+    });
     return () => {
       cancelled = true;
     };
-  }, [deal.proofFiles, onGetProofPreviewUrl]);
+  }, [deal.proofFiles, isPreloadedUrlStale, onGetProofPreviewUrl]);
+
+  useEffect(() => {
+    if (mode !== "live") return;
+    let cancelled = false;
+    function handleVisibilityChange() {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastResolvedAtRef.current < PRESIGN_REFRESH_MS) return;
+      const entries = deal.proofFiles
+        .filter((proof) => !proof.dataUrl && Boolean(proof.storageKey))
+        .map((proof) => ({ key: proof.id, proof }));
+      if (entries.length === 0) return;
+      void resolveProofPreviewMap(entries, onGetProofPreviewUrl, {
+        forceRefresh: true,
+      }).then((refreshed) => {
+        if (!cancelled) {
+          lastResolvedAtRef.current = Date.now();
+          setPreviewUrls((prev) => ({ ...prev, ...refreshed }));
+        }
+      });
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [deal.proofFiles, mode, onGetProofPreviewUrl]);
 
   const now = new Date();
   const aging = calculateAging(deal, now, settings);

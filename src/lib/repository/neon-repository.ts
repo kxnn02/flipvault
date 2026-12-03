@@ -40,7 +40,11 @@ import type {
   WorkspaceSnapshot,
 } from "@/lib/domain/types";
 import type { PublicProofDbRecord } from "@/lib/proof/public-proof";
-import type { StorageProvider } from "@/lib/storage/storage-provider";
+import {
+  getStorageProvider,
+  isS3Configured,
+  type StorageProvider,
+} from "@/lib/storage/storage-provider";
 
 const DAY_MS = 86_400_000;
 
@@ -116,7 +120,10 @@ async function ensureSettingsRow(db: FlipVaultDb, ownerEmail: string) {
 
 export async function loadNeonSnapshot(
   ownerEmail: string,
-  db: FlipVaultDb = getDb()
+  db: FlipVaultDb = getDb(),
+  storageProvider: StorageProvider | null = isS3Configured()
+    ? getStorageProvider()
+    : null
 ): Promise<WorkspaceSnapshot> {
   const settingsRow = await ensureSettingsRow(db, ownerEmail);
 
@@ -132,6 +139,30 @@ export async function loadNeonSnapshot(
       db.select().from(tradeLegs),
       db.select().from(shareLinks).orderBy(desc(shareLinks.createdAt)),
     ]);
+
+  const inStockDealIds = new Set(
+    dealRows.filter((row) => row.status === "in_stock").map((row) => row.id)
+  );
+  const presignedSkinUrls = new Map<string, string>();
+  if (storageProvider) {
+    const skinProofsToPresign = proofRows.filter(
+      (row) =>
+        inStockDealIds.has(row.dealId) &&
+        row.category === "skin_image" &&
+        Boolean(row.storageKey)
+    );
+    const resolved = await Promise.all(
+      skinProofsToPresign.map(async (row) => {
+        const url = await storageProvider
+          .createPresignedGetUrl(row.storageKey)
+          .catch(() => null);
+        return url ? ([row.id, url] as const) : null;
+      })
+    );
+    for (const entry of resolved) {
+      if (entry) presignedSkinUrls.set(entry[0], entry[1]);
+    }
+  }
 
   const chainByDeal = new Map<string, OwnerChainEntry[]>();
   for (const row of chainRows) {
@@ -149,6 +180,7 @@ export async function loadNeonSnapshot(
   const proofsByDeal = new Map<string, ProofFileRecord[]>();
   for (const row of proofRows) {
     const list = proofsByDeal.get(row.dealId) ?? [];
+    const previewUrl = presignedSkinUrls.get(row.id);
     list.push({
       id: row.id,
       category: row.category as ProofCategory,
@@ -156,6 +188,7 @@ export async function loadNeonSnapshot(
       mimeType: row.mimeType,
       fileSizeBytes: row.fileSizeBytes,
       storageKey: row.storageKey,
+      ...(previewUrl ? { previewUrl } : {}),
     });
     proofsByDeal.set(row.dealId, list);
   }

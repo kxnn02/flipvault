@@ -9,7 +9,11 @@ import {
   summarizeDeal,
 } from "@/lib/domain/calculations";
 import type { Deal, ProofFileRecord } from "@/lib/domain/types";
-import type { WorkspaceController } from "@/lib/repository/workspace-adapter";
+import {
+  PRESIGN_REFRESH_MS,
+  resolveProofPreviewMap,
+  type WorkspaceController,
+} from "@/lib/repository/workspace-adapter";
 import { AppShell, type ShellTab } from "@/components/shell/AppShell";
 import { InStockView } from "@/components/demo/InStockView";
 import { DealDetailView } from "./DealDetailView";
@@ -56,6 +60,8 @@ export function WorkspaceApp({
     () => clock ?? new Date()
   );
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const snapshotIssuedAtRef = useRef<number>(Date.now());
+  const skinUrlsIssuedAtRef = useRef<number>(Date.now());
 
   useEffect(() => {
     if (!clock) {
@@ -66,28 +72,77 @@ export function WorkspaceApp({
     };
   }, [clock]);
 
+  const inStockSkinEntries = useMemo(
+    () =>
+      snapshot.deals.flatMap((deal) => {
+        if (deal.status !== "in_stock") return [];
+        const skin = deal.proofFiles.find((f) => f.category === "skin_image");
+        return skin ? [{ key: deal.id, proof: skin }] : [];
+      }),
+    [snapshot.deals]
+  );
+
+  useEffect(() => {
+    snapshotIssuedAtRef.current = Date.now();
+    skinUrlsIssuedAtRef.current = Date.now();
+  }, [snapshot]);
+
   useEffect(() => {
     let cancelled = false;
-    async function loadCardSkinPreviews() {
-      const next: Record<string, string> = {};
-      for (const deal of snapshot.deals) {
-        if (deal.status !== "in_stock") continue;
-        const skin = deal.proofFiles.find((f) => f.category === "skin_image");
-        if (!skin) continue;
-        if (skin.dataUrl) {
-          next[deal.id] = skin.dataUrl;
-        } else if (skin.storageKey) {
-          const url = await controller.getProofPreviewUrl(skin).catch(() => null);
-          if (url) next[deal.id] = url;
-        }
-      }
-      if (!cancelled) setSkinPreviewUrls(next);
+    const needsClientResolve = inStockSkinEntries.some(
+      ({ proof }) => !proof.dataUrl && !proof.previewUrl && Boolean(proof.storageKey)
+    );
+    if (!needsClientResolve) {
+      setSkinPreviewUrls({});
+      return;
     }
-    void loadCardSkinPreviews();
+
+    void resolveProofPreviewMap(
+      inStockSkinEntries,
+      controller.getProofPreviewUrl
+    ).then((next) => {
+      if (!cancelled) {
+        skinUrlsIssuedAtRef.current = Date.now();
+        setSkinPreviewUrls(next);
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, [controller, snapshot.deals]);
+  }, [controller.getProofPreviewUrl, inStockSkinEntries]);
+
+  useEffect(() => {
+    if (controller.mode !== "live") return;
+    let cancelled = false;
+    function handleVisibilityChange() {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - skinUrlsIssuedAtRef.current < PRESIGN_REFRESH_MS) return;
+      const refreshable = inStockSkinEntries.filter(
+        ({ proof }) => !proof.dataUrl && Boolean(proof.storageKey)
+      );
+      if (refreshable.length === 0) return;
+      void resolveProofPreviewMap(
+        refreshable,
+        controller.getProofPreviewUrl,
+        { forceRefresh: true }
+      ).then((next) => {
+        if (!cancelled) {
+          skinUrlsIssuedAtRef.current = Date.now();
+          setSkinPreviewUrls(next);
+        }
+      });
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [controller.getProofPreviewUrl, controller.mode, inStockSkinEntries]);
+
+  const isPreloadedUrlStale = useCallback(
+    () => Date.now() - snapshotIssuedAtRef.current >= PRESIGN_REFRESH_MS,
+    []
+  );
 
   const now = clock ?? internalNow;
 
@@ -223,6 +278,7 @@ export function WorkspaceApp({
             controller.getProofDownloadBytes(selectedDeal, proof)
           }
           onGetProofPreviewUrl={controller.getProofPreviewUrl}
+          isPreloadedUrlStale={isPreloadedUrlStale}
           onCreateShareLink={() => controller.createShareLink(selectedDeal.id)}
           onRevokeShareLink={async (linkId) => {
             await controller.revokeShareLink(linkId);
