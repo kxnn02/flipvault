@@ -15,6 +15,13 @@ Mobile-first gaming asset flip & proof-pack tracker (Next.js App Router, TypeScr
 - **Untouched media**: Upload and download Canva PNG skin images and proof files via direct S3 presigned URLs behind `StorageProvider` without re-encoding; delete the S3 object whenever its DB record is removed.
 - **Owner-only live auth**: Guard every `/app` route and Server Action with `requireOwnerSession()` checking `OWNER_EMAIL`; pass absolute `callbackURL` values to Neon Auth social sign-in.
 
+## Delivery & git workflow
+
+- **Ticket before coding**: Before implementing a feature or user-reported behavioral/UX fix, draft or update `.scratch/<feature-slug>/spec.md` and a numbered ticket (`issues/NN-<slug>.md`, see `.agents/skills/to-tickets/SKILL.md`) and align with the user first.
+- **Branch, TDD, and review**: Work on a feature or integration branch rather than committing directly to `main`. Use `.agents/skills/tdd/SKILL.md` for non-trivial logic, run `typecheck`, `lint`, `test`, `build`, and `test:e2e`, and run `.agents/skills/code-review/SKILL.md` against `main` before reporting done.
+- **User verifies before pushing `main`**: Stop after local commits and verification — present the branch, diff summary, and test results, and wait for explicit user approval before merging into `main` or running `git push` (which auto-deploys Vercel production).
+- **Local environment**: Windows PowerShell 5.1 (avoid `&&`); never print or commit `.env.local` or `.neon`.
+
 ## Agent skills
 
 ### Issue tracker
