@@ -18,9 +18,9 @@ Mobile-first gaming asset flip & proof-pack tracker (Next.js App Router, TypeScr
 ## Delivery & git workflow
 
 - **Ticket before coding**: Before implementing a feature or user-reported behavioral/UX fix, draft or update `.scratch/<feature-slug>/spec.md` and a numbered ticket (`issues/NN-<slug>.md`, see `.agents/skills/to-tickets/SKILL.md`) and align with the user first.
-- **Branch, TDD, and review**: Work on a feature or integration branch rather than committing directly to `main`. Use `.agents/skills/tdd/SKILL.md` for non-trivial logic, run `typecheck`, `lint`, `test`, `build`, and `test:e2e`, and run `.agents/skills/code-review/SKILL.md` against `main` before reporting done.
-- **User verifies before pushing `main`**: Stop after local commits and verification — present the branch, diff summary, and test results, and wait for explicit user approval before merging into `main` or running `git push` (which auto-deploys Vercel production).
-- **Local environment**: Windows PowerShell 5.1 (avoid `&&`); never print or commit `.env.local` or `.neon`.
+- **One ticket per session**: Implement one numbered ticket per session on its own feature branch rather than batching multiple tickets, keeping context lean for fresh-session handoffs. Use `.agents/skills/tdd/SKILL.md` for non-trivial logic, run `typecheck`, `lint`, `test`, `build`, and `test:e2e`, and run `.agents/skills/code-review/SKILL.md` against `main` before reporting done.
+- **User verifies locally before pushing `main`**: Stop after local commits and verification — present the branch, diff summary, and test results so the user can test locally (`http://localhost:3000`), and wait for explicit approval before merging into `main`, pushing schema changes to Neon `main`, or running `git push` (which auto-deploys Vercel production).
+- **Local environment & Neon `dev` branch**: Windows PowerShell 5.1 (avoid `&&`); never print or commit `.env.local` or `.neon`. Local `.env.local` targets the isolated Neon `dev` branch (`br-proud-paper-bibzk9b4`, bucket `uploads-dev`, `allow_localhost: true`) for local Google Sign-In and S3 testing — keep Neon `main` (`br-cold-rice-bip5ixlr`) locked down.
 
 ## Agent skills
 
