@@ -420,9 +420,32 @@ export async function updateNeonDeal(
   patch: UpdateDealInput,
   db: FlipVaultDb = getDb()
 ): Promise<void> {
+  const [existing] = await txSelectDealStatus(db, dealId);
+  if (!existing) {
+    throw new Error(`Deal not found: ${dealId}`);
+  }
+
   const updateSet: Record<string, unknown> = {};
   if (patch.loginUsername !== undefined) {
-    updateSet.loginUsername = patch.loginUsername.trim();
+    const nextUsername = patch.loginUsername.trim();
+    if (!nextUsername) {
+      throw new Error("Riot login username cannot be empty.");
+    }
+    if (existing.status === "in_stock") {
+      const [activeDup] = await db
+        .select({ dealCode: deals.dealCode })
+        .from(deals)
+        .where(
+          sql`lower(${deals.loginUsername}) = ${nextUsername.toLowerCase()} AND ${deals.status} = 'in_stock' AND ${deals.id} <> ${dealId}`
+        )
+        .limit(1);
+      if (activeDup) {
+        throw new Error(
+          `${nextUsername} is already in stock as ${activeDup.dealCode}.`
+        );
+      }
+    }
+    updateSet.loginUsername = nextUsername;
   }
   if (patch.boundEmail !== undefined) {
     updateSet.boundEmail = patch.boundEmail.trim();
@@ -436,8 +459,26 @@ export async function updateNeonDeal(
   if (patch.highlightNote !== undefined) {
     updateSet.highlightNote = patch.highlightNote.trim();
   }
+  if (patch.buyPrice !== undefined) {
+    updateSet.buyPrice = sanitizeInt(patch.buyPrice);
+  }
+  if (patch.mmFeeBuy !== undefined) {
+    updateSet.mmFeeBuy = sanitizeInt(patch.mmFeeBuy);
+  }
+  if (patch.transferFeeOut !== undefined) {
+    updateSet.transferFeeOut = sanitizeInt(patch.transferFeeOut);
+  }
+  if (patch.transferFeeIn !== undefined) {
+    updateSet.transferFeeIn = sanitizeInt(patch.transferFeeIn);
+  }
   if (patch.targetSellPrice !== undefined) {
     updateSet.targetSellPrice = sanitizeInt(patch.targetSellPrice);
+  }
+  if (existing.status === "sold" && patch.actualSellPrice !== undefined) {
+    updateSet.actualSellPrice = sanitizeInt(patch.actualSellPrice);
+  }
+  if (existing.status === "sold" && patch.mmFeeSell !== undefined) {
+    updateSet.mmFeeSell = sanitizeInt(patch.mmFeeSell);
   }
   if (patch.otherFees !== undefined) {
     updateSet.otherFees = sanitizeInt(patch.otherFees);

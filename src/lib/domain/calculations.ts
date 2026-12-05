@@ -4,6 +4,7 @@ import type {
   ClosedDeal,
   Deal,
   DealSummary,
+  HistoryFilter,
   OverviewMetrics,
   StockFilter,
   TradeCashDirection,
@@ -362,6 +363,30 @@ export function filterInStockSummaries(
       deal.peakRank.toLowerCase().includes(q) ||
       deal.highlightNote.toLowerCase().includes(q) ||
       deal.loginUsername.toLowerCase().includes(q)
+    );
+  });
+}
+
+export function filterClosedDeals(
+  deals: ClosedDeal[],
+  query: string,
+  filter: HistoryFilter
+): ClosedDeal[] {
+  const q = query.trim().toLowerCase();
+  return deals.filter((deal) => {
+    if (filter !== "all" && deal.status !== filter) {
+      return false;
+    }
+    if (!q) return true;
+
+    return (
+      deal.dealCode.toLowerCase().includes(q) ||
+      deal.currentRank.toLowerCase().includes(q) ||
+      deal.peakRank.toLowerCase().includes(q) ||
+      deal.highlightNote.toLowerCase().includes(q) ||
+      deal.loginUsername.toLowerCase().includes(q) ||
+      (deal.tradeNote ?? "").toLowerCase().includes(q) ||
+      (deal.refundNote ?? "").toLowerCase().includes(q)
     );
   });
 }

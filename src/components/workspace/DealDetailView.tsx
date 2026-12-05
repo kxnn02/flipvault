@@ -7,6 +7,8 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Download,
   ExternalLink,
@@ -124,6 +126,20 @@ export function DealDetailView({
   onNotify,
 }: DealDetailViewProps) {
   const [boundEmail, setBoundEmail] = useState(deal.boundEmail);
+  const [loginUsername, setLoginUsername] = useState(deal.loginUsername);
+  const [buyPrice, setBuyPrice] = useState(String(deal.buyPrice));
+  const [mmFeeBuy, setMmFeeBuy] = useState(String(deal.mmFeeBuy));
+  const [transferFeeOut, setTransferFeeOut] = useState(
+    String(deal.transferFeeOut)
+  );
+  const [transferFeeIn, setTransferFeeIn] = useState(
+    String(deal.transferFeeIn)
+  );
+  const [actualSellPrice, setActualSellPrice] = useState(
+    deal.actualSellPrice !== null ? String(deal.actualSellPrice) : ""
+  );
+  const [mmFeeSell, setMmFeeSell] = useState(String(deal.mmFeeSell));
+  const [showCostEditor, setShowCostEditor] = useState(false);
   const [currentRank, setCurrentRank] = useState(deal.currentRank);
   const [peakRank, setPeakRank] = useState(deal.peakRank);
   const [targetSellPrice, setTargetSellPrice] = useState(
@@ -157,6 +173,16 @@ export function DealDetailView({
 
   useEffect(() => {
     setBoundEmail(deal.boundEmail);
+    setLoginUsername(deal.loginUsername);
+    setBuyPrice(String(deal.buyPrice));
+    setMmFeeBuy(String(deal.mmFeeBuy));
+    setTransferFeeOut(String(deal.transferFeeOut));
+    setTransferFeeIn(String(deal.transferFeeIn));
+    setActualSellPrice(
+      deal.actualSellPrice !== null ? String(deal.actualSellPrice) : ""
+    );
+    setMmFeeSell(String(deal.mmFeeSell));
+    setShowCostEditor(false);
     setCurrentRank(deal.currentRank);
     setPeakRank(deal.peakRank);
     setTargetSellPrice(String(deal.targetSellPrice));
@@ -227,18 +253,36 @@ export function DealDetailView({
 
   async function handleSaveDetails(event: React.FormEvent) {
     event.preventDefault();
+    const trimmedUsername = loginUsername.trim();
+    if (!trimmedUsername) {
+      onNotify("Riot login username cannot be empty.");
+      return;
+    }
+
     setSavingDetails(true);
     try {
-      await onSaveDeal({
+      const patch: UpdateDealInput = {
         boundEmail: boundEmail.trim(),
         currentRank,
         peakRank,
+        buyPrice: parseWholePhp(buyPrice),
+        mmFeeBuy: parseWholePhp(mmFeeBuy),
+        transferFeeOut: parseWholePhp(transferFeeOut),
+        transferFeeIn: parseWholePhp(transferFeeIn),
         targetSellPrice: parseWholePhp(targetSellPrice),
         otherFees: parseWholePhp(otherFees),
         highlightNote: highlightNote.trim(),
         driveBackupUrl: driveBackupUrl.trim(),
         flags,
-      });
+      };
+      if (trimmedUsername !== deal.loginUsername) {
+        patch.loginUsername = trimmedUsername;
+      }
+      if (deal.status === "sold") {
+        patch.actualSellPrice = parseWholePhp(actualSellPrice);
+        patch.mmFeeSell = parseWholePhp(mmFeeSell);
+      }
+      await onSaveDeal(patch);
       onNotify("Deal details saved", true);
     } catch (error) {
       onNotify(
@@ -954,6 +998,166 @@ export function DealDetailView({
             placeholder="https://drive.google.com/drive/folders/..."
             className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
           />
+        </div>
+
+        <div className="pt-2 border-t fv-divider space-y-3">
+          <button
+            type="button"
+            aria-expanded={showCostEditor}
+            onClick={() => setShowCostEditor((prev) => !prev)}
+            className="min-h-[44px] w-full px-3.5 rounded-xl fv-subtle text-xs font-semibold flex items-center justify-between gap-2 fv-press"
+          >
+            <span>
+              {deal.status === "sold"
+                ? "Edit username, costs & sale figures"
+                : "Edit username, costs & fees"}
+            </span>
+            {showCostEditor ? (
+              <ChevronUp className="w-4 h-4 fv-muted" strokeWidth={1.8} aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-4 h-4 fv-muted" strokeWidth={1.8} aria-hidden="true" />
+            )}
+          </button>
+
+          {showCostEditor && (
+            <div data-testid="deal-cost-editor" className="space-y-3">
+              <div className="space-y-1">
+                <label
+                  htmlFor="dd-login-username"
+                  className="block text-xs font-semibold fv-muted"
+                >
+                  Riot Login Username
+                </label>
+                <input
+                  id="dd-login-username"
+                  type="text"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  value={loginUsername}
+                  onChange={(e) => setLoginUsername(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm fv-mono font-medium"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="dd-buy-price"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    Buy Price (₱)
+                  </label>
+                  <input
+                    id="dd-buy-price"
+                    type="text"
+                    inputMode="numeric"
+                    value={buyPrice}
+                    onChange={(e) =>
+                      setBuyPrice(e.target.value.replace(/[^\d]/g, ""))
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-bold fv-tabular"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="dd-mm-buy"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    MM Fee Buy (₱)
+                  </label>
+                  <input
+                    id="dd-mm-buy"
+                    type="text"
+                    inputMode="numeric"
+                    value={mmFeeBuy}
+                    onChange={(e) =>
+                      setMmFeeBuy(e.target.value.replace(/[^\d]/g, ""))
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="dd-fee-out"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    Out Fee (₱)
+                  </label>
+                  <input
+                    id="dd-fee-out"
+                    type="text"
+                    inputMode="numeric"
+                    value={transferFeeOut}
+                    onChange={(e) =>
+                      setTransferFeeOut(e.target.value.replace(/[^\d]/g, ""))
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="dd-fee-in"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    In Fee (₱)
+                  </label>
+                  <input
+                    id="dd-fee-in"
+                    type="text"
+                    inputMode="numeric"
+                    value={transferFeeIn}
+                    onChange={(e) =>
+                      setTransferFeeIn(e.target.value.replace(/[^\d]/g, ""))
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                  />
+                </div>
+              </div>
+
+              {deal.status === "sold" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="dd-actual-sell"
+                      className="block text-xs font-semibold fv-muted"
+                    >
+                      Actual Sell Price (₱)
+                    </label>
+                    <input
+                      id="dd-actual-sell"
+                      type="text"
+                      inputMode="numeric"
+                      value={actualSellPrice}
+                      onChange={(e) =>
+                        setActualSellPrice(e.target.value.replace(/[^\d]/g, ""))
+                      }
+                      className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-bold fv-tabular"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="dd-mm-sell"
+                      className="block text-xs font-semibold fv-muted"
+                    >
+                      Sell MM Fee (₱)
+                    </label>
+                    <input
+                      id="dd-mm-sell"
+                      type="text"
+                      inputMode="numeric"
+                      value={mmFeeSell}
+                      onChange={(e) =>
+                        setMmFeeSell(e.target.value.replace(/[^\d]/g, ""))
+                      }
+                      className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
