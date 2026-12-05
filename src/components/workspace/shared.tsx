@@ -1,12 +1,18 @@
 "use client";
 
+import { useEffect, useRef, type MutableRefObject } from "react";
 import { AlertTriangle, Check, Info } from "lucide-react";
 import type {
   ProofCategory,
+  ProofFileRecord,
   SkinBannerVariant,
   UsernameCheckResult,
   VerificationFlags,
 } from "@/lib/domain/types";
+import {
+  PRESIGN_REFRESH_MS,
+  resolveProofPreviewMap,
+} from "@/lib/repository/workspace-adapter";
 
 export const BANNER_CLASS: Record<SkinBannerVariant, string> = {
   "skin-1": "fv-skin-1",
@@ -163,4 +169,60 @@ export function UsernameHistoryBanner({
       </span>
     </div>
   );
+}
+
+/**
+ * Refreshes presigned S3 proof URLs after returning from >= 12m background idle.
+ */
+export function useVisibilityPreviewRefresh({
+  enabled,
+  entries,
+  issuedAtRef,
+  getPreviewUrl,
+  onRefreshed,
+}: {
+  enabled: boolean;
+  entries: ReadonlyArray<{ key: string; proof: ProofFileRecord }>;
+  issuedAtRef: MutableRefObject<number>;
+  getPreviewUrl: (proof: ProofFileRecord) => Promise<string | null>;
+  onRefreshed: (urls: Record<string, string>) => void;
+}) {
+  const onRefreshedRef = useRef(onRefreshed);
+  onRefreshedRef.current = onRefreshed;
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+
+    function refreshIfStale() {
+      if (Date.now() - issuedAtRef.current < PRESIGN_REFRESH_MS) return;
+      const refreshable = entries.filter(
+        ({ proof }) => !proof.dataUrl && Boolean(proof.storageKey)
+      );
+      if (refreshable.length === 0) return;
+
+      void resolveProofPreviewMap(refreshable, getPreviewUrl, {
+        forceRefresh: true,
+      }).then((urls) => {
+        if (!cancelled) {
+          issuedAtRef.current = Date.now();
+          onRefreshedRef.current(urls);
+        }
+      });
+    }
+
+    refreshIfStale();
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        refreshIfStale();
+      }
+    }
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [enabled, entries, getPreviewUrl, issuedAtRef]);
 }

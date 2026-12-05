@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   cleanupOrphanedProofObjectAction,
@@ -28,6 +28,7 @@ import {
 } from "@/lib/domain/storage-validation";
 import type {
   ProofCategory,
+  ProofFileRecord,
   ProofFileUploadInput,
   WorkspaceSnapshot,
 } from "@/lib/domain/types";
@@ -78,6 +79,11 @@ export function LiveWorkspace({
 }: LiveWorkspaceProps) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot>(initialSnapshot);
+
+  const getProofPreviewUrl = useCallback(async (proof: ProofFileRecord) => {
+    if (!proof.storageKey) return null;
+    return createPresignedProofDownloadUrlAction(proof.storageKey);
+  }, []);
 
   const controller = useMemo<WorkspaceController>(
     () => ({
@@ -148,10 +154,7 @@ export function LiveWorkspace({
         if (!res.ok) throw new Error("Failed to download proof object.");
         return new Uint8Array(await res.arrayBuffer());
       },
-      async getProofPreviewUrl(proof) {
-        if (!proof.storageKey) return null;
-        return createPresignedProofDownloadUrlAction(proof.storageKey);
-      },
+      getProofPreviewUrl,
       async markSold(dealId, input) {
         const next = await markLiveDealSoldAction(dealId, input);
         setSnapshot(next);
@@ -224,7 +227,7 @@ export function LiveWorkspace({
         router.refresh();
       },
     }),
-    [router, snapshot]
+    [getProofPreviewUrl, router, snapshot]
   );
 
   const usedBytes = calculateStorageUsedBytes(snapshot.deals);

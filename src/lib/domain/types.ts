@@ -72,6 +72,7 @@ export interface ProofFileRecord {
   fileSizeBytes: number;
   storageKey?: string;
   dataUrl?: string;
+  previewUrl?: string;
 }
 
 /**

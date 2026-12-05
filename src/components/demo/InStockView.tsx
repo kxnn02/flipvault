@@ -39,7 +39,7 @@ function findSkinPreviewUrl(
 ): string | null {
   const skin = deal.proofFiles.find((file) => file.category === "skin_image");
   if (!skin) return null;
-  return skin.dataUrl ?? skinPreviewUrls?.[deal.id] ?? null;
+  return skin.dataUrl ?? skinPreviewUrls?.[deal.id] ?? skin.previewUrl ?? null;
 }
 
 export function InStockView({
