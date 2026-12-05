@@ -14,6 +14,35 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
     await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
 
+    // Ticket #03: URL sync + browser Back closes Deal Detail + tap-to-view proof preview
+    await page.getByRole("button", { name: "Open FV-012" }).click();
+    const detail012 = page.getByTestId("deal-detail-FV-012");
+    await expect(detail012).toBeVisible();
+    await expect(page).toHaveURL(/\/demo\?tab=stock&deal=fv-012/);
+
+    // Upload a tiny valid PNG proof -> tap thumbnail -> full-resolution preview modal opens & closes
+    const tinyPng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+X3cAAAAASUVORK5CYII=",
+      "base64"
+    );
+    await detail012.locator('input[type="file"]').setInputFiles({
+      name: "e2e-proof.png",
+      mimeType: "image/png",
+      buffer: tinyPng,
+    });
+    await detail012
+      .getByRole("button", { name: "Preview e2e-proof.png" })
+      .click();
+    await expect(page.getByTestId("proof-preview-modal")).toBeVisible();
+    await page.getByRole("button", { name: "Close proof preview" }).click();
+    await expect(page.getByTestId("proof-preview-modal")).toBeHidden();
+
+    // Browser Back closes Deal Detail cleanly without leaving /demo
+    await page.goBack();
+    await expect(detail012).toBeHidden();
+    await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
+    await expect(page).toHaveURL(/\/demo$/);
+
     const navScope = isMobile
       ? page.getByTestId("mobile-dock")
       : page.getByTestId("desktop-sidebar");
@@ -288,6 +317,12 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await expect(proofPage).toContainText("FV-012");
     await expect(proofPage).toContainText("Ascendant 1");
     await expect(proofPage).toContainText("First Owner (Demo)");
+    await expect(page.getByTestId("public-proof-expiry")).toHaveText(
+      /Expires in \d+h|<1h left/
+    );
+    const ownerLink = proofPage.locator('a[href^="https://"]').first();
+    await expect(ownerLink).toHaveAttribute("target", "_blank");
+    await expect(ownerLink).toHaveAttribute("rel", "noopener noreferrer");
 
     // Privacy invariant: never leak username, bound email, buy price, or profit
     const publicText = await proofPage.textContent();

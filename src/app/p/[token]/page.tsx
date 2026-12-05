@@ -2,6 +2,10 @@ import Link from "next/link";
 import { Check, Clock, ShieldOff } from "lucide-react";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 import { isDatabaseConfigured } from "@/lib/db";
+import {
+  formatProofRemainingTime,
+  safeExternalHref,
+} from "@/lib/domain/format";
 import { createDemoSeedSnapshot } from "@/lib/domain/seed";
 import { formatBytes } from "@/lib/domain/storage-validation";
 import type { ProofCategory, SkinBannerVariant } from "@/lib/domain/types";
@@ -184,9 +188,12 @@ export default async function PublicProofPage({
             <div className="font-bold" translate="no">
               {payload.dealCode} HD Proof Pack
             </div>
-            <div className="fv-muted inline-flex items-center gap-1">
+            <div
+              data-testid="public-proof-expiry"
+              className="fv-muted inline-flex items-center gap-1 fv-tabular"
+            >
               <Clock className="w-3 h-3" strokeWidth={1.8} aria-hidden="true" />
-              <span>Expires within 24h</span>
+              <span>{formatProofRemainingTime(payload.expiresAt)}</span>
             </div>
           </div>
         </div>
@@ -276,15 +283,31 @@ export default async function PublicProofPage({
               No owner chain entries listed.
             </div>
           ) : (
-            payload.ownerChain.map((entry, idx) => (
-              <div key={entry.id} className="px-4 py-3 text-xs space-y-0.5">
-                <div className="font-bold">
-                  {idx + 1}. {entry.ownerName || `Owner ${idx + 1}`}
+            payload.ownerChain.map((entry, idx) => {
+              const safeHref = safeExternalHref(entry.fbProfileUrl);
+              return (
+                <div key={entry.id} className="px-4 py-3 text-xs space-y-0.5">
+                  <div className="font-bold">
+                    {idx + 1}. {entry.ownerName || `Owner ${idx + 1}`}
+                  </div>
+                  {safeHref ? (
+                    <a
+                      href={safeHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="fv-muted underline underline-offset-2 break-all inline-block hover:opacity-80"
+                    >
+                      {entry.fbProfileUrl}
+                    </a>
+                  ) : (
+                    <div className="fv-muted break-all">
+                      {entry.fbProfileUrl}
+                    </div>
+                  )}
+                  {entry.note && <div className="fv-muted">{entry.note}</div>}
                 </div>
-                <div className="fv-muted break-all">{entry.fbProfileUrl}</div>
-                {entry.note && <div className="fv-muted">{entry.note}</div>}
-              </div>
-            ))
+              );
+            })
           )}
         </section>
 

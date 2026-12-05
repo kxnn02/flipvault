@@ -8,6 +8,10 @@ import {
   isClosedDeal,
   summarizeDeal,
 } from "@/lib/domain/calculations";
+import {
+  buildWorkspaceUrl,
+  parseWorkspaceUrlState,
+} from "@/lib/domain/format";
 import type { Deal, ProofFileRecord } from "@/lib/domain/types";
 import {
   resolveProofPreviewMap,
@@ -62,6 +66,43 @@ export function WorkspaceApp({
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapshotIssuedAtRef = useRef<number>(Date.now());
   const skinUrlsIssuedAtRef = useRef<number>(Date.now());
+
+  const navigateWorkspace = useCallback(
+    (
+      nextTab: ShellTab,
+      nextDealId: string | null,
+      historyMode: "push" | "replace" = "push"
+    ) => {
+      setActiveTab(nextTab);
+      setSelectedDealId(nextDealId);
+      if (typeof window === "undefined") return;
+      const nextUrl = buildWorkspaceUrl(
+        window.location.pathname,
+        nextTab,
+        nextDealId
+      );
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (nextUrl === currentUrl) return;
+      if (historyMode === "replace") {
+        window.history.replaceState(null, "", nextUrl);
+      } else {
+        window.history.pushState(null, "", nextUrl);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncFromUrl = () => {
+      const parsed = parseWorkspaceUrlState(window.location.search);
+      setActiveTab(parsed.tab);
+      setSelectedDealId(parsed.dealId);
+    };
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   useEffect(() => {
     if (!clock) {
@@ -188,15 +229,18 @@ export function WorkspaceApp({
   });
 
   function handleSelectTab(tab: ShellTab) {
-    setSelectedDealId(null);
-    setActiveTab(tab);
+    navigateWorkspace(tab, null, "push");
+  }
+
+  function handleOpenDeal(dealId: string) {
+    navigateWorkspace(activeTab, dealId, "push");
   }
 
   function handleOpenDealByCode(dealCode: string) {
     const match = snapshot.deals.find(
       (d) => d.dealCode.toLowerCase() === dealCode.toLowerCase()
     );
-    if (match) setSelectedDealId(match.id);
+    if (match) navigateWorkspace(activeTab, match.id, "push");
   }
 
   return (
@@ -215,7 +259,7 @@ export function WorkspaceApp({
         controller.resetDemo
           ? () => {
               void controller.resetDemo?.().then(() => {
-                setSelectedDealId(null);
+                navigateWorkspace("stock", null, "replace");
                 setRevealedIds({});
                 showToast("Demo sandbox reset", true);
               });
@@ -239,7 +283,7 @@ export function WorkspaceApp({
               [selectedDeal.id]: !prev[selectedDeal.id],
             }))
           }
-          onBack={() => setSelectedDealId(null)}
+          onBack={() => navigateWorkspace(activeTab, null, "push")}
           onOpenDealByCode={handleOpenDealByCode}
           onSaveDeal={async (patch) => {
             await controller.updateDeal(selectedDeal.id, patch);
@@ -270,7 +314,7 @@ export function WorkspaceApp({
           onDeleteDeal={async () => {
             const code = selectedDeal.dealCode;
             await controller.deleteDeal(selectedDeal.id);
-            setSelectedDealId(null);
+            navigateWorkspace(activeTab, null, "replace");
             showToast(`Deleted ${code}`, true);
           }}
           onCopyText={handleCopyText}
@@ -288,7 +332,7 @@ export function WorkspaceApp({
                 setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }))
               }
               skinPreviewUrls={skinPreviewUrls}
-              onOpenDeal={(id) => setSelectedDealId(id)}
+              onOpenDeal={handleOpenDeal}
               onCopyText={handleCopyText}
             />
           )}
@@ -297,14 +341,14 @@ export function WorkspaceApp({
             <OverviewView
               metrics={overviewMetrics}
               onGoToStock={() => handleSelectTab("stock")}
-              onOpenDeal={(id) => setSelectedDealId(id)}
+              onOpenDeal={handleOpenDeal}
             />
           )}
 
           {activeTab === "history" && (
             <HistoryView
               closedDeals={closedDeals}
-              onOpenDeal={(id) => setSelectedDealId(id)}
+              onOpenDeal={handleOpenDeal}
             />
           )}
 
@@ -319,7 +363,7 @@ export function WorkspaceApp({
                 controller.resetDemo
                   ? async () => {
                       await controller.resetDemo?.();
-                      setSelectedDealId(null);
+                      navigateWorkspace("stock", null, "replace");
                       setRevealedIds({});
                       showToast("Demo sandbox reset", true);
                     }
@@ -338,8 +382,7 @@ export function WorkspaceApp({
         settings={snapshot.settings}
         onSubmit={async (input, skinFile) => {
           const created = await controller.quickAddDeal(input, skinFile);
-          setActiveTab("stock");
-          setSelectedDealId(null);
+          navigateWorkspace("stock", null, "push");
           showToast(`Added ${created.dealCode}`, true);
         }}
       />
@@ -350,8 +393,7 @@ export function WorkspaceApp({
         onClose={() => setMarkSoldDeal(null)}
         onSubmit={async (dealId, input) => {
           const sold = await controller.markSold(dealId, input);
-          setSelectedDealId(null);
-          setActiveTab("history");
+          navigateWorkspace("history", null, "push");
           showToast(`Marked ${sold.dealCode} Sold`, true);
         }}
       />
@@ -367,7 +409,7 @@ export function WorkspaceApp({
             input,
             skinFile
           );
-          setSelectedDealId(incomingDeal.id);
+          navigateWorkspace(activeTab, incomingDeal.id, "push");
           showToast(`Traded into ${incomingDeal.dealCode}`, true);
         }}
       />
