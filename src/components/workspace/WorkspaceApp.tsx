@@ -10,7 +10,6 @@ import {
 } from "@/lib/domain/calculations";
 import type { Deal, ProofFileRecord } from "@/lib/domain/types";
 import {
-  PRESIGN_REFRESH_MS,
   resolveProofPreviewMap,
   type WorkspaceController,
 } from "@/lib/repository/workspace-adapter";
@@ -24,6 +23,7 @@ import { OverviewView } from "./OverviewView";
 import { QuickAddSheet } from "./QuickAddSheet";
 import { RecordTradeSheet } from "./RecordTradeSheet";
 import { SettingsView } from "./SettingsView";
+import { useVisibilityPreviewRefresh } from "./shared";
 
 interface WorkspaceAppProps {
   controller: WorkspaceController;
@@ -111,36 +111,8 @@ export function WorkspaceApp({
     };
   }, [controller.getProofPreviewUrl, inStockSkinEntries]);
 
-  useEffect(() => {
-    if (controller.mode !== "live") return;
-    let cancelled = false;
-    function handleVisibilityChange() {
-      if (document.visibilityState !== "visible") return;
-      if (Date.now() - skinUrlsIssuedAtRef.current < PRESIGN_REFRESH_MS) return;
-      const refreshable = inStockSkinEntries.filter(
-        ({ proof }) => !proof.dataUrl && Boolean(proof.storageKey)
-      );
-      if (refreshable.length === 0) return;
-      void resolveProofPreviewMap(
-        refreshable,
-        controller.getProofPreviewUrl,
-        { forceRefresh: true }
-      ).then((next) => {
-        if (!cancelled) {
-          skinUrlsIssuedAtRef.current = Date.now();
-          setSkinPreviewUrls(next);
-        }
-      });
-    }
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [controller.getProofPreviewUrl, controller.mode, inStockSkinEntries]);
-
-  const isPreloadedUrlStale = useCallback(
-    () => Date.now() - snapshotIssuedAtRef.current >= PRESIGN_REFRESH_MS,
+  const getPreloadedUrlIssuedAt = useCallback(
+    () => snapshotIssuedAtRef.current,
     []
   );
 
@@ -206,6 +178,14 @@ export function WorkspaceApp({
         : null,
     [selectedDealId, snapshot.deals]
   );
+
+  useVisibilityPreviewRefresh({
+    enabled: controller.mode === "live" && !selectedDeal,
+    entries: inStockSkinEntries,
+    issuedAtRef: skinUrlsIssuedAtRef,
+    getPreviewUrl: controller.getProofPreviewUrl,
+    onRefreshed: setSkinPreviewUrls,
+  });
 
   function handleSelectTab(tab: ShellTab) {
     setSelectedDealId(null);
@@ -278,7 +258,7 @@ export function WorkspaceApp({
             controller.getProofDownloadBytes(selectedDeal, proof)
           }
           onGetProofPreviewUrl={controller.getProofPreviewUrl}
-          isPreloadedUrlStale={isPreloadedUrlStale}
+          getPreloadedUrlIssuedAt={getPreloadedUrlIssuedAt}
           onCreateShareLink={() => controller.createShareLink(selectedDeal.id)}
           onRevokeShareLink={async (linkId) => {
             await controller.revokeShareLink(linkId);
