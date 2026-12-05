@@ -251,7 +251,13 @@ export interface UpdateDealInput {
   currentRank?: string;
   peakRank?: string;
   highlightNote?: string;
+  buyPrice?: number;
+  mmFeeBuy?: number;
+  transferFeeOut?: number;
+  transferFeeIn?: number;
   targetSellPrice?: number;
+  actualSellPrice?: number;
+  mmFeeSell?: number;
   otherFees?: number;
   driveBackupUrl?: string;
   flags?: VerificationFlags;

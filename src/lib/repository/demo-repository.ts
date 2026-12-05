@@ -301,10 +301,34 @@ export function createDemoWorkspaceRepository(
         patch.highlightNote !== undefined
           ? patch.highlightNote.trim()
           : current.highlightNote,
+      buyPrice:
+        patch.buyPrice !== undefined
+          ? sanitizeInt(patch.buyPrice)
+          : current.buyPrice,
+      mmFeeBuy:
+        patch.mmFeeBuy !== undefined
+          ? sanitizeInt(patch.mmFeeBuy)
+          : current.mmFeeBuy,
+      transferFeeOut:
+        patch.transferFeeOut !== undefined
+          ? sanitizeInt(patch.transferFeeOut)
+          : current.transferFeeOut,
+      transferFeeIn:
+        patch.transferFeeIn !== undefined
+          ? sanitizeInt(patch.transferFeeIn)
+          : current.transferFeeIn,
       targetSellPrice:
         patch.targetSellPrice !== undefined
           ? sanitizeInt(patch.targetSellPrice)
           : current.targetSellPrice,
+      actualSellPrice:
+        current.status === "sold" && patch.actualSellPrice !== undefined
+          ? sanitizeInt(patch.actualSellPrice)
+          : current.actualSellPrice,
+      mmFeeSell:
+        current.status === "sold" && patch.mmFeeSell !== undefined
+          ? sanitizeInt(patch.mmFeeSell)
+          : current.mmFeeSell,
       otherFees:
         patch.otherFees !== undefined
           ? sanitizeInt(patch.otherFees)

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import {
   calculateDealTurnDays,
   calculateRealizedProfit,
   calculateTotalCost,
+  filterClosedDeals,
 } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
 import type {
@@ -33,6 +34,7 @@ const FILTERS: Array<{ id: HistoryFilter; label: string }> = [
 ];
 
 export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<HistoryFilter>("all");
 
   const counts: Record<HistoryFilter, number> = {
@@ -42,10 +44,7 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
     refunded: closedDeals.filter((d) => d.status === "refunded").length,
   };
 
-  const visible =
-    filter === "all"
-      ? closedDeals
-      : closedDeals.filter((deal) => deal.status === filter);
+  const visible = filterClosedDeals(closedDeals, query, filter);
 
   return (
     <div className="space-y-4">
@@ -56,48 +55,82 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
         </p>
       </div>
 
-      <div
-        role="group"
-        aria-label="Filter closed deals"
-        className="flex flex-wrap gap-2"
-      >
-        {FILTERS.map((item) => {
-          const active = filter === item.id;
-          return (
+      <div className="space-y-2.5">
+        <div className="relative">
+          <Search
+            className="w-4 h-4 fv-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Search history"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search deal code, rank, skin, username, or note…"
+            className="w-full min-h-[44px] pl-10 pr-10 rounded-xl fv-surface text-sm"
+          />
+          {query && (
             <button
-              key={item.id}
               type="button"
-              aria-pressed={active}
-              onClick={() => setFilter(item.id)}
-              className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
-              style={
-                active
-                  ? {
-                      backgroundColor: "var(--fv-accent-bg)",
-                      color: "var(--fv-accent-fg)",
-                    }
-                  : {
-                      backgroundColor: "var(--fv-surface)",
-                      color: "var(--fv-muted)",
-                    }
-              }
+              aria-label="Clear history search"
+              onClick={() => setQuery("")}
+              className="min-w-[44px] min-h-[44px] absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center fv-muted"
             >
-              <span>{item.label}</span>
-              <span className="fv-tabular opacity-80">{counts[item.id]}</span>
+              <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
             </button>
-          );
-        })}
+          )}
+        </div>
+
+        <div
+          role="group"
+          aria-label="Filter closed deals"
+          className="flex flex-wrap gap-2"
+        >
+          {FILTERS.map((item) => {
+            const active = filter === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(item.id)}
+                className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+                style={
+                  active
+                    ? {
+                        backgroundColor: "var(--fv-accent-bg)",
+                        color: "var(--fv-accent-fg)",
+                      }
+                    : {
+                        backgroundColor: "var(--fv-surface)",
+                        color: "var(--fv-muted)",
+                      }
+                }
+              >
+                <span>{item.label}</span>
+                <span className="fv-tabular opacity-80">{counts[item.id]}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded-2xl fv-surface p-8 text-center space-y-2">
+        <div
+          data-testid="history-filter-empty"
+          className="rounded-2xl fv-surface p-8 text-center space-y-2"
+        >
           <div className="text-sm font-bold">No matching closed deals</div>
           <button
             type="button"
-            onClick={() => setFilter("all")}
+            onClick={() => {
+              setQuery("");
+              setFilter("all");
+            }}
             className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold"
           >
-            Show All
+            Reset filters
           </button>
         </div>
       ) : (

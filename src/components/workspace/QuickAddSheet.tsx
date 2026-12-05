@@ -38,8 +38,8 @@ export function QuickAddSheet({
   onSubmit,
 }: QuickAddSheetProps) {
   const [loginUsername, setLoginUsername] = useState("");
-  const [buyPrice, setBuyPrice] = useState("1000");
-  const [targetSellPrice, setTargetSellPrice] = useState("1500");
+  const [buyPrice, setBuyPrice] = useState("");
+  const [targetSellPrice, setTargetSellPrice] = useState("");
   const [mmFeeBuy, setMmFeeBuy] = useState(String(settings.defaultMmFeeBuy));
   const [transferFeeOut, setTransferFeeOut] = useState(
     String(settings.defaultTransferFeeOut)
@@ -51,9 +51,9 @@ export function QuickAddSheet({
   const [peakRank, setPeakRank] = useState<string>("Ascendant 1");
   const [highlightNote, setHighlightNote] = useState("");
   const [flags, setFlags] = useState<VerificationFlags>({
-    wtr: true,
-    receipts: true,
-    cleanPremier: true,
+    wtr: false,
+    receipts: false,
+    cleanPremier: false,
   });
   const [skinFile, setSkinFile] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -62,15 +62,15 @@ export function QuickAddSheet({
   useEffect(() => {
     if (!open) return;
     setLoginUsername("");
-    setBuyPrice("1000");
-    setTargetSellPrice("1500");
+    setBuyPrice("");
+    setTargetSellPrice("");
     setMmFeeBuy(String(settings.defaultMmFeeBuy));
     setTransferFeeOut(String(settings.defaultTransferFeeOut));
     setTransferFeeIn(String(settings.defaultTransferFeeIn));
     setCurrentRank("Diamond 2");
     setPeakRank("Ascendant 1");
     setHighlightNote("");
-    setFlags({ wtr: true, receipts: true, cleanPremier: true });
+    setFlags({ wtr: false, receipts: false, cleanPremier: false });
     setSkinFile(null);
     setErrorMsg(null);
     setSubmitting(false);
@@ -129,6 +129,10 @@ export function QuickAddSheet({
       setErrorMsg(
         `Already in stock as ${usernameHistory.dealCode}. Close it before re-adding.`
       );
+      return;
+    }
+    if (!buyPrice.trim() || !/^\d+$/.test(buyPrice.trim()) || buyNum <= 0) {
+      setErrorMsg("Buy price is required and must be greater than ₱0.");
       return;
     }
 
@@ -244,8 +248,13 @@ export function QuickAddSheet({
               id="qa-buy-price"
               type="text"
               inputMode="numeric"
+              aria-required="true"
               value={buyPrice}
-              onChange={(e) => setBuyPrice(e.target.value.replace(/[^\d]/g, ""))}
+              onChange={(e) => {
+                setBuyPrice(e.target.value.replace(/[^\d]/g, ""));
+                setErrorMsg(null);
+              }}
+              placeholder="1000"
               className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm font-bold fv-tabular"
             />
           </div>
@@ -265,6 +274,7 @@ export function QuickAddSheet({
               onChange={(e) =>
                 setTargetSellPrice(e.target.value.replace(/[^\d]/g, ""))
               }
+              placeholder="1500"
               className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm font-bold fv-tabular"
             />
           </div>

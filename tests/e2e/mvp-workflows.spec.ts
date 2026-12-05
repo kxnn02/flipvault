@@ -29,6 +29,20 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     const quickAdd = page.getByTestId("quick-add-sheet");
     await expect(quickAdd).toBeVisible();
 
+    // Ticket #02: Buy Price & Target Sell start empty; flags default to opt-in false
+    await expect(quickAdd.getByLabel(/Buy Price/i)).toHaveValue("");
+    await expect(quickAdd.getByLabel(/Target Sell/i)).toHaveValue("");
+    await expect(quickAdd.getByRole("button", { name: "WTR" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    await expect(
+      quickAdd.getByRole("button", { name: "Receipts" })
+    ).toHaveAttribute("aria-pressed", "false");
+    await expect(
+      quickAdd.getByRole("button", { name: "Clean Premier" })
+    ).toHaveAttribute("aria-pressed", "false");
+
     // Active duplicate blocks submission
     await quickAdd.getByLabel(/Riot Login Username/i).fill("VAL_KURO92");
     await expect(page.getByTestId("quick-add-duplicate-error")).toBeVisible();
@@ -36,6 +50,13 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     // Prior refunded triggers red pullback warning while allowing save
     await quickAdd.getByLabel(/Riot Login Username/i).fill("fv004_old");
     await expect(page.getByTestId("quick-add-pullback-warning")).toBeVisible();
+
+    // Missing Buy Price blocks submit with inline alert
+    await quickAdd.getByRole("button", { name: "Save Deal" }).click();
+    await expect(
+      quickAdd.getByRole("alert").filter({ hasText: /buy price/i })
+    ).toBeVisible();
+    await expect(quickAdd).toBeVisible();
 
     // Update buy/target prices -> live integer PHP profit updates
     await quickAdd.getByLabel(/Buy Price/i).fill("900");
@@ -102,6 +123,23 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await detail014.getByRole("button", { name: "ken.hold03@gmail.com" }).click();
     await detail014.getByRole("button", { name: "Save Details" }).click();
     await expect(page.getByRole("status")).toContainText("Deal details saved");
+
+    // Ticket #02: Expandable acquisition cost edit updates breakdown cleanly
+    await detail014
+      .getByRole("button", { name: /Edit username, costs & fees/i })
+      .click();
+    const costEditor = detail014.getByTestId("deal-cost-editor");
+    await expect(costEditor).toBeVisible();
+    await costEditor.getByLabel(/Buy Price/i).fill("950");
+    await detail014.getByRole("button", { name: "Save Details" }).click();
+    await expect(detail014).toContainText("₱1,010");
+    // Restore to 900 so downstream trade math stays deterministic
+    await detail014
+      .getByRole("button", { name: /Edit username, costs & fees/i })
+      .click();
+    await detail014.getByTestId("deal-cost-editor").getByLabel(/Buy Price/i).fill("900");
+    await detail014.getByRole("button", { name: "Save Details" }).click();
+    await expect(detail014).toContainText("₱960");
 
     // Add Owner Chain entry
     await detail014.getByPlaceholder("Owner name (optional)").fill("OG Seller");
@@ -203,6 +241,16 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await navScope.getByRole("button", { name: "History" }).click();
     await page.getByRole("button", { name: /^Refunded\b/i }).click();
     await expect(page.getByTestId("history-row-FV-015")).toContainText("-₱60");
+
+    // Ticket #02: History instant search + clear + zero mobile overflow
+    await page.getByLabel("Search history").fill("E2E Domino");
+    await expect(page.getByTestId("history-row-FV-015")).toBeVisible();
+    const overflowHistory = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    expect(overflowHistory).toBe(false);
+    await page.getByRole("button", { name: "Clear history search" }).click();
+    await expect(page.getByLabel("Search history")).toHaveValue("");
 
     // ------------------------------------------------------------------
     // Ticket 08: Settings Budget Cap, Default Fees & JSON/CSV export
