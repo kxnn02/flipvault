@@ -1517,11 +1517,19 @@ export function DealDetailView({
                       aria-label={`Open ${proof.displayName}`}
                       className="w-11 h-11 rounded-lg fv-surface flex items-center justify-center shrink-0 fv-press"
                     >
-                      <Archive className="w-4 h-4 fv-muted" strokeWidth={1.8} />
+                      <Archive
+                        className="w-4 h-4 fv-muted"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
                     </a>
                   ) : (
                     <span className="w-11 h-11 rounded-lg fv-surface flex items-center justify-center shrink-0">
-                      <Archive className="w-4 h-4 fv-muted" strokeWidth={1.8} />
+                      <Archive
+                        className="w-4 h-4 fv-muted"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
                     </span>
                   )}
                   <div className="min-w-0">
@@ -1640,7 +1648,7 @@ export function DealDetailView({
                 type="button"
                 aria-label="Close proof preview"
                 onClick={() => setActivePreview(null)}
-                className="min-w-[44px] min-h-[44px] rounded-full fv-glass-pill inline-flex items-center justify-center shrink-0 fv-press"
+                className="min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center shrink-0 fv-press"
               >
                 <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
               </button>

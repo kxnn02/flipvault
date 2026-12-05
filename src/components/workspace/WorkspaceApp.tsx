@@ -66,6 +66,7 @@ export function WorkspaceApp({
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const snapshotIssuedAtRef = useRef<number>(Date.now());
   const skinUrlsIssuedAtRef = useRef<number>(Date.now());
+  const pushedDealDepthRef = useRef<number>(0);
 
   const navigateWorkspace = useCallback(
     (
@@ -84,8 +85,10 @@ export function WorkspaceApp({
       const currentUrl = `${window.location.pathname}${window.location.search}`;
       if (nextUrl === currentUrl) return;
       if (historyMode === "replace") {
+        if (!nextDealId) pushedDealDepthRef.current = 0;
         window.history.replaceState(null, "", nextUrl);
       } else {
+        pushedDealDepthRef.current = nextDealId ? pushedDealDepthRef.current + 1 : 0;
         window.history.pushState(null, "", nextUrl);
       }
     },
@@ -96,6 +99,11 @@ export function WorkspaceApp({
     if (typeof window === "undefined") return;
     const syncFromUrl = () => {
       const parsed = parseWorkspaceUrlState(window.location.search);
+      if (!parsed.dealId) {
+        pushedDealDepthRef.current = 0;
+      } else if (pushedDealDepthRef.current > 0) {
+        pushedDealDepthRef.current -= 1;
+      }
       setActiveTab(parsed.tab);
       setSelectedDealId(parsed.dealId);
     };
@@ -283,7 +291,13 @@ export function WorkspaceApp({
               [selectedDeal.id]: !prev[selectedDeal.id],
             }))
           }
-          onBack={() => navigateWorkspace(activeTab, null, "push")}
+          onBack={() => {
+            if (typeof window !== "undefined" && pushedDealDepthRef.current > 0) {
+              window.history.go(-pushedDealDepthRef.current);
+            } else {
+              navigateWorkspace(activeTab, null, "replace");
+            }
+          }}
           onOpenDealByCode={handleOpenDealByCode}
           onSaveDeal={async (patch) => {
             await controller.updateDeal(selectedDeal.id, patch);
@@ -409,7 +423,7 @@ export function WorkspaceApp({
             input,
             skinFile
           );
-          navigateWorkspace(activeTab, incomingDeal.id, "push");
+          navigateWorkspace(activeTab, incomingDeal.id, "replace");
           showToast(`Traded into ${incomingDeal.dealCode}`, true);
         }}
       />
