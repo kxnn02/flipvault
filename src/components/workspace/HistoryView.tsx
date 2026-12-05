@@ -75,7 +75,7 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
               type="button"
               aria-label="Clear history search"
               onClick={() => setQuery("")}
-              className="min-w-[44px] min-h-[44px] absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center fv-muted"
+              className="min-w-[44px] min-h-[44px] absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center fv-muted fv-press"
             >
               <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
             </button>

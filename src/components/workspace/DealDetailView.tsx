@@ -223,7 +223,7 @@ export function DealDetailView({
   async function handleSaveDetails(event: React.FormEvent) {
     event.preventDefault();
     const trimmedUsername = loginUsername.trim();
-    if (showCostEditor && !trimmedUsername) {
+    if (!trimmedUsername) {
       onNotify("Riot login username cannot be empty.");
       return;
     }
@@ -234,24 +234,22 @@ export function DealDetailView({
         boundEmail: boundEmail.trim(),
         currentRank,
         peakRank,
+        buyPrice: parseWholePhp(buyPrice),
+        mmFeeBuy: parseWholePhp(mmFeeBuy),
+        transferFeeOut: parseWholePhp(transferFeeOut),
+        transferFeeIn: parseWholePhp(transferFeeIn),
         targetSellPrice: parseWholePhp(targetSellPrice),
         otherFees: parseWholePhp(otherFees),
         highlightNote: highlightNote.trim(),
         driveBackupUrl: driveBackupUrl.trim(),
         flags,
       };
-      if (showCostEditor) {
-        if (trimmedUsername !== deal.loginUsername) {
-          patch.loginUsername = trimmedUsername;
-        }
-        patch.buyPrice = parseWholePhp(buyPrice);
-        patch.mmFeeBuy = parseWholePhp(mmFeeBuy);
-        patch.transferFeeOut = parseWholePhp(transferFeeOut);
-        patch.transferFeeIn = parseWholePhp(transferFeeIn);
-        if (deal.status === "sold") {
-          patch.actualSellPrice = parseWholePhp(actualSellPrice);
-          patch.mmFeeSell = parseWholePhp(mmFeeSell);
-        }
+      if (trimmedUsername !== deal.loginUsername) {
+        patch.loginUsername = trimmedUsername;
+      }
+      if (deal.status === "sold") {
+        patch.actualSellPrice = parseWholePhp(actualSellPrice);
+        patch.mmFeeSell = parseWholePhp(mmFeeSell);
       }
       await onSaveDeal(patch);
       onNotify("Deal details saved", true);

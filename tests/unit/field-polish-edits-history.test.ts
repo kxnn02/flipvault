@@ -131,13 +131,28 @@ describe("Field Polish #02: Deal Cost/Username Edits & History Search", () => {
       )
     ).toBe(true);
 
-    // Search by tradeNote combined with mismatched status pill returns empty
+    // Search by rank and highlightNote
+    const soldDeal = closed.find((d) => d.status === "sold")!;
+    expect(
+      filterClosedDeals(closed, soldDeal.currentRank, "sold").some(
+        (d) => d.id === soldDeal.id
+      )
+    ).toBe(true);
+    const highlightToken = soldDeal.highlightNote.split(" ")[0];
+    expect(
+      filterClosedDeals(closed, highlightToken, "all").some(
+        (d) => d.id === soldDeal.id
+      )
+    ).toBe(true);
+
+    // Search by tradeNote combined with status pill
     const tradedDeal = closed.find((d) => d.status === "traded")!;
+    const tradeToken = (tradedDeal.tradeNote ?? "").split(" ")[0];
+    expect(filterClosedDeals(closed, tradedDeal.dealCode, "sold")).toEqual([]);
     expect(
-      filterClosedDeals(closed, tradedDeal.dealCode, "sold")
-    ).toEqual([]);
-    expect(
-      filterClosedDeals(closed, tradedDeal.dealCode, "traded").map((d) => d.id)
-    ).toEqual([tradedDeal.id]);
+      filterClosedDeals(closed, tradeToken, "traded").some(
+        (d) => d.id === tradedDeal.id
+      )
+    ).toBe(true);
   });
 });
