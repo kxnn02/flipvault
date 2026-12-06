@@ -15,6 +15,7 @@ import {
   FileArchive,
   FileText,
   Link2,
+  Lock,
   Pencil,
   Plus,
   RefreshCw,
@@ -144,6 +145,7 @@ export function DealDetailView({
   );
   const [mmFeeSell, setMmFeeSell] = useState(String(deal.mmFeeSell));
   const [showCostEditor, setShowCostEditor] = useState(false);
+  const [usernameUnlocked, setUsernameUnlocked] = useState(false);
   const [currentRank, setCurrentRank] = useState(deal.currentRank);
   const [peakRank, setPeakRank] = useState(deal.peakRank);
   const [targetSellPrice, setTargetSellPrice] = useState(
@@ -173,6 +175,12 @@ export function DealDetailView({
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   const lastResolvedAtRef = useRef<number>(Date.now());
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRemoveOwnerId, setConfirmRemoveOwnerId] = useState<string | null>(
+    null
+  );
+  const [confirmRemoveProofId, setConfirmRemoveProofId] = useState<string | null>(
+    null
+  );
   const [busyHandover, setBusyHandover] = useState<string | null>(null);
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [activePreview, setActivePreview] = useState<{
@@ -206,7 +214,11 @@ export function DealDetailView({
     setActivePreview(null)
   );
 
+  const syncedDealIdRef = useRef(deal.id);
+
   useEffect(() => {
+    if (syncedDealIdRef.current === deal.id) return;
+    syncedDealIdRef.current = deal.id;
     setBoundEmail(deal.boundEmail);
     setLoginUsername(deal.loginUsername);
     setBuyPrice(String(deal.buyPrice));
@@ -218,6 +230,7 @@ export function DealDetailView({
     );
     setMmFeeSell(String(deal.mmFeeSell));
     setShowCostEditor(false);
+    setUsernameUnlocked(false);
     setCurrentRank(deal.currentRank);
     setPeakRank(deal.peakRank);
     setTargetSellPrice(String(deal.targetSellPrice));
@@ -226,8 +239,31 @@ export function DealDetailView({
     setDriveBackupUrl(deal.driveBackupUrl ?? "");
     setFlags(deal.flags);
     setOwnerEntries(deal.ownerChain);
+    setEditingOwnerId(null);
+    setNewOwnerName("");
+    setNewOwnerFbUrl("");
+    setNewOwnerNote("");
     setConfirmDelete(false);
+    setConfirmRemoveOwnerId(null);
+    setConfirmRemoveProofId(null);
   }, [deal]);
+
+  useEffect(() => {
+    setOwnerEntries(deal.ownerChain);
+  }, [deal.ownerChain]);
+
+  useEffect(() => {
+    if (!usernameUnlocked) return;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        setUsernameUnlocked(false);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [usernameUnlocked]);
 
   const proofEntries = useMemo(
     () => deal.proofFiles.map((proof) => ({ key: proof.id, proof })),
@@ -290,6 +326,26 @@ export function DealDetailView({
     (link) => !link.revokedAt && new Date(link.expiresAt) > now
   );
 
+  const isDetailsDirty =
+    boundEmail.trim() !== deal.boundEmail ||
+    loginUsername.trim() !== deal.loginUsername ||
+    currentRank !== deal.currentRank ||
+    peakRank !== deal.peakRank ||
+    parseWholePhp(buyPrice) !== deal.buyPrice ||
+    parseWholePhp(mmFeeBuy) !== deal.mmFeeBuy ||
+    parseWholePhp(transferFeeOut) !== deal.transferFeeOut ||
+    parseWholePhp(transferFeeIn) !== deal.transferFeeIn ||
+    parseWholePhp(targetSellPrice) !== deal.targetSellPrice ||
+    parseWholePhp(otherFees) !== deal.otherFees ||
+    highlightNote.trim() !== deal.highlightNote ||
+    driveBackupUrl.trim() !== (deal.driveBackupUrl ?? "") ||
+    flags.wtr !== deal.flags.wtr ||
+    flags.receipts !== deal.flags.receipts ||
+    flags.cleanPremier !== deal.flags.cleanPremier ||
+    (deal.status === "sold" &&
+      (parseWholePhp(actualSellPrice) !== (deal.actualSellPrice ?? 0) ||
+        parseWholePhp(mmFeeSell) !== deal.mmFeeSell));
+
   async function handleSaveDetails(event: React.FormEvent) {
     event.preventDefault();
     const trimmedUsername = loginUsername.trim();
@@ -322,6 +378,12 @@ export function DealDetailView({
         patch.mmFeeSell = parseWholePhp(mmFeeSell);
       }
       await onSaveDeal(patch);
+      setBoundEmail(patch.boundEmail ?? "");
+      setLoginUsername(trimmedUsername);
+      setHighlightNote(patch.highlightNote ?? "");
+      setDriveBackupUrl(patch.driveBackupUrl ?? "");
+      setShowCostEditor(false);
+      setUsernameUnlocked(false);
       onNotify("Deal details saved", true);
     } catch (error) {
       onNotify(
@@ -666,55 +728,105 @@ export function DealDetailView({
           </div>
         </div>
 
-        {/* Wise 4-Circle Handover Action Bar */}
-        <div className="p-4 border-t fv-divider grid grid-cols-4 gap-2">
-          {[
-            {
-              id: "fb",
-              label: "FB Post",
-              Icon: Copy,
-              onClick: () =>
-                onCopyText(
-                  buildFbCaption(deal),
-                  `Copied FB Caption for ${deal.dealCode}`
-                ),
-            },
-            {
-              id: "mm",
-              label: "MM Text",
-              Icon: FileText,
-              onClick: () =>
+        {/* Handover Action Bar: Public-Safe vs Private Credentials */}
+        <div className="p-4 border-t fv-divider grid grid-cols-1 sm:grid-cols-[3fr_1.15fr] gap-3">
+          <div
+            data-testid="handover-public-group"
+            className="space-y-2"
+          >
+            <div className="px-1 text-xs font-semibold fv-muted">
+              Public · Safe to share
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                {
+                  id: "fb",
+                  label: "FB Post",
+                  Icon: Copy,
+                  onClick: () =>
+                    onCopyText(
+                      buildFbCaption(deal),
+                      `Copied FB Caption for ${deal.dealCode}`
+                    ),
+                },
+                {
+                  id: "zip",
+                  label: "ZIP Pack",
+                  Icon: FileArchive,
+                  onClick: () => void handleDownloadZip(),
+                },
+                {
+                  id: "link",
+                  label: "24h Link",
+                  Icon: Link2,
+                  onClick: () => void handleCreate24hLink(),
+                },
+              ].map(({ id, label, Icon, onClick }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={onClick}
+                  disabled={busyHandover !== null}
+                  className="min-h-[64px] rounded-2xl fv-press flex flex-col items-center justify-center gap-1.5 p-2"
+                >
+                  <span className="w-11 h-11 rounded-full fv-subtle flex items-center justify-center">
+                    <Icon
+                      className="w-4 h-4"
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="text-xs font-semibold">{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            data-testid="handover-private-group"
+            className="rounded-2xl p-2.5 flex flex-col justify-between gap-2"
+            style={{
+              backgroundColor: "var(--fv-amber-soft)",
+              color: "var(--fv-amber)",
+            }}
+          >
+            <div className="px-1 flex items-center gap-1.5 text-xs font-bold">
+              <Lock
+                className="w-3.5 h-3.5 shrink-0"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span>Private · Credentials</span>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
                 onCopyText(
                   buildMmHandover(deal),
                   `Copied MM Handover for ${deal.dealCode}`
-                ),
-            },
-            {
-              id: "zip",
-              label: "ZIP Pack",
-              Icon: FileArchive,
-              onClick: () => void handleDownloadZip(),
-            },
-            {
-              id: "link",
-              label: "24h Link",
-              Icon: Link2,
-              onClick: () => void handleCreate24hLink(),
-            },
-          ].map(({ id, label, Icon, onClick }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={onClick}
+                )
+              }
               disabled={busyHandover !== null}
-              className="min-h-[64px] rounded-2xl fv-press flex flex-col items-center justify-center gap-1.5 p-2"
+              className="w-full min-h-[56px] sm:min-h-[64px] rounded-xl fv-press flex sm:flex-col items-center justify-center gap-2 sm:gap-1.5 p-2"
+              style={{
+                color: "var(--fv-amber)",
+              }}
             >
-              <span className="w-11 h-11 rounded-full fv-subtle flex items-center justify-center">
-                <Icon className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+              <span
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border"
+                style={{
+                  borderColor: "currentColor",
+                }}
+              >
+                <FileText
+                  className="w-4 h-4"
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
               </span>
-              <span className="text-xs font-semibold">{label}</span>
+              <span className="text-xs font-bold">MM Text</span>
             </button>
-          ))}
+          </div>
         </div>
 
         {canNativeShare && (
@@ -1137,7 +1249,12 @@ export function DealDetailView({
           <button
             type="button"
             aria-expanded={showCostEditor}
-            onClick={() => setShowCostEditor((prev) => !prev)}
+            onClick={() => {
+              setShowCostEditor((prev) => {
+                if (prev) setUsernameUnlocked(false);
+                return !prev;
+              });
+            }}
             className="min-h-[44px] w-full px-3.5 rounded-xl fv-subtle text-xs font-semibold flex items-center justify-between gap-2 fv-press"
           >
             <span>
@@ -1161,17 +1278,52 @@ export function DealDetailView({
                 >
                   Riot Login Username
                 </label>
-                <input
-                  id="dd-login-username"
-                  type="text"
-                  spellCheck={false}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  autoComplete="off"
-                  value={loginUsername}
-                  onChange={(e) => setLoginUsername(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm fv-mono font-medium"
-                />
+                {usernameUnlocked ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="dd-login-username"
+                      type="text"
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      autoComplete="off"
+                      value={loginUsername}
+                      onChange={(e) => setLoginUsername(e.target.value)}
+                      className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm fv-mono font-medium"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setUsernameUnlocked(false)}
+                      className="min-h-[44px] px-3 rounded-xl fv-btn-secondary text-xs font-semibold shrink-0 fv-press"
+                    >
+                      Lock
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    data-testid="cost-editor-username-locked"
+                    className="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl fv-subtle"
+                  >
+                    <span
+                      className="text-sm fv-mono font-medium fv-muted"
+                      translate="no"
+                    >
+                      {maskUsername(loginUsername)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setUsernameUnlocked(true)}
+                      className="min-h-[44px] -mr-2 px-3 rounded-xl fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 fv-press"
+                    >
+                      <Lock
+                        className="w-3.5 h-3.5"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                      <span>Unlock username</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -1296,13 +1448,34 @@ export function DealDetailView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <FlagToggleStrip flags={flags} onChange={setFlags} />
 
-          <button
-            type="submit"
-            disabled={savingDetails}
-            className="min-h-[44px] px-5 rounded-full fv-btn-primary text-xs font-bold"
-          >
-            {savingDetails ? "Saving…" : "Save Details"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isDetailsDirty && (
+              <span
+                data-testid="unsaved-details-badge"
+                className="text-xs font-semibold px-2.5 py-1 rounded-full"
+                style={{
+                  backgroundColor: "var(--fv-amber-soft)",
+                  color: "var(--fv-amber)",
+                }}
+              >
+                Unsaved changes
+              </span>
+            )}
+            <button
+              type="submit"
+              disabled={savingDetails}
+              data-dirty={isDetailsDirty ? "true" : "false"}
+              className={`min-h-[44px] px-5 rounded-full text-xs font-bold fv-press ${
+                isDetailsDirty ? "fv-btn-primary" : "fv-btn-secondary"
+              }`}
+            >
+              {savingDetails
+                ? "Saving…"
+                : isDetailsDirty
+                  ? "Save Details •"
+                  : "Save Details"}
+            </button>
+          </div>
         </div>
       </form>
 
@@ -1350,49 +1523,78 @@ export function DealDetailView({
                     )}
                   </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    aria-label={`Edit owner ${idx + 1}`}
-                    onClick={() => {
-                      setEditingOwnerId(entry.id);
-                      setNewOwnerName(entry.ownerName);
-                      setNewOwnerFbUrl(entry.fbProfileUrl);
-                      setNewOwnerNote(entry.note ?? "");
-                    }}
-                    className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center"
-                  >
-                    <Pencil className="w-3.5 h-3.5" strokeWidth={1.8} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Move owner ${idx + 1} up`}
-                    disabled={idx === 0}
-                    onClick={() => void handleMoveOwner(idx, -1)}
-                    className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center disabled:opacity-40"
-                  >
-                    <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.8} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Move owner ${idx + 1} down`}
-                    disabled={idx === ownerEntries.length - 1}
-                    onClick={() => void handleMoveOwner(idx, 1)}
-                    className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center disabled:opacity-40"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.8} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove owner ${idx + 1}`}
-                    onClick={() => void handleRemoveOwner(entry.id)}
-                    className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center"
-                    style={{
-                      backgroundColor: "var(--fv-red-soft)",
-                      color: "var(--fv-red)",
-                    }}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.8} />
-                  </button>
+                  {confirmRemoveOwnerId === entry.id ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveOwnerId(null)}
+                        className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold fv-press"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Confirm remove owner ${idx + 1}`}
+                        onClick={() => {
+                          setConfirmRemoveOwnerId(null);
+                          void handleRemoveOwner(entry.id);
+                        }}
+                        className="min-h-[44px] px-3 rounded-full text-xs font-bold fv-press"
+                        style={{
+                          backgroundColor: "var(--fv-red)",
+                          color: "var(--fv-bg)",
+                        }}
+                      >
+                        Confirm Remove
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={`Edit owner ${idx + 1}`}
+                        onClick={() => {
+                          setEditingOwnerId(entry.id);
+                          setNewOwnerName(entry.ownerName);
+                          setNewOwnerFbUrl(entry.fbProfileUrl);
+                          setNewOwnerNote(entry.note ?? "");
+                        }}
+                        className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center"
+                      >
+                        <Pencil className="w-3.5 h-3.5" strokeWidth={1.8} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move owner ${idx + 1} up`}
+                        disabled={idx === 0}
+                        onClick={() => void handleMoveOwner(idx, -1)}
+                        className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center disabled:opacity-40"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.8} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move owner ${idx + 1} down`}
+                        disabled={idx === ownerEntries.length - 1}
+                        onClick={() => void handleMoveOwner(idx, 1)}
+                        className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center disabled:opacity-40"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.8} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove owner ${idx + 1}`}
+                        onClick={() => setConfirmRemoveOwnerId(entry.id)}
+                        className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center"
+                        style={{
+                          backgroundColor: "var(--fv-red-soft)",
+                          color: "var(--fv-red)",
+                        }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.8} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
               );
@@ -1557,43 +1759,72 @@ export function DealDetailView({
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    aria-label={`Download ${proof.displayName}`}
-                    onClick={async () => {
-                      try {
-                        const bytes = await onGetProofBytes(proof);
-                        const safeCopy = new Uint8Array(bytes.byteLength);
-                        safeCopy.set(bytes);
-                        triggerBlobDownload(
-                          proof.displayName,
-                          safeCopy,
-                          proof.mimeType
-                        );
-                      } catch (error) {
-                        onNotify(
-                          error instanceof Error
-                            ? error.message
-                            : "Could not download proof file."
-                        );
-                      }
-                    }}
-                    className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center"
-                  >
-                    <Download className="w-3.5 h-3.5" strokeWidth={1.8} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Delete ${proof.displayName}`}
-                    onClick={() => void onRemoveProof(proof.id)}
-                    className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center"
-                    style={{
-                      backgroundColor: "var(--fv-red-soft)",
-                      color: "var(--fv-red)",
-                    }}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.8} />
-                  </button>
+                  {confirmRemoveProofId === proof.id ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRemoveProofId(null)}
+                        className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold fv-press"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Confirm delete ${proof.displayName}`}
+                        onClick={() => {
+                          setConfirmRemoveProofId(null);
+                          void onRemoveProof(proof.id);
+                        }}
+                        className="min-h-[44px] px-3 rounded-full text-xs font-bold fv-press"
+                        style={{
+                          backgroundColor: "var(--fv-red)",
+                          color: "var(--fv-bg)",
+                        }}
+                      >
+                        Confirm Delete
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={`Download ${proof.displayName}`}
+                        onClick={async () => {
+                          try {
+                            const bytes = await onGetProofBytes(proof);
+                            const safeCopy = new Uint8Array(bytes.byteLength);
+                            safeCopy.set(bytes);
+                            triggerBlobDownload(
+                              proof.displayName,
+                              safeCopy,
+                              proof.mimeType
+                            );
+                          } catch (error) {
+                            onNotify(
+                              error instanceof Error
+                                ? error.message
+                                : "Could not download proof file."
+                            );
+                          }
+                        }}
+                        className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center"
+                      >
+                        <Download className="w-3.5 h-3.5" strokeWidth={1.8} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${proof.displayName}`}
+                        onClick={() => setConfirmRemoveProofId(proof.id)}
+                        className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center"
+                        style={{
+                          backgroundColor: "var(--fv-red-soft)",
+                          color: "var(--fv-red)",
+                        }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.8} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
