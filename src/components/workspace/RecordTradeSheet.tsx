@@ -157,6 +157,21 @@ export function RecordTradeSheet({
     }
   }
 
+  const isDirty =
+    cashDirection !== "straight" ||
+    cashAmount !== "0" ||
+    tradeMmFee !== String(settings.defaultMmFeeBuy) ||
+    tradeTransferFee !== String(settings.defaultTransferFeeOut) ||
+    incomingUsername.trim() !== "" ||
+    incomingTargetSellPrice !== String(outgoingDeal.targetSellPrice) ||
+    incomingCurrentRank !== "Ascendant 1" ||
+    incomingPeakRank !== "Immortal 1" ||
+    incomingHighlightNote.trim() !== "" ||
+    !incomingFlags.wtr ||
+    !incomingFlags.receipts ||
+    !incomingFlags.cleanPremier ||
+    skinFile !== null;
+
   return (
     <DraggableSheet
       open={Boolean(outgoingDeal)}
@@ -164,6 +179,7 @@ export function RecordTradeSheet({
       title={`Record Trade (${outgoingDeal.dealCode})`}
       subtitle={`Outgoing cost: ${formatPhp(outgoingTotalCost)} · capital start date carries over`}
       testId="record-trade-sheet"
+      isDirty={isDirty}
       footer={
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -424,20 +440,20 @@ export function RecordTradeSheet({
           <div className="space-y-1">
             <label
               htmlFor="rt-skin-file"
-              className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer"
+              className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2"
             >
               <span className="truncate">
                 {skinFile ? skinFile.name : "Attach incoming skin image (optional)"}
               </span>
               <Upload className="w-4 h-4 shrink-0 fv-muted" strokeWidth={1.8} />
+              <input
+                id="rt-skin-file"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
             </label>
-            <input
-              id="rt-skin-file"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={handleFileChange}
-              className="sr-only"
-            />
           </div>
         </div>
 
