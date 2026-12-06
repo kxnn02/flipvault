@@ -107,7 +107,7 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
     await expect(fv012Card).toContainText("Proof ready");
 
     await expect(page.getByTestId("deal-card-FV-013")).toContainText(
-      "Missing 2"
+      "Missing Bound email"
     );
     await expect(page.getByTestId("deal-card-FV-011")).toContainText(
       "4d in stock"

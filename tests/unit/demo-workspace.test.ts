@@ -55,7 +55,7 @@ describe("FlipVault Demo Workspace Repository", () => {
       severity: "fresh",
       label: "1d in stock",
     });
-    expect(fv013.missingSetup).toEqual(["Bound email", "MM GC proof"]);
+    expect(fv013.missingSetup).toEqual(["Bound email"]);
 
     const fv011 = inStock[2];
     expect(fv011.maskedUsername).toBe("fr••••19");
@@ -201,7 +201,7 @@ describe("FlipVault Demo Workspace Repository", () => {
     }
   });
 
-  it("flags missing Receipt proof whenever flags.receipts is true and no receipt file is attached", () => {
+  it("checks only Bound email, Owner chain, and Skin image regardless of trust flags or optional Drive link", () => {
     const storage = createMemoryStorage();
     const repo = createDemoWorkspaceRepository({
       storage,
@@ -214,26 +214,31 @@ describe("FlipVault Demo Workspace Repository", () => {
     expect(fv013).toBeDefined();
     if (!fv013) return;
 
-    // Seeded FV-013 includes a receipt proof so it still reports Missing 2 (Bound email + MM GC proof)
-    expect(calculateMissingSetup(fv013)).toEqual([
-      "Bound email",
-      "MM GC proof",
-    ]);
+    // Seeded FV-013 has Owner chain + Skin image, and lacks only Bound email
+    expect(calculateMissingSetup(fv013)).toEqual(["Bound email"]);
 
-    // Removing the receipt proof when flags.receipts === true reports Receipt proof missing
-    const withoutReceipt = {
+    // Adding Bound email makes it Proof ready even with all flags enabled,
+    // no non-skin proof files, and an empty driveBackupUrl
+    const readyDeal = {
       ...fv013,
-      proofFiles: fv013.proofFiles.filter((file) => file.category !== "receipt"),
+      boundEmail: "ken.hold04@gmail.com",
+      driveBackupUrl: "",
+      flags: { wtr: true, receipts: true, cleanPremier: true },
+      proofFiles: fv013.proofFiles.filter(
+        (file) => file.category === "skin_image"
+      ),
     };
-    expect(calculateMissingSetup(withoutReceipt)).toContain("Receipt proof");
+    expect(calculateMissingSetup(readyDeal)).toEqual([]);
 
-    // When flags.receipts === false, absence of a receipt file is not flagged
+    // Removing each of the three required items flags only those exact labels
     expect(
       calculateMissingSetup({
-        ...withoutReceipt,
-        flags: { ...withoutReceipt.flags, receipts: false },
+        ...readyDeal,
+        boundEmail: "   ",
+        ownerChain: [],
+        proofFiles: [],
       })
-    ).not.toContain("Receipt proof");
+    ).toEqual(["Bound email", "Owner chain", "Skin image"]);
   });
 
   it("defaults theme preference to light mode and persists OLED dark mode toggle", () => {

@@ -281,6 +281,10 @@ export function DealDetailView({
   const now = new Date();
   const aging = calculateAging(deal, now, settings);
   const missingSetup = calculateMissingSetup(deal);
+  const parsedDriveHref = safeExternalHref(driveBackupUrl);
+  const safeDriveHref = parsedDriveHref?.startsWith("https://")
+    ? parsedDriveHref
+    : null;
   const totalCost = calculateTotalCost(deal);
   const sellFees = calculateSellFees(deal);
   const projectedProfit = calculateProjectedProfit(deal);
@@ -1106,16 +1110,33 @@ export function DealDetailView({
             htmlFor="dd-drive-url"
             className="block text-xs font-semibold fv-muted"
           >
-            Google Drive Backup URL (optional cold archive)
+            Consolidated Proofs Link (Google Drive)
           </label>
-          <input
-            id="dd-drive-url"
-            type="url"
-            value={driveBackupUrl}
-            onChange={(e) => setDriveBackupUrl(e.target.value)}
-            placeholder="https://drive.google.com/drive/folders/..."
-            className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
-          />
+          <div className="flex items-center gap-2">
+            <input
+              id="dd-drive-url"
+              type="url"
+              value={driveBackupUrl}
+              onChange={(e) => setDriveBackupUrl(e.target.value)}
+              placeholder="https://drive.google.com/drive/folders/..."
+              className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
+            />
+            {safeDriveHref && (
+              <a
+                href={safeDriveHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-3 rounded-xl fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+              >
+                <span>Open Drive</span>
+                <ExternalLink
+                  className="w-3.5 h-3.5 shrink-0"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              </a>
+            )}
+          </div>
         </div>
 
         <div className="pt-2 border-t fv-divider space-y-3">
