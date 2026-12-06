@@ -134,12 +134,14 @@ export function buildWorkspaceJson(
   );
 }
 
-function escapeCsvCell(value: string | number | null | undefined): string {
-  const str = value === null || value === undefined ? "" : String(value);
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+export function escapeCsvCell(value: string | number | null | undefined): string {
+  const raw = value === null || value === undefined ? "" : String(value);
+  const safe =
+    typeof value === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return str;
+  return safe;
 }
 
 export function buildWorkspaceCsv(deals: Deal[]): string {

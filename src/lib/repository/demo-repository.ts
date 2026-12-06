@@ -6,7 +6,11 @@ import {
   isClosedDeal,
   summarizeDeal,
 } from "@/lib/domain/calculations";
-import { formatDealCode, sanitizeInt } from "@/lib/domain/format";
+import {
+  assertHttpsUrl,
+  formatDealCode,
+  sanitizeInt,
+} from "@/lib/domain/format";
 import { createDemoSeedSnapshot } from "@/lib/domain/seed";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import type {
@@ -335,7 +339,9 @@ export function createDemoWorkspaceRepository(
           : current.otherFees,
       driveBackupUrl:
         patch.driveBackupUrl !== undefined
-          ? patch.driveBackupUrl.trim()
+          ? assertHttpsUrl(patch.driveBackupUrl, "Drive backup URL", {
+              allowEmpty: true,
+            })
           : current.driveBackupUrl,
       flags: patch.flags ? { ...patch.flags } : current.flags,
     }));
@@ -376,7 +382,7 @@ export function createDemoWorkspaceRepository(
         id: entry.id || makeId("own"),
         position: idx + 1,
         ownerName: entry.ownerName.trim(),
-        fbProfileUrl: entry.fbProfileUrl.trim(),
+        fbProfileUrl: assertHttpsUrl(entry.fbProfileUrl, "FB profile URL"),
         note: entry.note?.trim() || undefined,
       }));
 

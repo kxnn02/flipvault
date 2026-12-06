@@ -13,17 +13,20 @@ export type OwnerGuardResult =
       email?: string;
     };
 
+const ALLOWED_AUTH_PROXY_PATHS = new Set([
+  "get-session",
+  "sign-in/social",
+  "sign-out",
+]);
+
 export function isValidAuthProxyPath(segments: string[]): boolean {
   if (!Array.isArray(segments) || segments.length === 0) {
     return false;
   }
-  return segments.every(
-    (segment) =>
-      segment.length > 0 &&
-      segment !== "." &&
-      segment !== ".." &&
-      /^[a-zA-Z0-9._-]+$/.test(segment)
-  );
+  if (segments.length === 2 && segments[0] === "callback") {
+    return /^[a-zA-Z0-9_-]+$/.test(segments[1]);
+  }
+  return ALLOWED_AUTH_PROXY_PATHS.has(segments.join("/"));
 }
 
 export function hasAuthCookie(

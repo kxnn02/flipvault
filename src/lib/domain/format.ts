@@ -107,3 +107,25 @@ export function safeExternalHref(rawUrl: string): string | null {
     return null;
   }
 }
+
+export function assertHttpsUrl(
+  rawUrl: string,
+  fieldLabel: string,
+  options?: { allowEmpty?: boolean }
+): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    if (options?.allowEmpty) return "";
+    throw new Error(`${fieldLabel} must be a valid https:// URL.`);
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`${fieldLabel} must be a valid https:// URL.`);
+  }
+  if (parsed.protocol !== "https:" || !parsed.hostname) {
+    throw new Error(`${fieldLabel} must be a valid https:// URL.`);
+  }
+  return trimmed;
+}

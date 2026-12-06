@@ -14,9 +14,16 @@ import {
   calculateTotalCost,
   calculateTradeCarryover,
 } from "@/lib/domain/calculations";
-import { formatDealCode, sanitizeInt } from "@/lib/domain/format";
+import {
+  assertHttpsUrl,
+  formatDealCode,
+  sanitizeInt,
+} from "@/lib/domain/format";
 import { DEFAULT_WORKSPACE_SETTINGS } from "@/lib/domain/seed";
-import { validateProofUpload } from "@/lib/domain/storage-validation";
+import {
+  assertValidProofStorageKey,
+  validateProofUpload,
+} from "@/lib/domain/storage-validation";
 import type {
   Deal,
   DealStatus,
@@ -349,6 +356,7 @@ export async function quickAddNeonDeal(
   if (input.initialSkinProof) {
     const check = validateProofUpload(input.initialSkinProof);
     if (!check.ok) throw new Error(check.error);
+    assertValidProofStorageKey(input.initialSkinProof.storageKey);
   }
 
   return db.transaction(async (tx) => {
@@ -484,7 +492,11 @@ export async function updateNeonDeal(
     updateSet.otherFees = sanitizeInt(patch.otherFees);
   }
   if (patch.driveBackupUrl !== undefined) {
-    updateSet.driveBackupUrl = patch.driveBackupUrl.trim();
+    updateSet.driveBackupUrl = assertHttpsUrl(
+      patch.driveBackupUrl,
+      "Drive backup URL",
+      { allowEmpty: true }
+    );
   }
   if (patch.flags !== undefined) {
     updateSet.hasWtr = patch.flags.wtr;
@@ -508,7 +520,7 @@ export async function updateNeonOwnerChain(
       dealId,
       position: idx + 1,
       ownerName: entry.ownerName.trim(),
-      fbProfileUrl: entry.fbProfileUrl.trim(),
+      fbProfileUrl: assertHttpsUrl(entry.fbProfileUrl, "FB profile URL"),
       note: entry.note?.trim() || null,
     }));
 
@@ -529,16 +541,14 @@ export async function addNeonProofFile(
 ): Promise<string> {
   const check = validateProofUpload(input);
   if (!check.ok) throw new Error(check.error);
-  if (!input.storageKey) {
-    throw new Error("Storage key is required.");
-  }
+  const storageKey = assertValidProofStorageKey(input.storageKey);
 
   const [created] = await db
     .insert(proofFiles)
     .values({
       dealId,
       category: input.category,
-      storageKey: input.storageKey,
+      storageKey,
       displayName: input.displayName.trim() || "proof",
       mimeType: input.mimeType.trim().toLowerCase(),
       fileSizeBytes: sanitizeInt(input.fileSizeBytes, 1),
@@ -624,6 +634,7 @@ export async function recordNeonTrade(
   if (input.incomingSkinProof) {
     const check = validateProofUpload(input.incomingSkinProof);
     if (!check.ok) throw new Error(check.error);
+    assertValidProofStorageKey(input.incomingSkinProof.storageKey);
   }
 
   return db.transaction(async (tx) => {

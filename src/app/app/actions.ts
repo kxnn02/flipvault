@@ -3,7 +3,10 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireOwnerSession } from "@/lib/auth/server";
-import { validateProofUpload } from "@/lib/domain/storage-validation";
+import {
+  assertValidProofStorageKey,
+  validateProofUpload,
+} from "@/lib/domain/storage-validation";
 import type {
   MarkRefundedInput,
   MarkSoldInput,
@@ -92,9 +95,7 @@ export async function createPresignedProofDownloadUrlAction(
   storageKey: string
 ): Promise<string> {
   await assertOwnerEmail();
-  if (!storageKey.startsWith("proofs/") || storageKey.includes("..")) {
-    throw new Error("Invalid proof storage key.");
-  }
+  assertValidProofStorageKey(storageKey);
   return getStorageProvider().createPresignedGetUrl(storageKey);
 }
 
@@ -102,9 +103,7 @@ export async function cleanupOrphanedProofObjectAction(
   storageKey: string
 ): Promise<void> {
   await assertOwnerEmail();
-  if (!storageKey.startsWith("proofs/") || storageKey.includes("..")) {
-    throw new Error("Invalid proof storage key.");
-  }
+  assertValidProofStorageKey(storageKey);
   await getStorageProvider().deleteObject(storageKey);
 }
 
@@ -112,6 +111,9 @@ export async function quickAddLiveDealAction(
   input: QuickAddDealInput
 ): Promise<{ dealId: string; snapshot: WorkspaceSnapshot }> {
   const email = await assertOwnerEmail();
+  if (input.initialSkinProof) {
+    assertValidProofStorageKey(input.initialSkinProof.storageKey);
+  }
   const dealId = await quickAddNeonDeal(email, input);
   revalidatePath("/app");
   return { dealId, snapshot: await loadNeonSnapshot(email) };
@@ -151,6 +153,7 @@ export async function confirmLiveProofUploadAction(
   input: ProofFileUploadInput & { category: ProofCategory }
 ): Promise<{ proofId: string; snapshot: WorkspaceSnapshot }> {
   const email = await assertOwnerEmail();
+  assertValidProofStorageKey(input.storageKey);
   const proofId = await addNeonProofFile(dealId, input);
   revalidatePath("/app");
   return { proofId, snapshot: await loadNeonSnapshot(email) };
@@ -181,6 +184,9 @@ export async function recordLiveTradeAction(
   input: RecordTradeInput
 ): Promise<{ incomingDealId: string; snapshot: WorkspaceSnapshot }> {
   const email = await assertOwnerEmail();
+  if (input.incomingSkinProof) {
+    assertValidProofStorageKey(input.incomingSkinProof.storageKey);
+  }
   const incomingDealId = await recordNeonTrade(email, outgoingDealId, input);
   revalidatePath("/app");
   return { incomingDealId, snapshot: await loadNeonSnapshot(email) };
