@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  index,
   integer,
   pgTable,
   text,
@@ -85,52 +86,71 @@ export const trades = pgTable("trades", {
     .defaultNow(),
 });
 
-export const tradeLegs = pgTable("trade_legs", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  tradeId: uuid("trade_id")
-    .notNull()
-    .references(() => trades.id, { onDelete: "cascade" }),
-  dealId: uuid("deal_id")
-    .notNull()
-    .references(() => deals.id, { onDelete: "cascade" }),
-  direction: text("direction").notNull(),
-});
+export const tradeLegs = pgTable(
+  "trade_legs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tradeId: uuid("trade_id")
+      .notNull()
+      .references(() => trades.id, { onDelete: "cascade" }),
+    dealId: uuid("deal_id")
+      .notNull()
+      .references(() => deals.id, { onDelete: "cascade" }),
+    direction: text("direction").notNull(),
+  },
+  (table) => [
+    index("trade_legs_trade_id_idx").on(table.tradeId),
+    index("trade_legs_deal_id_idx").on(table.dealId),
+  ]
+);
 
-export const ownerChainEntries = pgTable("owner_chain_entries", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  dealId: uuid("deal_id")
-    .notNull()
-    .references(() => deals.id, { onDelete: "cascade" }),
-  position: integer("position").notNull(),
-  ownerName: text("owner_name").notNull().default(""),
-  fbProfileUrl: text("fb_profile_url").notNull(),
-  note: text("note"),
-});
+export const ownerChainEntries = pgTable(
+  "owner_chain_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    dealId: uuid("deal_id")
+      .notNull()
+      .references(() => deals.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    ownerName: text("owner_name").notNull().default(""),
+    fbProfileUrl: text("fb_profile_url").notNull(),
+    note: text("note"),
+  },
+  (table) => [index("owner_chain_entries_deal_id_idx").on(table.dealId)]
+);
 
-export const proofFiles = pgTable("proof_files", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  dealId: uuid("deal_id")
-    .notNull()
-    .references(() => deals.id, { onDelete: "cascade" }),
-  category: text("category").notNull(),
-  storageKey: text("storage_key").notNull(),
-  displayName: text("display_name").notNull(),
-  mimeType: text("mime_type").notNull(),
-  fileSizeBytes: integer("file_size_bytes").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const proofFiles = pgTable(
+  "proof_files",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    dealId: uuid("deal_id")
+      .notNull()
+      .references(() => deals.id, { onDelete: "cascade" }),
+    category: text("category").notNull(),
+    storageKey: text("storage_key").notNull(),
+    displayName: text("display_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    fileSizeBytes: integer("file_size_bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("proof_files_deal_id_idx").on(table.dealId)]
+);
 
-export const shareLinks = pgTable("share_links", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  dealId: uuid("deal_id")
-    .notNull()
-    .references(() => deals.id, { onDelete: "cascade" }),
-  token: text("token").notNull().unique(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  revokedAt: timestamp("revoked_at", { withTimezone: true }),
-});
+export const shareLinks = pgTable(
+  "share_links",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    dealId: uuid("deal_id")
+      .notNull()
+      .references(() => deals.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (table) => [index("share_links_deal_id_idx").on(table.dealId)]
+);

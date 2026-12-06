@@ -42,6 +42,26 @@ export function validateProofUpload(input: {
   return { ok: true };
 }
 
+export function isValidProofStorageKey(storageKey: string): boolean {
+  return (
+    typeof storageKey === "string" &&
+    storageKey.startsWith("proofs/") &&
+    storageKey.length > "proofs/".length &&
+    !storageKey.includes("..") &&
+    !storageKey.includes("\\") &&
+    !/[\r\n\0]/.test(storageKey)
+  );
+}
+
+export function assertValidProofStorageKey(
+  storageKey: string | undefined | null
+): string {
+  if (!storageKey || !isValidProofStorageKey(storageKey)) {
+    throw new Error("Invalid proof storage key.");
+  }
+  return storageKey;
+}
+
 export function formatBytes(bytes: number): string {
   const safe = Math.max(0, Math.trunc(bytes));
   if (safe < 1024) return `${safe} B`;
