@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check, Clock, ShieldOff } from "lucide-react";
+import { FlipVaultMark } from "@/components/brand/FlipVaultMark";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 import { isDatabaseConfigured } from "@/lib/db";
 import {
@@ -127,9 +128,12 @@ export default async function PublicProofPage({
     return (
       <div className="min-h-dvh fv-bg flex flex-col">
         <header className="w-full max-w-2xl mx-auto px-5 pt-5 pb-3 flex items-center justify-between">
-          <span className="text-sm font-bold tracking-tight" translate="no">
-            FlipVault Proof
-          </span>
+          <div className="flex items-center gap-2">
+            <FlipVaultMark className="w-7 h-7" />
+            <span className="text-sm font-bold tracking-tight" translate="no">
+              FlipVault Proof
+            </span>
+          </div>
           <ThemeToggleButton />
         </header>
 
@@ -174,16 +178,7 @@ export default async function PublicProofPage({
     <div className="min-h-dvh fv-bg flex flex-col">
       <header className="w-full max-w-2xl mx-auto px-4 sm:px-5 pt-5 pb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span
-            className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs"
-            style={{
-              backgroundColor: "var(--fv-accent-bg)",
-              color: "var(--fv-accent-fg)",
-            }}
-            translate="no"
-          >
-            FV
-          </span>
+          <FlipVaultMark className="w-8 h-8" />
           <div className="text-xs">
             <div className="font-bold" translate="no">
               {payload.dealCode} HD Proof Pack

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
+import { FlipVaultMark } from "@/components/brand/FlipVaultMark";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 import {
   isNeonAuthConfigured,
@@ -29,9 +30,7 @@ export default async function OwnerSignInPage() {
 
       <main className="flex-1 w-full max-w-lg mx-auto px-5 py-10 flex flex-col justify-center">
         <section className="rounded-2xl fv-surface p-6 space-y-5">
-          <div className="w-12 h-12 rounded-2xl fv-subtle flex items-center justify-center">
-            <Lock className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
-          </div>
+          <FlipVaultMark className="w-12 h-12" />
 
           <div className="space-y-1.5">
             <h1 className="fv-h1 font-bold">Owner Sign In</h1>

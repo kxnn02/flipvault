@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Calculator, Layers, Lock, ShieldCheck } from "lucide-react";
+import { FlipVaultMark } from "@/components/brand/FlipVaultMark";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 import { redirectIfAuthenticatedOwner } from "@/lib/auth/server";
 
@@ -12,12 +13,7 @@ export default async function EntryPage() {
     <div className="min-h-dvh fv-bg flex flex-col">
       <header className="w-full max-w-2xl mx-auto px-5 pt-5 pb-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div
-            className="w-9 h-9 rounded-xl fv-btn-primary flex items-center justify-center font-bold text-xs tracking-tight"
-            translate="no"
-          >
-            FV
-          </div>
+          <FlipVaultMark className="w-9 h-9" />
           <span className="text-base font-bold tracking-tight" translate="no">
             FlipVault
           </span>

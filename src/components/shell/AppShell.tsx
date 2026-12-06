@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Settings,
 } from "lucide-react";
+import { FlipVaultMark } from "@/components/brand/FlipVaultMark";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 
 export type ShellTab = "overview" | "stock" | "history" | "settings";
@@ -119,17 +120,7 @@ export function AppShell({
               onClick={() => onSelectTab("stock")}
               className="flex items-center gap-2.5 min-h-[44px] rounded-xl fv-press"
             >
-              <span
-                aria-hidden="true"
-                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs tracking-tight"
-                style={{
-                  backgroundColor: "var(--fv-accent-bg)",
-                  color: "var(--fv-accent-fg)",
-                }}
-                translate="no"
-              >
-                FV
-              </span>
+              <FlipVaultMark className="w-8 h-8" />
               <span className="text-sm font-bold tracking-tight" translate="no">
                 FlipVault
               </span>
@@ -221,15 +212,7 @@ export function AppShell({
               aria-label="FlipVault Home"
               translate="no"
             >
-              <span
-                className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs tracking-tight"
-                style={{
-                  backgroundColor: "var(--fv-accent-bg)",
-                  color: "var(--fv-accent-fg)",
-                }}
-              >
-                FV
-              </span>
+              <FlipVaultMark className="w-8 h-8" />
             </button>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium fv-muted truncate">
               <span
