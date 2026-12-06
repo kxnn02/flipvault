@@ -233,6 +233,11 @@ test.describe("UX Hardening #01 — Dialog focus, dirty-draft guard & reduced mo
     await addBtn.click();
     const qaSheet = page.getByTestId("quick-add-sheet");
     await expect(qaSheet).toBeVisible();
+    const sheetPanelTransform = await qaSheet
+      .locator("div.fv-surface")
+      .first()
+      .evaluate((el) => window.getComputedStyle(el).transform);
+    expect(sheetPanelTransform).toBe("none");
     await page.keyboard.press("Escape");
     await expect(qaSheet).toBeHidden();
   });
