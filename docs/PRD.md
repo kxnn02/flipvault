@@ -87,7 +87,7 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
 - **Search & Filters:** Instant search by deal code/rank/highlight/username, plus `All`, `Aging 3d+`, and `Missing Proof` filter pills.
 - **Privacy Masking & Bound Email Autocomplete:**
   - Riot usernames render masked by default (`va••••92`) with an explicit eye toggle to reveal.
-  - Cards show a missing-setup pill (e.g., `Missing 2`) until `Bound Email`, `Owner Chain`, and required proof screenshots are attached.
+  - Cards show a compact missing-setup pill (e.g., `Missing Bound email`) until `Bound Email`, `Owner Chain`, and a `Skin Image` are attached.
   - `Bound Email` input offers autocomplete suggestions from previously used holding emails in the workspace.
 
 ### FR-3 — Zero-Bookkeeping Capital Dashboard (`Overview`)
@@ -95,7 +95,7 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
   - `Cash Tied Up in Stock` (sum of total cost for all `In Stock` deals).
   - Optional `Budget Cap` progress bar showing remaining room (`Budget Cap - Cash Tied Up`).
   - `This Month Net Profit`, `All-Time Net Profit`, and `Average Turn Time` (in days).
-  - `Needs Attention` unified hairline list surfacing `In Stock` accounts aged `>= 3 days` / `>= 5 days` and accounts missing `Bound Email` or proof files.
+  - `Needs Attention` unified hairline list surfacing `In Stock` accounts aged `>= 3 days` / `>= 5 days` and accounts missing `Bound Email`, `Owner Chain`, or a `Skin Image`.
 
 ### FR-4 — Multi-Hop Account Trading & Dual Aging Clocks
 - Supports 1-for-1 trades out of the box, modeled with `trades` + `trade_legs` so 2-for-1 or 1-for-2 trades require zero schema changes later.
@@ -120,7 +120,7 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
   - Uploads directly from browser to Neon S3 via presigned `PUT` URLs (bypassing Vercel serverless payload limits) and renders via short-lived presigned `GET` URLs.
   - **Untouched Quality:** Zero client-side re-compression on uploaded Canva skin images and proof screenshots so FB uploads and tiny receipt text stay razor-sharp.
   - **Lifecycle Cleanup:** Deleting a proof file or deleting a deal removes the underlying S3 object immediately.
-  - **Optional Cold Archive:** Each deal includes an optional `Google Drive Backup URL` field.
+  - **Optional Consolidated Proofs Link:** Each deal includes an optional owner-only `Consolidated Proofs Link (Google Drive)` field with a clickable `Open Drive` action when a valid `https://` URL is saved.
 
 ### FR-7 — 1-Tap Messenger & Facebook Handover
 Every deal provides a 4-action handover bar:

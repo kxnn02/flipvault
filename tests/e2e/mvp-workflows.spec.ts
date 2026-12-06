@@ -150,6 +150,24 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
 
     // Bound email quick-pick & save
     await detail014.getByRole("button", { name: "ken.hold03@gmail.com" }).click();
+
+    // Ticket #05: Optional Consolidated Proofs Link (Google Drive) + clickable Open Drive link
+    const driveInput = detail014.getByLabel(
+      "Consolidated Proofs Link (Google Drive)"
+    );
+    await expect(detail014.getByRole("link", { name: "Open Drive" })).toHaveCount(0);
+    await driveInput.fill("http://drive.google.com/unsafe");
+    await expect(detail014.getByRole("link", { name: "Open Drive" })).toHaveCount(0);
+    await driveInput.fill("https://drive.google.com/drive/folders/fv014-proofs");
+    const openDriveLink = detail014.getByRole("link", { name: "Open Drive" });
+    await expect(openDriveLink).toBeVisible();
+    await expect(openDriveLink).toHaveAttribute(
+      "href",
+      "https://drive.google.com/drive/folders/fv014-proofs"
+    );
+    await expect(openDriveLink).toHaveAttribute("target", "_blank");
+    await expect(openDriveLink).toHaveAttribute("rel", "noopener noreferrer");
+
     await detail014.getByRole("button", { name: "Save Details" }).click();
     await expect(page.getByRole("status")).toContainText("Deal details saved");
 

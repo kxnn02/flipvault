@@ -307,13 +307,16 @@ export function InStockView({
 
                       {item.missingSetup.length > 0 ? (
                         <span
-                          className="text-xs font-semibold px-2.5 py-1 rounded-full fv-tabular shrink-0"
+                          title={`Missing: ${item.missingSetup.join(", ")}`}
+                          className="text-xs font-semibold px-2.5 py-1 rounded-full fv-tabular truncate min-w-0"
                           style={{
                             backgroundColor: "var(--fv-amber-soft)",
                             color: "var(--fv-amber)",
                           }}
                         >
-                          Missing {item.missingSetup.length}
+                          {item.missingSetup.length === 1
+                            ? `Missing ${item.missingSetup[0]}`
+                            : `Missing ${item.missingSetup.length}: ${item.missingSetup.join(", ")}`}
                         </span>
                       ) : (
                         <span

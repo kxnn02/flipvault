@@ -221,7 +221,7 @@ export function calculateAging(
 }
 
 export function calculateMissingSetup(
-  deal: Pick<Deal, "boundEmail" | "ownerChain" | "proofFiles" | "flags">
+  deal: Pick<Deal, "boundEmail" | "ownerChain" | "proofFiles">
 ): string[] {
   const missing: string[] = [];
 
@@ -233,21 +233,6 @@ export function calculateMissingSetup(
   }
   if (!deal.proofFiles.some((file) => file.category === "skin_image")) {
     missing.push("Skin image");
-  }
-  if (
-    deal.flags.wtr &&
-    !deal.proofFiles.some((file) => file.category === "wtr_email")
-  ) {
-    missing.push("WTR proof");
-  }
-  if (
-    deal.flags.receipts &&
-    !deal.proofFiles.some((file) => file.category === "receipt")
-  ) {
-    missing.push("Receipt proof");
-  }
-  if (!deal.proofFiles.some((file) => file.category === "prior_mm_gc")) {
-    missing.push("MM GC proof");
   }
 
   return missing;
