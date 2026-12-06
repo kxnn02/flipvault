@@ -41,3 +41,69 @@ export function sanitizeInt(value: number, min = 0): number {
 export function formatDealCode(seq: number): string {
   return `FV-${String(seq).padStart(3, "0")}`;
 }
+
+export type WorkspaceUrlTab = "stock" | "overview" | "history" | "settings";
+
+const WORKSPACE_TABS = new Set<WorkspaceUrlTab>([
+  "stock",
+  "overview",
+  "history",
+  "settings",
+]);
+
+export function parseWorkspaceUrlState(search: string): {
+  tab: WorkspaceUrlTab;
+  dealId: string | null;
+} {
+  const params = new URLSearchParams(search);
+  const rawTab = params.get("tab") as WorkspaceUrlTab | null;
+  const tab: WorkspaceUrlTab =
+    rawTab && WORKSPACE_TABS.has(rawTab) ? rawTab : "stock";
+  const rawDeal = params.get("deal")?.trim() ?? "";
+  return { tab, dealId: rawDeal || null };
+}
+
+export function buildWorkspaceUrl(
+  pathname: string,
+  tab: WorkspaceUrlTab,
+  dealId: string | null
+): string {
+  const params = new URLSearchParams();
+  if (dealId) {
+    params.set("tab", tab);
+    params.set("deal", dealId);
+  } else if (tab !== "stock") {
+    params.set("tab", tab);
+  }
+  const qs = params.toString();
+  return qs ? `${pathname}?${qs}` : pathname;
+}
+
+export function formatProofRemainingTime(
+  expiresAtIso: string,
+  now: Date = new Date()
+): string {
+  const diffMs = new Date(expiresAtIso).getTime() - now.getTime();
+  if (!Number.isFinite(diffMs) || diffMs <= 0) {
+    return "Expired";
+  }
+  const hours = Math.floor(diffMs / 3_600_000);
+  if (hours < 1) {
+    return "<1h left";
+  }
+  return `Expires in ${hours}h`;
+}
+
+export function safeExternalHref(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}

@@ -18,9 +18,11 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Share2,
   ShieldAlert,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import {
   calculateAging,
@@ -36,6 +38,7 @@ import {
   formatSignedPhp,
   maskUsername,
   parseWholePhp,
+  safeExternalHref,
 } from "@/lib/domain/format";
 import {
   formatBytes,
@@ -170,6 +173,44 @@ export function DealDetailView({
   const lastResolvedAtRef = useRef<number>(Date.now());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busyHandover, setBusyHandover] = useState<string | null>(null);
+  const [canNativeShare, setCanNativeShare] = useState(false);
+  const [activePreview, setActivePreview] = useState<{
+    url: string;
+    displayName: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (
+      typeof navigator === "undefined" ||
+      typeof navigator.share !== "function" ||
+      typeof navigator.canShare !== "function" ||
+      typeof File === "undefined"
+    ) {
+      return;
+    }
+    try {
+      const probe = new File([new Uint8Array([1])], "probe.png", {
+        type: "image/png",
+      });
+      setCanNativeShare(navigator.canShare({ files: [probe] }));
+    } catch {
+      setCanNativeShare(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!activePreview) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActivePreview(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activePreview]);
 
   useEffect(() => {
     setBoundEmail(deal.boundEmail);
@@ -448,6 +489,64 @@ export function DealDetailView({
     }
   }
 
+  async function handleShareProofs() {
+    if (
+      typeof navigator === "undefined" ||
+      typeof navigator.share !== "function" ||
+      typeof navigator.canShare !== "function"
+    ) {
+      onNotify("Native file sharing is unavailable on this browser.");
+      return;
+    }
+    if (deal.proofFiles.length === 0 && mode === "live") {
+      onNotify("Upload proof files first.");
+      return;
+    }
+    setBusyHandover("share");
+    try {
+      const files: File[] = [];
+      if (deal.proofFiles.length === 0) {
+        const bytes = await generateDemoProofPng(deal);
+        const safeCopy = new Uint8Array(bytes.byteLength);
+        safeCopy.set(bytes);
+        files.push(
+          new File([safeCopy], `${deal.dealCode}_showcase.png`, {
+            type: "image/png",
+          })
+        );
+      } else {
+        for (const proof of deal.proofFiles) {
+          const bytes = await onGetProofBytes(proof);
+          const safeCopy = new Uint8Array(bytes.byteLength);
+          safeCopy.set(bytes);
+          files.push(
+            new File([safeCopy], proof.displayName, { type: proof.mimeType })
+          );
+        }
+      }
+
+      if (!navigator.canShare({ files })) {
+        onNotify("This browser cannot share these proof files — use ZIP Pack.");
+        return;
+      }
+      await navigator.share({
+        title: `${deal.dealCode} Proof Pack`,
+        files,
+      });
+      onNotify(`Shared ${files.length} proof file${files.length === 1 ? "" : "s"}`, true);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        onNotify("Share cancelled");
+      } else {
+        onNotify(
+          error instanceof Error ? error.message : "Could not share proof files."
+        );
+      }
+    } finally {
+      setBusyHandover(null);
+    }
+  }
+
   async function handleCreate24hLink() {
     setBusyHandover("link");
     try {
@@ -619,6 +718,25 @@ export function DealDetailView({
             </button>
           ))}
         </div>
+
+        {canNativeShare && (
+          <div className="px-4 pb-4">
+            <button
+              type="button"
+              data-testid="share-proofs-button"
+              onClick={() => void handleShareProofs()}
+              disabled={busyHandover !== null}
+              className="w-full min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-2 fv-press disabled:opacity-50"
+            >
+              <Share2 className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+              <span>
+                {busyHandover === "share"
+                  ? "Preparing proofs…"
+                  : "Share Proofs (Untouched Files)"}
+              </span>
+            </button>
+          </div>
+        )}
 
         {activeShareLink && (
           <div
@@ -1187,20 +1305,35 @@ export function DealDetailView({
 
         {ownerEntries.length > 0 && (
           <div className="rounded-xl fv-subtle fv-divide-y overflow-hidden">
-            {ownerEntries.map((entry, idx) => (
-              <div
-                key={entry.id}
-                className="p-3 flex items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="font-bold truncate">
-                    {idx + 1}. {entry.ownerName || `Owner ${idx + 1}`}
+            {ownerEntries.map((entry, idx) => {
+              const safeHref = safeExternalHref(entry.fbProfileUrl);
+              return (
+                <div
+                  key={entry.id}
+                  className="p-3 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold truncate">
+                      {idx + 1}. {entry.ownerName || `Owner ${idx + 1}`}
+                    </div>
+                    {safeHref ? (
+                      <a
+                        href={safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="fv-muted underline underline-offset-2 truncate block hover:opacity-80"
+                      >
+                        {entry.fbProfileUrl}
+                      </a>
+                    ) : (
+                      <div className="fv-muted truncate">
+                        {entry.fbProfileUrl}
+                      </div>
+                    )}
+                    {entry.note && (
+                      <div className="fv-muted truncate">{entry.note}</div>
+                    )}
                   </div>
-                  <div className="fv-muted truncate">{entry.fbProfileUrl}</div>
-                  {entry.note && (
-                    <div className="fv-muted truncate">{entry.note}</div>
-                  )}
-                </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
@@ -1247,7 +1380,8 @@ export function DealDetailView({
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -1357,15 +1491,45 @@ export function DealDetailView({
                 <div className="flex items-center gap-3 min-w-0">
                   {previewUrls[proof.id] &&
                   proof.mimeType.startsWith("image/") ? (
-                    /* eslint-disable-next-line @next/next/no-img-element -- untouched original media */
-                    <img
-                      src={previewUrls[proof.id]}
-                      alt={proof.displayName}
-                      className="w-11 h-11 rounded-lg object-cover shrink-0"
-                    />
+                    <button
+                      type="button"
+                      aria-label={`Preview ${proof.displayName}`}
+                      onClick={() =>
+                        setActivePreview({
+                          url: previewUrls[proof.id],
+                          displayName: proof.displayName,
+                        })
+                      }
+                      className="w-11 h-11 rounded-lg overflow-hidden shrink-0 fv-press"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- untouched original media */}
+                      <img
+                        src={previewUrls[proof.id]}
+                        alt={proof.displayName}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ) : previewUrls[proof.id] ? (
+                    <a
+                      href={previewUrls[proof.id]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${proof.displayName}`}
+                      className="w-11 h-11 rounded-lg fv-surface flex items-center justify-center shrink-0 fv-press"
+                    >
+                      <Archive
+                        className="w-4 h-4 fv-muted"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                    </a>
                   ) : (
                     <span className="w-11 h-11 rounded-lg fv-surface flex items-center justify-center shrink-0">
-                      <Archive className="w-4 h-4 fv-muted" strokeWidth={1.8} />
+                      <Archive
+                        className="w-4 h-4 fv-muted"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
                     </span>
                   )}
                   <div className="min-w-0">
@@ -1462,6 +1626,42 @@ export function DealDetailView({
           </div>
         )}
       </section>
+
+      {activePreview && (
+        <div
+          data-testid="proof-preview-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${activePreview.displayName}`}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80"
+          onClick={() => setActivePreview(null)}
+        >
+          <div
+            className="relative max-w-4xl max-h-[90dvh] w-full flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full flex items-center justify-between gap-3 text-white">
+              <span className="text-xs font-semibold truncate">
+                {activePreview.displayName}
+              </span>
+              <button
+                type="button"
+                aria-label="Close proof preview"
+                onClick={() => setActivePreview(null)}
+                className="min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center shrink-0 fv-press"
+              >
+                <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element -- untouched original media */}
+            <img
+              src={activePreview.url}
+              alt={activePreview.displayName}
+              className="max-h-[80dvh] max-w-full rounded-xl object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
