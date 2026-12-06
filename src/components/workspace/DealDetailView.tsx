@@ -254,6 +254,9 @@ export function DealDetailView({
 
   useEffect(() => {
     if (!usernameUnlocked) return;
+    const timer = setTimeout(() => {
+      setUsernameUnlocked(false);
+    }, 25_000);
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         setUsernameUnlocked(false);
@@ -261,9 +264,10 @@ export function DealDetailView({
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
+      clearTimeout(timer);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [usernameUnlocked]);
+  }, [usernameUnlocked, loginUsername]);
 
   const proofEntries = useMemo(
     () => deal.proofFiles.map((proof) => ({ key: proof.id, proof })),
@@ -1272,57 +1276,64 @@ export function DealDetailView({
           {showCostEditor && (
             <div data-testid="deal-cost-editor" className="space-y-3">
               <div className="space-y-1">
-                <label
-                  htmlFor="dd-login-username"
-                  className="block text-xs font-semibold fv-muted"
-                >
-                  Riot Login Username
-                </label>
                 {usernameUnlocked ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="dd-login-username"
-                      type="text"
-                      spellCheck={false}
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      autoComplete="off"
-                      value={loginUsername}
-                      onChange={(e) => setLoginUsername(e.target.value)}
-                      className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm fv-mono font-medium"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setUsernameUnlocked(false)}
-                      className="min-h-[44px] px-3 rounded-xl fv-btn-secondary text-xs font-semibold shrink-0 fv-press"
+                  <>
+                    <label
+                      htmlFor="dd-login-username"
+                      className="block text-xs font-semibold fv-muted"
                     >
-                      Lock
-                    </button>
-                  </div>
-                ) : (
-                  <div
-                    data-testid="cost-editor-username-locked"
-                    className="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl fv-subtle"
-                  >
-                    <span
-                      className="text-sm fv-mono font-medium fv-muted"
-                      translate="no"
-                    >
-                      {maskUsername(loginUsername)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setUsernameUnlocked(true)}
-                      className="min-h-[44px] -mr-2 px-3 rounded-xl fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 fv-press"
-                    >
-                      <Lock
-                        className="w-3.5 h-3.5"
-                        strokeWidth={1.8}
-                        aria-hidden="true"
+                      Riot Login Username
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="dd-login-username"
+                        type="text"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        autoComplete="off"
+                        value={loginUsername}
+                        onChange={(e) => setLoginUsername(e.target.value)}
+                        className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm fv-mono font-medium"
                       />
-                      <span>Unlock username</span>
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => setUsernameUnlocked(false)}
+                        className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold shrink-0 fv-press"
+                      >
+                        Lock
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="block text-xs font-semibold fv-muted">
+                      Riot Login Username
+                    </span>
+                    <div
+                      data-testid="cost-editor-username-locked"
+                      className="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl fv-subtle"
+                    >
+                      <span
+                        className="text-sm fv-mono font-medium fv-muted"
+                        translate="no"
+                      >
+                        {maskUsername(loginUsername)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUsernameUnlocked(true)}
+                        className="min-h-[44px] -mr-2 px-3.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 fv-press"
+                      >
+                        <Lock
+                          className="w-3.5 h-3.5"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <span>Unlock username</span>
+                      </button>
+                    </div>
+                  </>
                 )}
               </div>
 

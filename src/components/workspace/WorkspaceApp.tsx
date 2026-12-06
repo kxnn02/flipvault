@@ -118,18 +118,28 @@ export function WorkspaceApp({
 
   useEffect(() => {
     if (!hasRevealedUsername) return;
-    const timer = setTimeout(() => {
+    let timer = setTimeout(() => {
       setRevealedIds({});
     }, USERNAME_REMASK_MS);
+    const resetInactivityTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setRevealedIds({});
+      }, USERNAME_REMASK_MS);
+    };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         setRevealedIds({});
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pointerdown", resetInactivityTimer, { passive: true });
+    window.addEventListener("keydown", resetInactivityTimer, { passive: true });
     return () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pointerdown", resetInactivityTimer);
+      window.removeEventListener("keydown", resetInactivityTimer);
     };
   }, [hasRevealedUsername, revealedIds]);
 

@@ -1,9 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+X3cAAAAASUVORK5CYII=",
   "base64"
 );
+
+async function setDocumentVisibility(page: Page, state: "hidden" | "visible") {
+  await page.evaluate((nextState) => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => nextState,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+}
 
 test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & auto-remask", () => {
   test("preserves unsaved edits across proof/owner/link mutations, resets on deal switch, and guards destructive deletes", async ({
@@ -118,16 +128,15 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     await expect(detail).not.toContainText("Draft Guard Owner");
     await expect(highlightInput).toHaveValue("Unsaved Prime + Reaver Draft");
 
-    // 6. Switching to a different deal cleanly resets the form to the new deal's saved values
-    await detail.getByRole("button", { name: "Back" }).click();
-    await page.getByRole("button", { name: "Open FV-013" }).click();
-    const detail013 = page.getByTestId("deal-detail-FV-013");
-    await expect(detail013).toBeVisible();
-    await expect(detail013.locator("#dd-highlight")).not.toHaveValue(
+    // 6. Switching to a different deal in-place (via trade provenance link) cleanly resets the form
+    await detail.getByRole("button", { name: "From FV-008" }).click();
+    const detail008 = page.getByTestId("deal-detail-FV-008");
+    await expect(detail008).toBeVisible();
+    await expect(detail008.locator("#dd-highlight")).not.toHaveValue(
       "Unsaved Prime + Reaver Draft"
     );
     await expect(
-      detail013.getByRole("button", { name: /Save Details/i })
+      detail008.getByRole("button", { name: /Save Details/i })
     ).toHaveAttribute("data-dirty", "false");
 
     expect(consoleErrors).toEqual([]);
@@ -212,24 +221,11 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
       detail.getByRole("button", { name: "Hide username for FV-012" })
     ).toContainText("val_kuro92");
 
-    await page.evaluate(() => {
-      Object.defineProperty(document, "visibilityState", {
-        configurable: true,
-        get: () => "hidden",
-      });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
+    await setDocumentVisibility(page, "hidden");
     await expect(
       detail.getByRole("button", { name: "Reveal username for FV-012" })
     ).toContainText("va••••92");
-
-    // Restore visibilityState to visible
-    await page.evaluate(() => {
-      Object.defineProperty(document, "visibilityState", {
-        configurable: true,
-        get: () => "visible",
-      });
-    });
+    await setDocumentVisibility(page, "visible");
 
     // 3. Reveal -> re-masks when navigating away
     await detail.getByRole("button", { name: "Reveal username for FV-012" }).click();
@@ -242,7 +238,7 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
       detail.getByRole("button", { name: "Reveal username for FV-012" })
     ).toContainText("va••••92");
 
-    // 4. Opening cost editor keeps login_username masked until unlocked, and re-locks on visibilitychange
+    // 4. Opening cost editor keeps login_username masked until unlocked, re-locks on timeout & visibilitychange
     await detail
       .getByRole("button", { name: /Edit username, costs & fees/i })
       .click();
@@ -256,14 +252,12 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
 
     await costEditor.getByRole("button", { name: "Unlock username" }).click();
     await expect(costEditor.locator("#dd-login-username")).toHaveValue("val_kuro92");
+    await page.clock.runFor(25_500);
+    await expect(costEditor.getByTestId("cost-editor-username-locked")).toBeVisible();
 
-    await page.evaluate(() => {
-      Object.defineProperty(document, "visibilityState", {
-        configurable: true,
-        get: () => "hidden",
-      });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
+    await costEditor.getByRole("button", { name: "Unlock username" }).click();
+    await expect(costEditor.locator("#dd-login-username")).toHaveValue("val_kuro92");
+    await setDocumentVisibility(page, "hidden");
     await expect(costEditor.getByTestId("cost-editor-username-locked")).toBeVisible();
     await expect(costEditor.locator("#dd-login-username")).toHaveCount(0);
   });
