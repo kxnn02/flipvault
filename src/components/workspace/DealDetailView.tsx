@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Archive,
   ArrowDown,
@@ -72,6 +72,7 @@ import {
   CATEGORY_LABELS,
   FlagToggleStrip,
   triggerBlobDownload,
+  useDialogFocus,
   useVisibilityPreviewRefresh,
 } from "./shared";
 
@@ -198,19 +199,12 @@ export function DealDetailView({
     }
   }, []);
 
-  useEffect(() => {
-    if (!activePreview) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActivePreview(null);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [activePreview]);
+  const previewTitleId = useId();
+  const previewDialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogFocus(Boolean(activePreview), previewDialogRef, () =>
+    setActivePreview(null)
+  );
 
   useEffect(() => {
     setBoundEmail(deal.boundEmail);
@@ -1484,7 +1478,7 @@ export function DealDetailView({
                 </option>
               ))}
             </select>
-            <label className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <label className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2">
               <Upload className="w-3.5 h-3.5" strokeWidth={1.8} />
               <span>{uploadingProof ? "Uploading…" : "Upload Proof"}</span>
               <input
@@ -1650,11 +1644,13 @@ export function DealDetailView({
 
       {activePreview && (
         <div
+          ref={previewDialogRef}
+          tabIndex={-1}
           data-testid="proof-preview-modal"
           role="dialog"
           aria-modal="true"
-          aria-label={`Preview ${activePreview.displayName}`}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80"
+          aria-labelledby={previewTitleId}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 outline-none"
           onClick={() => setActivePreview(null)}
         >
           <div
@@ -1662,7 +1658,7 @@ export function DealDetailView({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-full flex items-center justify-between gap-3 text-white">
-              <span className="text-xs font-semibold truncate">
+              <span id={previewTitleId} className="text-xs font-semibold truncate">
                 {activePreview.displayName}
               </span>
               <button

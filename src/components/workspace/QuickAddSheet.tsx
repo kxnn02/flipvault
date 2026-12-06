@@ -164,6 +164,21 @@ export function QuickAddSheet({
     }
   }
 
+  const isDirty =
+    loginUsername.trim() !== "" ||
+    buyPrice !== "" ||
+    targetSellPrice !== "" ||
+    mmFeeBuy !== String(settings.defaultMmFeeBuy) ||
+    transferFeeOut !== String(settings.defaultTransferFeeOut) ||
+    transferFeeIn !== String(settings.defaultTransferFeeIn) ||
+    currentRank !== "Diamond 2" ||
+    peakRank !== "Ascendant 1" ||
+    highlightNote.trim() !== "" ||
+    flags.wtr ||
+    flags.receipts ||
+    flags.cleanPremier ||
+    skinFile !== null;
+
   return (
     <DraggableSheet
       open={open}
@@ -171,6 +186,7 @@ export function QuickAddSheet({
       title="Quick Add Deal"
       subtitle="15-second acquisition entry · zero passwords stored"
       testId="quick-add-sheet"
+      isDirty={isDirty}
       footer={
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -406,15 +422,12 @@ export function QuickAddSheet({
         </div>
 
         <div className="space-y-1">
-          <label
-            htmlFor="qa-skin-image"
-            className="block text-xs font-semibold fv-muted"
-          >
+          <span className="block text-xs font-semibold fv-muted">
             Canva Skin Image (optional · untouched PNG/JPG/WebP)
-          </label>
+          </span>
           <label
             htmlFor="qa-skin-image"
-            className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer fv-press"
+            className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer fv-press focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2"
           >
             <span className="truncate">
               {skinFile ? skinFile.name : "Choose skin showcase image…"}
@@ -424,14 +437,14 @@ export function QuickAddSheet({
               strokeWidth={1.8}
               aria-hidden="true"
             />
+            <input
+              id="qa-skin-image"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleFileChange}
+              className="sr-only"
+            />
           </label>
-          <input
-            id="qa-skin-image"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={handleFileChange}
-            className="sr-only"
-          />
         </div>
 
         {errorMsg && (

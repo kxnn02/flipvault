@@ -91,6 +91,25 @@ export function MarkRefundedSheet({
     }
   }
 
+  const initialPaidBack =
+    deal.status === "refunded"
+      ? String(deal.refundPaidBack)
+      : deal.status === "sold" && deal.actualSellPrice !== null
+        ? String(deal.actualSellPrice)
+        : "0";
+  const initialRecovered =
+    deal.status === "refunded"
+      ? String(deal.refundRecovered)
+      : String(deal.buyPrice);
+  const initialTransferFee =
+    deal.status === "refunded" ? String(deal.refundTransferFee) : "0";
+  const initialNote = deal.status === "refunded" ? deal.refundNote ?? "" : "";
+  const isDirty =
+    refundPaidBack !== initialPaidBack ||
+    refundRecovered !== initialRecovered ||
+    refundTransferFee !== initialTransferFee ||
+    refundNote !== initialNote;
+
   return (
     <DraggableSheet
       open={Boolean(deal)}
@@ -102,6 +121,7 @@ export function MarkRefundedSheet({
       }
       subtitle={`Preserves original cost (${formatPhp(totalCost)}) & sale (${deal.actualSellPrice !== null ? formatPhp(deal.actualSellPrice) : "—"}, fees ${formatPhp(sellFees)})`}
       testId="mark-refunded-sheet"
+      isDirty={isDirty}
       footer={
         <div className="flex items-center justify-between gap-3">
           <div>

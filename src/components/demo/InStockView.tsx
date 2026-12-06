@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, LayoutGrid, List, Search, X } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { filterInStockSummaries } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
 import { buildFbCaption } from "@/lib/domain/templates";
@@ -52,6 +52,7 @@ export function InStockView({
   onOpenDeal,
   onCopyText,
 }: InStockViewProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [focusedViewAnnouncement, setFocusedViewAnnouncement] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StockFilter>("all");
@@ -233,9 +234,9 @@ export function InStockView({
         <motion.div
           key="cards-view"
           data-testid="stock-cards-grid"
-          initial={{ opacity: 0, y: 6 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={SPRING_TRANSITION}
+          transition={prefersReducedMotion ? { duration: 0 } : SPRING_TRANSITION}
           className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
         >
           {filteredSummaries.map((item) => {
@@ -430,9 +431,9 @@ export function InStockView({
         <motion.div
           key="compact-view"
           data-testid="stock-compact-list"
-          initial={{ opacity: 0, y: 6 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={SPRING_TRANSITION}
+          transition={prefersReducedMotion ? { duration: 0 } : SPRING_TRANSITION}
           className="space-y-2.5"
         >
           {filteredSummaries.map((item) => {

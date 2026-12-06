@@ -65,6 +65,11 @@ export function MarkSoldSheet({
     }
   }
 
+  const isDirty =
+    actualSellPrice !== String(deal.targetSellPrice) ||
+    mmFeeSell !== String(deal.mmFeeSell) ||
+    transferFeeIn !== String(deal.transferFeeIn ?? settings.defaultTransferFeeIn);
+
   return (
     <DraggableSheet
       open={Boolean(deal)}
@@ -72,6 +77,7 @@ export function MarkSoldSheet({
       title={`Mark ${deal.dealCode} Sold`}
       subtitle={`Cost tied up: ${formatPhp(totalCost)}`}
       testId="mark-sold-sheet"
+      isDirty={isDirty}
       footer={
         <div className="flex items-center justify-between gap-3">
           <div>

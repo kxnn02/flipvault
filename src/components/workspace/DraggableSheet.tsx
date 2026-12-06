@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
+import { useDialogFocus } from "./shared";
 
 interface DraggableSheetProps {
   open: boolean;
@@ -12,6 +13,7 @@ interface DraggableSheetProps {
   footer?: ReactNode;
   children: ReactNode;
   testId?: string;
+  isDirty?: boolean;
 }
 
 export function DraggableSheet({
@@ -22,31 +24,46 @@ export function DraggableSheet({
   footer,
   children,
   testId,
+  isDirty = false,
 }: DraggableSheetProps) {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const dragStartRef = useRef<{ y: number; time: number } | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    setDragY(0);
-    setDragging(false);
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
+    if (!open) {
+      setDragY(0);
+      setDragging(false);
+      setConfirmDiscard(false);
     }
+  }, [open]);
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, onClose]);
+  useEffect(() => {
+    if (!isDirty) {
+      setConfirmDiscard(false);
+    }
+  }, [isDirty]);
+
+  function requestDismiss() {
+    setDragY(0);
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }
+
+  useDialogFocus(open, dialogRef, () => {
+    if (confirmDiscard) {
+      setConfirmDiscard(false);
+      return;
+    }
+    requestDismiss();
+  });
 
   if (!open) return null;
 
@@ -73,8 +90,7 @@ export function DraggableSheet({
     setDragging(false);
 
     if (delta > 110 || velocity > 0.55) {
-      setDragY(0);
-      onClose();
+      requestDismiss();
       return;
     }
     setDragY(0);
@@ -82,27 +98,30 @@ export function DraggableSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 outline-none"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="fv-sheet-title"
+      aria-labelledby={titleId}
       data-testid={testId}
     >
       <motion.div
-        initial={{ opacity: 0 }}
+        data-testid="sheet-backdrop"
+        initial={prefersReducedMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.18 }}
-        onClick={onClose}
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18 }}
+        onClick={confirmDiscard ? undefined : requestDismiss}
         className="absolute inset-0 bg-black/45"
         aria-hidden="true"
       />
 
       <motion.div
-        initial={{ y: 40, opacity: 0.9 }}
+        initial={prefersReducedMotion ? false : { y: 40, opacity: 0.9 }}
         animate={{ y: dragY, opacity: 1 }}
         transition={
-          dragging
+          dragging || prefersReducedMotion
             ? { duration: 0 }
             : { type: "spring", bounce: 0, duration: 0.35 }
         }
@@ -111,6 +130,7 @@ export function DraggableSheet({
       >
         {/* 1:1 Drag Handle Zone */}
         <div
+          data-testid="sheet-drag-handle"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
@@ -121,7 +141,7 @@ export function DraggableSheet({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2
-                id="fv-sheet-title"
+                id={titleId}
                 className="text-base font-bold tracking-tight"
               >
                 {title}
@@ -132,7 +152,7 @@ export function DraggableSheet({
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestDismiss}
               onPointerDown={(e) => e.stopPropagation()}
               aria-label={`Close ${title}`}
               className="min-w-[44px] min-h-[44px] -mr-2 -mt-1.5 rounded-full fv-btn-secondary inline-flex items-center justify-center shrink-0"
@@ -141,6 +161,45 @@ export function DraggableSheet({
             </button>
           </div>
         </div>
+
+        {confirmDiscard && (
+          <div
+            role="alert"
+            data-testid="sheet-discard-guard"
+            className="px-5 py-3 border-t fv-divider flex flex-wrap items-center justify-between gap-2 shrink-0"
+            style={{
+              backgroundColor: "var(--fv-amber-soft)",
+              color: "var(--fv-amber)",
+            }}
+          >
+            <span className="text-xs font-semibold">
+              Discard unsaved changes?
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold"
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDiscard(false);
+                  onClose();
+                }}
+                className="min-h-[44px] px-3.5 rounded-full text-xs font-bold fv-press"
+                style={{
+                  backgroundColor: "var(--fv-red)",
+                  color: "var(--fv-bg)",
+                }}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        )}
 
         <div
           className="flex-1 overflow-y-auto px-5 pb-4 space-y-4 border-t fv-divider pt-4"
