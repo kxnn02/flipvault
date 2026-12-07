@@ -29,6 +29,8 @@ import { RecordTradeSheet } from "./RecordTradeSheet";
 import { SettingsView } from "./SettingsView";
 import { useVisibilityPreviewRefresh } from "./shared";
 
+const USERNAME_REMASK_MS = 25_000;
+
 interface WorkspaceAppProps {
   controller: WorkspaceController;
   modeLabel: string;
@@ -111,6 +113,39 @@ export function WorkspaceApp({
     window.addEventListener("popstate", syncFromUrl);
     return () => window.removeEventListener("popstate", syncFromUrl);
   }, []);
+
+  const hasRevealedUsername = Object.values(revealedIds).some(Boolean);
+
+  useEffect(() => {
+    if (!hasRevealedUsername) return;
+    let timer = setTimeout(() => {
+      setRevealedIds({});
+    }, USERNAME_REMASK_MS);
+    const resetInactivityTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setRevealedIds({});
+      }, USERNAME_REMASK_MS);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        setRevealedIds({});
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pointerdown", resetInactivityTimer, { passive: true });
+    window.addEventListener("keydown", resetInactivityTimer, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pointerdown", resetInactivityTimer);
+      window.removeEventListener("keydown", resetInactivityTimer);
+    };
+  }, [hasRevealedUsername, revealedIds]);
+
+  useEffect(() => {
+    setRevealedIds({});
+  }, [selectedDealId, activeTab]);
 
   useEffect(() => {
     if (!clock) {
