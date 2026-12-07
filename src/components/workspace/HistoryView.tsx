@@ -109,7 +109,7 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
                 }
               >
                 <span>{item.label}</span>
-                <span className="fv-tabular opacity-80">{counts[item.id]}</span>
+                <span className="fv-tabular">{counts[item.id]}</span>
               </button>
             );
           })}

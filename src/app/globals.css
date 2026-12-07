@@ -7,6 +7,7 @@
   --fv-surface: #FFFFFF;
   --fv-subtle: #EAECEF;
   --fv-border: rgba(15, 23, 42, 0.08);
+  --fv-input-border: #768291;
   --fv-fg: #0F172A;
   --fv-muted: #526071;
   --fv-accent-bg: #9FE870;
@@ -21,7 +22,7 @@
   --fv-amber-soft: #FFEDD5;
   --fv-red: #B91C1C;
   --fv-red-soft: #FEE2E2;
-  --fv-card-border-width: 0px;
+  --fv-card-border-width: 1px;
   --fv-card-border-color: transparent;
   --fv-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
   --fv-focus: #163300;
@@ -33,6 +34,7 @@
   --fv-surface: #14171D;
   --fv-subtle: #1D212B;
   --fv-border: rgba(255, 255, 255, 0.09);
+  --fv-input-border: #6E7B8F;
   --fv-fg: #F8FAFC;
   --fv-muted: #9AA6B8;
   --fv-accent-bg: #9FE870;
@@ -108,6 +110,29 @@ h3 {
   color: var(--fv-fg);
 }
 
+:is(
+  input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+  select
+) {
+  border: 1px solid var(--fv-input-border);
+}
+
+@media (max-width: 639.98px) {
+  :is(
+    input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+    select
+  ) {
+    font-size: 1rem;
+  }
+}
+
+html[data-theme-switching],
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
+}
+
 .fv-divider {
   border-color: var(--fv-border);
 }
@@ -154,11 +179,7 @@ h3 {
   transition: transform 100ms ease-out, background-color 150ms ease;
 }
 
-.fv-btn-primary:hover {
-  background-color: var(--fv-accent-hover);
-}
-
-.fv-btn-primary:active {
+.fv-btn-primary:not(:disabled):active {
   transform: scale(0.97);
 }
 
@@ -168,19 +189,25 @@ h3 {
   transition: transform 100ms ease-out, opacity 150ms ease;
 }
 
-.fv-btn-secondary:hover {
-  opacity: 0.9;
+.fv-btn-secondary:not(:disabled):active {
+  transform: scale(0.97);
 }
 
-.fv-btn-secondary:active {
-  transform: scale(0.97);
+@media (hover: hover) {
+  .fv-btn-primary:hover {
+    background-color: var(--fv-accent-hover);
+  }
+
+  .fv-btn-secondary:hover {
+    opacity: 0.9;
+  }
 }
 
 .fv-press {
   transition: transform 100ms ease-out, background-color 150ms ease, color 150ms ease;
 }
 
-.fv-press:active {
+.fv-press:not(:disabled):active {
   transform: scale(0.97);
 }
 
@@ -237,9 +264,9 @@ h3 {
   .fv-press {
     transition: opacity 150ms ease !important;
   }
-  .fv-btn-primary:active,
-  .fv-btn-secondary:active,
-  .fv-press:active {
+  .fv-btn-primary:not(:disabled):active,
+  .fv-btn-secondary:not(:disabled):active,
+  .fv-press:not(:disabled):active {
     transform: none !important;
   }
 }

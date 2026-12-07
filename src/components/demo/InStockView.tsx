@@ -217,7 +217,7 @@ export function InStockView({
                   }
                 >
                   <span>{pill.label}</span>
-                  <span className="fv-tabular opacity-80">{pill.count}</span>
+                  <span className="fv-tabular">{pill.count}</span>
                 </button>
               );
             })}

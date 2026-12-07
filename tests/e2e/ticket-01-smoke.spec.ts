@@ -113,12 +113,13 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
       "4d in stock"
     );
 
-    // Single-elevation check in Apple Light Mode: 16px radius, shadow only, 0px border
+    // Single-elevation check in Apple Light Mode: 16px radius, shadow only, transparent 1px forced-colors border
     const lightSurfaceStyle = await fv012Card.evaluate((el) => {
       const style = getComputedStyle(el);
       return {
         borderRadius: style.borderRadius,
         borderTopWidth: style.borderTopWidth,
+        borderTopColor: style.borderTopColor,
         boxShadow: style.boxShadow,
         fontVariantNumeric: getComputedStyle(
           el.querySelector(".fv-tabular") as Element
@@ -126,7 +127,8 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
       };
     });
     expect(lightSurfaceStyle.borderRadius).toBe("16px");
-    expect(lightSurfaceStyle.borderTopWidth).toBe("0px");
+    expect(lightSurfaceStyle.borderTopWidth).toBe("1px");
+    expect(lightSurfaceStyle.borderTopColor).toBe("rgba(0, 0, 0, 0)");
     expect(lightSurfaceStyle.boxShadow).not.toBe("none");
     expect(lightSurfaceStyle.fontVariantNumeric).toContain("tabular-nums");
 

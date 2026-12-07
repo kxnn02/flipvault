@@ -388,7 +388,7 @@ export function RecordTradeSheet({
               <span className="inline-flex items-center gap-1 fv-muted shrink-0">
                 <span>{showMore ? "Hide" : "Edit"}</span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform ${showMore ? "rotate-180" : ""}`}
+                  className={`w-4 h-4 motion-safe:transition-transform ${showMore ? "rotate-180" : ""}`}
                   strokeWidth={1.8}
                   aria-hidden="true"
                 />

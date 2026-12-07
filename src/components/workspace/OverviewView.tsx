@@ -56,7 +56,7 @@ export function OverviewView({
           >
             <div
               data-testid="overview-budget-fill"
-              className="h-full rounded-full transition-all duration-300"
+              className="h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300"
               style={{
                 width: `${metrics.budgetUsagePercent}%`,
                 backgroundColor: isOverCap

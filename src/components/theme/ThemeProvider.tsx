@@ -25,16 +25,41 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function applyThemeToDocument(mode: ThemeMode): void {
+let themeSwitchRafId: number | null = null;
+
+function applyThemeToDocument(
+  mode: ThemeMode,
+  suppressTransitions = false
+): void {
   if (typeof document === "undefined") {
     return;
   }
-  document.documentElement.dataset.theme = mode;
+  const root = document.documentElement;
+  if (suppressTransitions) {
+    if (themeSwitchRafId !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(themeSwitchRafId);
+      themeSwitchRafId = null;
+    }
+    root.setAttribute("data-theme-switching", "");
+  }
+  root.dataset.theme = mode;
   const metaTheme = document.querySelector<HTMLMetaElement>(
     'meta[name="theme-color"]'
   );
   if (metaTheme) {
     metaTheme.content = mode === "dark" ? "#0A0B0E" : "#F2F4F7";
+  }
+  if (suppressTransitions) {
+    // Flush styles so buttons snap with surfaces instead of smearing across transitions.
+    void root.offsetHeight;
+    if (typeof requestAnimationFrame === "function") {
+      themeSwitchRafId = requestAnimationFrame(() => {
+        themeSwitchRafId = null;
+        root.removeAttribute("data-theme-switching");
+      });
+    } else {
+      root.removeAttribute("data-theme-switching");
+    }
   }
 }
 
@@ -50,14 +75,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setTheme = useCallback((next: ThemeMode) => {
     setThemeState(next);
     writeThemePreference(next);
-    applyThemeToDocument(next);
+    applyThemeToDocument(next, true);
   }, []);
 
   const toggleTheme = useCallback(() => {
     setThemeState((current) => {
       const next: ThemeMode = current === "light" ? "dark" : "light";
       writeThemePreference(next);
-      applyThemeToDocument(next);
+      applyThemeToDocument(next, true);
       return next;
     });
   }, []);
