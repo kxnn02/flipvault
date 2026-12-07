@@ -42,6 +42,13 @@ export function formatDealCode(seq: number): string {
   return `FV-${String(seq).padStart(3, "0")}`;
 }
 
+export function formatSoldToastMessage(
+  dealCode: string,
+  realizedProfit: number
+): string {
+  return `Sold ${dealCode} · ${formatSignedPhp(realizedProfit)} net`;
+}
+
 export type WorkspaceUrlTab = "stock" | "overview" | "history" | "settings";
 
 const WORKSPACE_TABS = new Set<WorkspaceUrlTab>([

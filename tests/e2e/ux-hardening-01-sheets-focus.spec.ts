@@ -55,6 +55,7 @@ test.describe("UX Hardening #01 — Dialog focus, dirty-draft guard & reduced mo
     expect(focusAfterTab).toBe(true);
 
     // Visually hidden file input shows focus-within ring on its label
+    await qaSheet.getByTestId("quick-add-more-toggle").click();
     const qaFileRing = await page.evaluate(() => {
       const input = document.getElementById("qa-skin-image") as HTMLInputElement | null;
       input?.focus();
@@ -140,6 +141,7 @@ test.describe("UX Hardening #01 — Dialog focus, dirty-draft guard & reduced mo
       expect(focusInside).toBe(true);
 
       if (check.sheetTestId === "record-trade-sheet") {
+        await sheet.getByTestId("record-trade-more-toggle").click();
         const rtFileRing = await page.evaluate(() => {
           const input = document.getElementById("rt-skin-file") as HTMLInputElement | null;
           input?.focus();

@@ -41,7 +41,7 @@ export function MarkRefundedSheet({
           ? String(deal.actualSellPrice)
           : "0"
       );
-      setRefundRecovered(String(deal.buyPrice));
+      setRefundRecovered("0");
       setRefundTransferFee("0");
       setRefundNote("");
     }
@@ -98,9 +98,7 @@ export function MarkRefundedSheet({
         ? String(deal.actualSellPrice)
         : "0";
   const initialRecovered =
-    deal.status === "refunded"
-      ? String(deal.refundRecovered)
-      : String(deal.buyPrice);
+    deal.status === "refunded" ? String(deal.refundRecovered) : "0";
   const initialTransferFee =
     deal.status === "refunded" ? String(deal.refundTransferFee) : "0";
   const initialNote = deal.status === "refunded" ? deal.refundNote ?? "" : "";
@@ -140,7 +138,19 @@ export function MarkRefundedSheet({
             type="submit"
             form="fv-mark-refunded-form"
             disabled={submitting}
-            className="min-h-[48px] px-5 rounded-full fv-btn-primary text-sm font-bold"
+            className={
+              deal.status === "refunded"
+                ? "min-h-[48px] px-5 rounded-full fv-btn-primary text-sm font-bold disabled:opacity-50"
+                : "min-h-[48px] px-5 rounded-full text-sm font-bold fv-press disabled:opacity-50"
+            }
+            style={
+              deal.status === "refunded"
+                ? undefined
+                : {
+                    backgroundColor: "var(--fv-red)",
+                    color: "var(--fv-bg)",
+                  }
+            }
           >
             {submitting
               ? "Saving…"
@@ -230,6 +240,10 @@ export function MarkRefundedSheet({
             placeholder="Domino refund settled"
             className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
           />
+          <p className="text-xs fv-muted">
+            Domino refund: refund the buyer first, then update Recovered from
+            Owner once the prior owner pays you back.
+          </p>
         </div>
 
         {errorMsg && (

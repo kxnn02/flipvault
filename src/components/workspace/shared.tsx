@@ -47,50 +47,59 @@ export function triggerBlobDownload(
 export function FlagToggleStrip({
   flags,
   onChange,
+  showHints = false,
 }: {
   flags: VerificationFlags;
   onChange: (next: VerificationFlags) => void;
+  showHints?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {(
-        [
-          { key: "wtr", label: "WTR" },
-          { key: "receipts", label: "Receipts" },
-          { key: "cleanPremier", label: "Clean Premier" },
-        ] as const
-      ).map(({ key, label }) => {
-        const active = flags[key];
-        return (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange({ ...flags, [key]: !flags[key] })}
-            className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
-            style={
-              active
-                ? {
-                    backgroundColor: "var(--fv-accent-bg)",
-                    color: "var(--fv-accent-fg)",
-                  }
-                : {
-                    backgroundColor: "var(--fv-subtle)",
-                    color: "var(--fv-muted)",
-                  }
-            }
-          >
-            {active && (
-              <Check
-                className="w-3.5 h-3.5"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            )}
-            <span>{label}</span>
-          </button>
-        );
-      })}
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { key: "wtr", label: "WTR" },
+            { key: "receipts", label: "Receipts" },
+            { key: "cleanPremier", label: "Clean Premier" },
+          ] as const
+        ).map(({ key, label }) => {
+          const active = flags[key];
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange({ ...flags, [key]: !flags[key] })}
+              className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+              style={
+                active
+                  ? {
+                      backgroundColor: "var(--fv-accent-bg)",
+                      color: "var(--fv-accent-fg)",
+                    }
+                  : {
+                      backgroundColor: "var(--fv-subtle)",
+                      color: "var(--fv-muted)",
+                    }
+              }
+            >
+              {active && (
+                <Check
+                  className="w-3.5 h-3.5"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              )}
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {showHints && (
+        <p className="text-xs fv-muted mt-1.5">
+          WTR = Welcome to Riot email · Clean Premier = no phone linked
+        </p>
+      )}
     </div>
   );
 }

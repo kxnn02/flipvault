@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { calculateTotalCost } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
 import type { Deal, MarkSoldInput, WorkspaceSettings } from "@/lib/domain/types";
@@ -13,30 +13,28 @@ interface MarkSoldSheetProps {
   onSubmit: (dealId: string, input: MarkSoldInput) => Promise<void>;
 }
 
-export function MarkSoldSheet({
+export function MarkSoldSheet(props: MarkSoldSheetProps) {
+  if (!props.deal) return null;
+  return <MarkSoldSheetContent key={props.deal.id} {...props} deal={props.deal} />;
+}
+
+function MarkSoldSheetContent({
   deal,
   settings,
   onClose,
   onSubmit,
-}: MarkSoldSheetProps) {
-  const [actualSellPrice, setActualSellPrice] = useState("");
-  const [mmFeeSell, setMmFeeSell] = useState("0");
-  const [transferFeeIn, setTransferFeeIn] = useState(
-    String(settings.defaultTransferFeeIn)
+}: Omit<MarkSoldSheetProps, "deal"> & { deal: Deal }) {
+  const initialTransferFeeIn = String(
+    deal.transferFeeIn ?? settings.defaultTransferFeeIn
   );
+  const [actualSellPrice, setActualSellPrice] = useState(
+    String(deal.targetSellPrice)
+  );
+  const [mmFeeSell, setMmFeeSell] = useState(String(deal.mmFeeSell));
+  const [transferFeeIn, setTransferFeeIn] = useState(initialTransferFeeIn);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmZeroSale, setConfirmZeroSale] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!deal) return;
-    setActualSellPrice(String(deal.targetSellPrice));
-    setMmFeeSell(String(deal.mmFeeSell));
-    setTransferFeeIn(String(deal.transferFeeIn ?? settings.defaultTransferFeeIn));
-    setErrorMsg(null);
-    setSubmitting(false);
-  }, [deal, settings.defaultTransferFeeIn]);
-
-  if (!deal) return null;
 
   const totalCost = calculateTotalCost(deal);
   const sellNum = parseWholePhp(actualSellPrice);
@@ -46,7 +44,19 @@ export function MarkSoldSheet({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!deal) return;
+    const trimmedPrice = actualSellPrice.trim();
+    if (!trimmedPrice) {
+      setConfirmZeroSale(false);
+      setErrorMsg(
+        "Actual sell price is required. Enter 0 explicitly if intentionally sold for ₱0."
+      );
+      return;
+    }
+    if (sellNum === 0 && !confirmZeroSale) {
+      setErrorMsg(null);
+      setConfirmZeroSale(true);
+      return;
+    }
     setSubmitting(true);
     setErrorMsg(null);
     try {
@@ -72,7 +82,7 @@ export function MarkSoldSheet({
 
   return (
     <DraggableSheet
-      open={Boolean(deal)}
+      open
       onClose={onClose}
       title={`Mark ${deal.dealCode} Sold`}
       subtitle={`Cost tied up: ${formatPhp(totalCost)}`}
@@ -121,9 +131,11 @@ export function MarkSoldSheet({
             type="text"
             inputMode="numeric"
             value={actualSellPrice}
-            onChange={(e) =>
-              setActualSellPrice(e.target.value.replace(/[^\d]/g, ""))
-            }
+            onChange={(e) => {
+              setActualSellPrice(e.target.value.replace(/[^\d]/g, ""));
+              setConfirmZeroSale(false);
+              setErrorMsg(null);
+            }}
             className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm font-bold fv-tabular"
           />
         </div>
@@ -167,6 +179,43 @@ export function MarkSoldSheet({
             />
           </div>
         </div>
+
+        {confirmZeroSale && (
+          <div
+            role="alert"
+            data-testid="mark-sold-zero-confirm"
+            className="rounded-xl p-3 space-y-2.5 text-xs font-semibold"
+            style={{
+              backgroundColor: "var(--fv-amber-soft)",
+              color: "var(--fv-amber)",
+            }}
+          >
+            <p className="fv-tabular">
+              Sell price is ₱0 ({formatSignedPhp(realizedProfit)} net). Confirm
+              only if this account was intentionally closed at ₱0.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmZeroSale(false)}
+                className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="min-h-[44px] px-4 rounded-full text-xs font-bold fv-tabular fv-press disabled:opacity-50"
+                style={{
+                  backgroundColor: "var(--fv-red)",
+                  color: "var(--fv-bg)",
+                }}
+              >
+                {submitting ? "Confirming…" : "Confirm ₱0 Sale"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {errorMsg && (
           <div

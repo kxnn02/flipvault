@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Upload } from "lucide-react";
+import { ChevronDown, Upload } from "lucide-react";
 import {
   calculateTotalCost,
   calculateTradeCarryover,
@@ -55,11 +55,12 @@ export function RecordTradeSheet({
     useState<string>("Immortal 1");
   const [incomingHighlightNote, setIncomingHighlightNote] = useState("");
   const [incomingFlags, setIncomingFlags] = useState<VerificationFlags>({
-    wtr: true,
-    receipts: true,
-    cleanPremier: true,
+    wtr: false,
+    receipts: false,
+    cleanPremier: false,
   });
   const [skinFile, setSkinFile] = useState<File | null>(null);
+  const [showMore, setShowMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -74,8 +75,9 @@ export function RecordTradeSheet({
     setIncomingCurrentRank("Ascendant 1");
     setIncomingPeakRank("Immortal 1");
     setIncomingHighlightNote("");
-    setIncomingFlags({ wtr: true, receipts: true, cleanPremier: true });
+    setIncomingFlags({ wtr: false, receipts: false, cleanPremier: false });
     setSkinFile(null);
+    setShowMore(false);
     setErrorMsg(null);
     setSubmitting(false);
   }, [outgoingDeal, settings]);
@@ -86,6 +88,10 @@ export function RecordTradeSheet({
   const cashNum = cashDirection === "straight" ? 0 : parseWholePhp(cashAmount);
   const mmNum = parseWholePhp(tradeMmFee);
   const txNum = parseWholePhp(tradeTransferFee);
+  const totalTradeFees = mmNum + txNum;
+  const feesMatchDefaults =
+    tradeMmFee === String(settings.defaultMmFeeBuy) &&
+    tradeTransferFee === String(settings.defaultTransferFeeOut);
   const carryover = calculateTradeCarryover(
     outgoingTotalCost,
     cashDirection,
@@ -167,9 +173,9 @@ export function RecordTradeSheet({
     incomingCurrentRank !== "Ascendant 1" ||
     incomingPeakRank !== "Immortal 1" ||
     incomingHighlightNote.trim() !== "" ||
-    !incomingFlags.wtr ||
-    !incomingFlags.receipts ||
-    !incomingFlags.cleanPremier ||
+    incomingFlags.wtr ||
+    incomingFlags.receipts ||
+    incomingFlags.cleanPremier ||
     skinFile !== null;
 
   return (
@@ -259,7 +265,7 @@ export function RecordTradeSheet({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
+        {cashDirection !== "straight" && (
           <div className="space-y-1">
             <label
               htmlFor="rt-cash-amount"
@@ -271,53 +277,14 @@ export function RecordTradeSheet({
               id="rt-cash-amount"
               type="text"
               inputMode="numeric"
-              disabled={cashDirection === "straight"}
-              value={cashDirection === "straight" ? "0" : cashAmount}
+              value={cashAmount}
               onChange={(e) =>
                 setCashAmount(e.target.value.replace(/[^\d]/g, ""))
               }
-              className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-bold fv-tabular disabled:opacity-50"
+              className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm font-bold fv-tabular"
             />
           </div>
-
-          <div className="space-y-1">
-            <label
-              htmlFor="rt-mm-fee"
-              className="block text-xs font-semibold fv-muted"
-            >
-              Trade MM (₱)
-            </label>
-            <input
-              id="rt-mm-fee"
-              type="text"
-              inputMode="numeric"
-              value={tradeMmFee}
-              onChange={(e) =>
-                setTradeMmFee(e.target.value.replace(/[^\d]/g, ""))
-              }
-              className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label
-              htmlFor="rt-tx-fee"
-              className="block text-xs font-semibold fv-muted"
-            >
-              Transfer (₱)
-            </label>
-            <input
-              id="rt-tx-fee"
-              type="text"
-              inputMode="numeric"
-              value={tradeTransferFee}
-              onChange={(e) =>
-                setTradeTransferFee(e.target.value.replace(/[^\d]/g, ""))
-              }
-              className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
-            />
-          </div>
-        </div>
+        )}
 
         <div className="pt-2 border-t fv-divider space-y-3">
           <div className="text-xs font-bold tracking-tight">
@@ -352,7 +319,7 @@ export function RecordTradeSheet({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label
                 htmlFor="rt-target-sell"
@@ -378,33 +345,13 @@ export function RecordTradeSheet({
                 htmlFor="rt-curr-rank"
                 className="block text-xs font-semibold fv-muted"
               >
-                Current
+                Current Rank
               </label>
               <select
                 id="rt-curr-rank"
                 value={incomingCurrentRank}
                 onChange={(e) => setIncomingCurrentRank(e.target.value)}
-                className="w-full min-h-[44px] px-2.5 rounded-xl fv-subtle text-xs font-medium"
-              >
-                {VALORANT_RANKS.map((rank) => (
-                  <option key={rank} value={rank}>
-                    {rank}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label
-                htmlFor="rt-peak-rank"
-                className="block text-xs font-semibold fv-muted"
-              >
-                Peak
-              </label>
-              <select
-                id="rt-peak-rank"
-                value={incomingPeakRank}
-                onChange={(e) => setIncomingPeakRank(e.target.value)}
-                className="w-full min-h-[44px] px-2.5 rounded-xl fv-subtle text-xs font-medium"
+                className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-medium"
               >
                 {VALORANT_RANKS.map((rank) => (
                   <option key={rank} value={rank}>
@@ -415,45 +362,148 @@ export function RecordTradeSheet({
             </div>
           </div>
 
-          <FlagToggleStrip
-            flags={incomingFlags}
-            onChange={setIncomingFlags}
-          />
-
-          <div className="space-y-1">
-            <label
-              htmlFor="rt-highlight"
-              className="block text-xs font-semibold fv-muted"
-            >
-              Highlight Note
-            </label>
-            <input
-              id="rt-highlight"
-              type="text"
-              value={incomingHighlightNote}
-              onChange={(e) => setIncomingHighlightNote(e.target.value)}
-              placeholder="e.g. RGX Butterfly, Oni Phantom"
-              className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold fv-muted">
+              Incoming Verification Flags
+            </span>
+            <FlagToggleStrip
+              flags={incomingFlags}
+              onChange={setIncomingFlags}
+              showHints
             />
           </div>
 
-          <div className="space-y-1">
-            <label
-              htmlFor="rt-skin-file"
-              className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2"
+          <div className="pt-1 border-t fv-divider space-y-3">
+            <button
+              type="button"
+              data-testid="record-trade-more-toggle"
+              aria-expanded={showMore}
+              onClick={() => setShowMore((prev) => !prev)}
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl fv-subtle flex items-center justify-between gap-2 text-left text-xs font-semibold fv-press"
             >
-              <span className="truncate">
-                {skinFile ? skinFile.name : "Attach incoming skin image (optional)"}
+              <span className="fv-tabular">
+                Fees: {formatPhp(totalTradeFees)}
+                {feesMatchDefaults ? " default" : ""} · Peak rank, note & image
               </span>
-              <Upload className="w-4 h-4 shrink-0 fv-muted" strokeWidth={1.8} />
-              <input
-                id="rt-skin-file"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleFileChange}
-                className="sr-only"
-              />
-            </label>
+              <span className="inline-flex items-center gap-1 fv-muted shrink-0">
+                <span>{showMore ? "Hide" : "Edit"}</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${showMore ? "rotate-180" : ""}`}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+
+            {showMore && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="rt-mm-fee"
+                      className="block text-xs font-semibold fv-muted"
+                    >
+                      Trade MM (₱)
+                    </label>
+                    <input
+                      id="rt-mm-fee"
+                      type="text"
+                      inputMode="numeric"
+                      value={tradeMmFee}
+                      onChange={(e) =>
+                        setTradeMmFee(e.target.value.replace(/[^\d]/g, ""))
+                      }
+                      className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="rt-tx-fee"
+                      className="block text-xs font-semibold fv-muted"
+                    >
+                      Transfer (₱)
+                    </label>
+                    <input
+                      id="rt-tx-fee"
+                      type="text"
+                      inputMode="numeric"
+                      value={tradeTransferFee}
+                      onChange={(e) =>
+                        setTradeTransferFee(
+                          e.target.value.replace(/[^\d]/g, "")
+                        )
+                      }
+                      className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="rt-peak-rank"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    Peak Rank
+                  </label>
+                  <select
+                    id="rt-peak-rank"
+                    value={incomingPeakRank}
+                    onChange={(e) => setIncomingPeakRank(e.target.value)}
+                    className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-medium"
+                  >
+                    {VALORANT_RANKS.map((rank) => (
+                      <option key={rank} value={rank}>
+                        {rank}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="rt-highlight"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    Highlight Note (optional)
+                  </label>
+                  <input
+                    id="rt-highlight"
+                    type="text"
+                    value={incomingHighlightNote}
+                    onChange={(e) => setIncomingHighlightNote(e.target.value)}
+                    placeholder="e.g. RGX Butterfly, Oni Phantom"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block text-xs font-semibold fv-muted">
+                    Incoming Skin Image (optional · untouched PNG/JPG/WebP)
+                  </span>
+                  <label
+                    htmlFor="rt-skin-file"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer fv-press focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2"
+                  >
+                    <span className="truncate">
+                      {skinFile ? skinFile.name : "Choose skin showcase image…"}
+                    </span>
+                    <Upload
+                      className="w-4 h-4 shrink-0 fv-muted"
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="rt-skin-file"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleFileChange}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

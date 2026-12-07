@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   calculateOverviewMetrics,
+  calculateRealizedProfit,
   calculateStorageUsedBytes,
   collectBoundEmailSuggestions,
   isClosedDeal,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/domain/calculations";
 import {
   buildWorkspaceUrl,
+  formatSoldToastMessage,
   parseWorkspaceUrlState,
 } from "@/lib/domain/format";
 import type { Deal, ProofFileRecord } from "@/lib/domain/types";
@@ -453,7 +455,13 @@ export function WorkspaceApp({
         onSubmit={async (dealId, input) => {
           const sold = await controller.markSold(dealId, input);
           navigateWorkspace("history", null, "push");
-          showToast(`Marked ${sold.dealCode} Sold`, true);
+          showToast(
+            formatSoldToastMessage(
+              sold.dealCode,
+              calculateRealizedProfit(sold) ?? 0
+            ),
+            true
+          );
         }}
       />
 
