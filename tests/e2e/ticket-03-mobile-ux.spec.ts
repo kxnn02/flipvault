@@ -34,6 +34,7 @@ test.describe("Field Polish #03 — Live Browser Verification", () => {
 
     await page.goto("/demo");
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
     await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
 
     // 1. Open FV-012 -> URL syncs -> Reload preserves FV-012

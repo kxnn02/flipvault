@@ -33,6 +33,17 @@ import { useVisibilityPreviewRefresh } from "./shared";
 
 const USERNAME_REMASK_MS = 25_000;
 
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
 interface WorkspaceAppProps {
   controller: WorkspaceController;
   modeLabel: string;
@@ -71,6 +82,8 @@ export function WorkspaceApp({
   const snapshotIssuedAtRef = useRef<number>(Date.now());
   const skinUrlsIssuedAtRef = useRef<number>(Date.now());
   const pushedDealDepthRef = useRef<number>(0);
+  const stockSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingSearchFocusRef = useRef(false);
 
   const navigateWorkspace = useCallback(
     (
@@ -282,6 +295,71 @@ export function WorkspaceApp({
     onRefreshed: setSkinPreviewUrls,
   });
 
+  const handleBackFromDeal = useCallback(() => {
+    if (typeof window !== "undefined" && pushedDealDepthRef.current > 0) {
+      window.history.go(-pushedDealDepthRef.current);
+    } else {
+      navigateWorkspace(activeTab, null, "replace");
+    }
+  }, [activeTab, navigateWorkspace]);
+
+  useEffect(() => {
+    if (!pendingSearchFocusRef.current) return;
+    if (activeTab === "stock" && !selectedDealId && stockSearchInputRef.current) {
+      pendingSearchFocusRef.current = false;
+      stockSearchInputRef.current.focus();
+    }
+  }, [activeTab, selectedDealId]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      if (isEditableElement(event.target)) return;
+      if (
+        typeof document !== "undefined" &&
+        document.querySelector('[role="dialog"]')
+      ) {
+        return;
+      }
+
+      if (event.key === "n" || event.key === "N") {
+        event.preventDefault();
+        setQuickAddOpen(true);
+        return;
+      }
+
+      if (event.key === "/") {
+        event.preventDefault();
+        if (
+          activeTab === "stock" &&
+          !selectedDealId &&
+          stockSearchInputRef.current
+        ) {
+          stockSearchInputRef.current.focus();
+        } else {
+          pendingSearchFocusRef.current = true;
+          navigateWorkspace("stock", null, "push");
+        }
+        return;
+      }
+
+      if (event.key === "Escape" && selectedDealId) {
+        event.preventDefault();
+        handleBackFromDeal();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeTab, selectedDealId, navigateWorkspace, handleBackFromDeal]);
+
   function handleSelectTab(tab: ShellTab) {
     navigateWorkspace(tab, null, "push");
   }
@@ -338,13 +416,7 @@ export function WorkspaceApp({
               [selectedDeal.id]: !prev[selectedDeal.id],
             }))
           }
-          onBack={() => {
-            if (typeof window !== "undefined" && pushedDealDepthRef.current > 0) {
-              window.history.go(-pushedDealDepthRef.current);
-            } else {
-              navigateWorkspace(activeTab, null, "replace");
-            }
-          }}
+          onBack={handleBackFromDeal}
           onOpenDealByCode={handleOpenDealByCode}
           onSaveDeal={async (patch) => {
             await controller.updateDeal(selectedDeal.id, patch);
@@ -385,6 +457,7 @@ export function WorkspaceApp({
         <>
           {activeTab === "stock" && (
             <InStockView
+              mode={controller.mode}
               summaries={inStockSummaries}
               viewMode={snapshot.preferences.stockViewMode}
               onChangeViewMode={(mode) => void controller.setStockViewMode(mode)}
@@ -395,6 +468,8 @@ export function WorkspaceApp({
               skinPreviewUrls={skinPreviewUrls}
               onOpenDeal={handleOpenDeal}
               onCopyText={handleCopyText}
+              onQuickAddClick={() => setQuickAddOpen(true)}
+              searchInputRef={stockSearchInputRef}
             />
           )}
 

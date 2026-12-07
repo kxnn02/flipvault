@@ -12,6 +12,7 @@ test.describe("UX Hardening #03 — Deal Detail calm layout, live breakdown prev
 
     await page.goto("/demo");
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
     await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
 
     // Seed 5 unique bound emails in demo snapshot to verify top-4 chip cap vs full datalist
@@ -128,6 +129,7 @@ test.describe("UX Hardening #03 — Deal Detail calm layout, live breakdown prev
 
     await page.goto("/demo");
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
     await page.getByRole("button", { name: "Open FV-012" }).click();
 
     const detail = page.getByTestId("deal-detail-FV-012");

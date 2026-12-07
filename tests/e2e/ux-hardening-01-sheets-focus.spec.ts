@@ -18,6 +18,7 @@ test.describe("UX Hardening #01 — Dialog focus, dirty-draft guard & reduced mo
 
     await page.goto("/demo");
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
     await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
 
     const navScope = isMobile

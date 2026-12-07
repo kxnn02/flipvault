@@ -8,6 +8,8 @@ export type StockViewMode = "cards" | "compact";
 
 export type StockFilter = "all" | "aging_3d" | "missing_proof";
 
+export type StockSort = "default" | "oldest" | "projected_net" | "buy_cost";
+
 export type HistoryFilter = "all" | "sold" | "traded" | "refunded";
 
 export type ThemeMode = "light" | "dark";
