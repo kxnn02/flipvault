@@ -370,7 +370,15 @@ export function AppShell({
                     }
               }
             >
-              <span className="break-words text-left">{toastMessage}</span>
+              <span
+                className={
+                  toastTone === "error"
+                    ? "break-words text-left"
+                    : "break-words text-center"
+                }
+              >
+                {toastMessage}
+              </span>
               {toastTone === "error" && (
                 <button
                   type="button"

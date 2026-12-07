@@ -75,6 +75,16 @@ async function uploadFileDirectToS3(
   };
 }
 
+function requireDeal(snapshot: WorkspaceSnapshot, dealId: string) {
+  const deal = snapshot.deals.find((d) => d.id === dealId);
+  if (!deal) {
+    throw new Error(
+      "Deal could not be found. Refresh the workspace and try again."
+    );
+  }
+  return deal;
+}
+
 export function LiveWorkspace({
   initialSnapshot,
   ownerEmail,
@@ -119,13 +129,7 @@ export function LiveWorkspace({
       async updateDeal(dealId, patch) {
         const next = await updateLiveDealAction(dealId, patch);
         setSnapshot(next);
-        const updated = next.deals.find((d) => d.id === dealId);
-        if (!updated) {
-          throw new Error(
-            "Deal could not be found. Refresh the workspace and try again."
-          );
-        }
-        return updated;
+        return requireDeal(next, dealId);
       },
       async deleteDeal(dealId) {
         setSnapshot(await deleteLiveDealAction(dealId));
@@ -133,13 +137,7 @@ export function LiveWorkspace({
       async updateOwnerChain(dealId, entries) {
         const next = await updateLiveOwnerChainAction(dealId, entries);
         setSnapshot(next);
-        const updated = next.deals.find((d) => d.id === dealId);
-        if (!updated) {
-          throw new Error(
-            "Deal could not be found. Refresh the workspace and try again."
-          );
-        }
-        return updated;
+        return requireDeal(next, dealId);
       },
       async uploadProofFile(dealId, category, file) {
         const uploaded = await uploadFileDirectToS3(dealId, category, file);
@@ -182,13 +180,7 @@ export function LiveWorkspace({
       async markSold(dealId, input) {
         const next = await markLiveDealSoldAction(dealId, input);
         setSnapshot(next);
-        const sold = next.deals.find((d) => d.id === dealId);
-        if (!sold) {
-          throw new Error(
-            "Deal could not be found. Refresh the workspace and try again."
-          );
-        }
-        return sold;
+        return requireDeal(next, dealId);
       },
       async recordTrade(outgoingDealId, input, incomingSkinFile) {
         const incomingSkinProof = incomingSkinFile
@@ -221,24 +213,12 @@ export function LiveWorkspace({
       async markRefunded(dealId, input) {
         const next = await markLiveDealRefundedAction(dealId, input);
         setSnapshot(next);
-        const refunded = next.deals.find((d) => d.id === dealId);
-        if (!refunded) {
-          throw new Error(
-            "Deal could not be found. Refresh the workspace and try again."
-          );
-        }
-        return refunded;
+        return requireDeal(next, dealId);
       },
       async updateRefundRecovery(dealId, input) {
         const next = await updateLiveRefundRecoveryAction(dealId, input);
         setSnapshot(next);
-        const updated = next.deals.find((d) => d.id === dealId);
-        if (!updated) {
-          throw new Error(
-            "Deal could not be found. Refresh the workspace and try again."
-          );
-        }
-        return updated;
+        return requireDeal(next, dealId);
       },
       async updateSettings(patch) {
         setSnapshot(await updateLiveSettingsAction(patch));
