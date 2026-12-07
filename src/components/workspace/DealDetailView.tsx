@@ -195,6 +195,9 @@ export function DealDetailView({
   const [confirmRemoveProofId, setConfirmRemoveProofId] = useState<string | null>(
     null
   );
+  const [confirmRevokeLinkId, setConfirmRevokeLinkId] = useState<string | null>(
+    null
+  );
   const [busyHandover, setBusyHandover] = useState<string | null>(null);
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [activePreview, setActivePreview] = useState<{
@@ -984,7 +987,7 @@ export function DealDetailView({
                 /p/{activeShareLink.token}
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center flex-wrap gap-2">
               <a
                 href={`/p/${activeShareLink.token}`}
                 target="_blank"
@@ -998,17 +1001,43 @@ export function DealDetailView({
                   aria-hidden="true"
                 />
               </a>
-              <button
-                type="button"
-                onClick={() => void onRevokeShareLink(activeShareLink.id)}
-                className="min-h-[44px] px-3 rounded-full text-xs font-semibold"
-                style={{
-                  backgroundColor: "var(--fv-red-soft)",
-                  color: "var(--fv-red)",
-                }}
-              >
-                Revoke
-              </button>
+              {confirmRevokeLinkId === activeShareLink.id ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmRevokeLinkId(null);
+                      void onRevokeShareLink(activeShareLink.id);
+                    }}
+                    className="min-h-[44px] px-3.5 rounded-full text-xs font-bold fv-press"
+                    style={{
+                      backgroundColor: "var(--fv-red)",
+                      color: "var(--fv-bg)",
+                    }}
+                  >
+                    Confirm Revoke
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRevokeLinkId(null)}
+                    className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold fv-press"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmRevokeLinkId(activeShareLink.id)}
+                  className="min-h-[44px] px-3 rounded-full text-xs font-semibold fv-press"
+                  style={{
+                    backgroundColor: "var(--fv-red-soft)",
+                    color: "var(--fv-red)",
+                  }}
+                >
+                  Revoke
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -1796,8 +1825,8 @@ export function DealDetailView({
                   key={entry.id}
                   className="p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs"
                 >
-                  <div className="min-w-0">
-                    <div className="font-bold truncate">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold break-words">
                       {idx + 1}. {entry.ownerName || `Owner ${idx + 1}`}
                     </div>
                     {safeHref ? (
@@ -1807,15 +1836,15 @@ export function DealDetailView({
                         rel="noopener noreferrer"
                         className="inline-flex items-center min-h-[44px] py-2 max-w-full fv-muted underline underline-offset-2 hover:opacity-80"
                       >
-                        <span className="truncate">{entry.fbProfileUrl}</span>
+                        <span className="break-words">{entry.fbProfileUrl}</span>
                       </a>
                     ) : (
-                      <div className="fv-muted truncate py-1">
+                      <div className="fv-muted break-words py-1">
                         {entry.fbProfileUrl}
                       </div>
                     )}
                     {entry.note && (
-                      <div className="fv-muted truncate">{entry.note}</div>
+                      <div className="fv-muted break-words">{entry.note}</div>
                     )}
                   </div>
                 <div className="flex items-center flex-wrap gap-1.5 sm:shrink-0">
@@ -1918,10 +1947,13 @@ export function DealDetailView({
         <form
           onSubmit={handleAddOwner}
           noValidate
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start"
         >
-          <div>
-            <label htmlFor="dd-owner-name" className="sr-only">
+          <div className="space-y-1">
+            <label
+              htmlFor="dd-owner-name"
+              className="block text-xs font-semibold fv-muted"
+            >
               Owner name
             </label>
             <input
@@ -1929,12 +1961,15 @@ export function DealDetailView({
               type="text"
               value={newOwnerName}
               onChange={(e) => setNewOwnerName(e.target.value)}
-              placeholder="Owner name (optional)"
+              placeholder="e.g. Marco Reyes"
               className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="dd-owner-fb-url" className="sr-only">
+            <label
+              htmlFor="dd-owner-fb-url"
+              className="block text-xs font-semibold fv-muted"
+            >
               Facebook profile URL
             </label>
             <input
@@ -1950,7 +1985,7 @@ export function DealDetailView({
                 setNewOwnerFbUrl(e.target.value);
                 if (ownerFbUrlError) setOwnerFbUrlError(null);
               }}
-              placeholder="https://fb.com/profile..."
+              placeholder="https://facebook.com/marco.reyes"
               className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
             />
             {ownerFbUrlError && (
@@ -1965,9 +2000,12 @@ export function DealDetailView({
               </p>
             )}
           </div>
-          <div className="flex items-start gap-2">
-            <div className="flex-1 min-w-0">
-              <label htmlFor="dd-owner-note" className="sr-only">
+          <div className="flex items-end gap-2">
+            <div className="flex-1 min-w-0 space-y-1">
+              <label
+                htmlFor="dd-owner-note"
+                className="block text-xs font-semibold fv-muted"
+              >
                 Owner note
               </label>
               <input
@@ -1975,7 +2013,7 @@ export function DealDetailView({
                 type="text"
                 value={newOwnerNote}
                 onChange={(e) => setNewOwnerNote(e.target.value)}
-                placeholder="Note (optional)"
+                placeholder="e.g. OG owner, verified ID"
                 className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
               />
             </div>
@@ -2102,7 +2140,7 @@ export function DealDetailView({
                 key={proof.id}
                 className="p-3 flex items-center justify-between gap-3 text-xs"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   {previewUrls[proof.id] &&
                   proof.mimeType.startsWith("image/") ? (
                     <button
@@ -2146,8 +2184,8 @@ export function DealDetailView({
                       />
                     </span>
                   )}
-                  <div className="min-w-0">
-                    <div className="font-bold truncate">{proof.displayName}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold break-words">{proof.displayName}</div>
                     <div className="fv-muted">
                       {CATEGORY_LABELS[proof.category]} ·{" "}
                       {formatBytes(proof.fileSizeBytes)}

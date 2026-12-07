@@ -52,6 +52,7 @@ export function SettingsView({
     String(settings.agingUrgentDays)
   );
   const [saving, setSaving] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
 
   useEffect(() => {
     setBudgetCap(String(settings.budgetCap));
@@ -260,7 +261,14 @@ export function SettingsView({
             {formatBytes(storageUsedBytes)} / 5 GB
           </span>
         </div>
-        <div className="h-2 rounded-full overflow-hidden fv-subtle">
+        <div
+          role="progressbar"
+          aria-label="Proof storage usage"
+          aria-valuenow={storagePercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="h-2 rounded-full overflow-hidden fv-subtle"
+        >
           <div
             className="h-full rounded-full"
             style={{
@@ -311,15 +319,41 @@ export function SettingsView({
               Restore seeded Figma specimen deals or return to the entry screen.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void onResetDemo()}
-              className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-              <span>Reset Demo</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {confirmingReset ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingReset(false);
+                    void onResetDemo();
+                  }}
+                  className="min-h-[44px] px-4 rounded-full text-xs font-bold fv-press"
+                  style={{
+                    backgroundColor: "var(--fv-red-soft)",
+                    color: "var(--fv-red)",
+                  }}
+                >
+                  Confirm Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(false)}
+                  className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold fv-press"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingReset(true)}
+                className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+              >
+                <RotateCcw className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                <span>Reset Demo</span>
+              </button>
+            )}
             <Link
               href="/"
               className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center"

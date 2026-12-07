@@ -67,9 +67,9 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
 
     // 2. Add & reorder owner chain -> unsaved edits stay intact
     await detail.getByRole("button", { name: /Owner Chain/i }).click();
-    await detail.getByPlaceholder("Owner name (optional)").fill("Draft Guard Owner");
+    await detail.getByLabel("Owner name").fill("Draft Guard Owner");
     await detail
-      .getByPlaceholder("https://fb.com/profile...")
+      .getByLabel("Facebook profile URL")
       .fill("https://fb.com/draft.guard.owner");
     await detail.getByRole("button", { name: "Add", exact: true }).click();
     await expect(detail).toContainText("Draft Guard Owner");
@@ -83,10 +83,11 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
       await expect(saveBtn).toHaveAttribute("data-dirty", "true");
     }
 
-    // 3. Create & revoke 24h share link -> unsaved edits stay intact
+    // 3. Create & revoke 24h share link (2-step) -> unsaved edits stay intact
     await detail.getByRole("button", { name: "24h Link" }).click();
     await expect(detail.getByTestId("active-share-link-bar")).toBeVisible();
     await detail.getByRole("button", { name: "Revoke" }).click();
+    await detail.getByRole("button", { name: "Confirm Revoke" }).click();
     await expect(detail.getByTestId("active-share-link-bar")).toHaveCount(0);
     await expect(highlightInput).toHaveValue("Unsaved Prime + Reaver Draft");
     await expect(targetPriceInput).toHaveValue("2799");
