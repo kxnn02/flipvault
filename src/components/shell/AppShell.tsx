@@ -106,7 +106,10 @@ export function AppShell({
   const clampedStoragePercent = Math.min(100, Math.max(0, storagePercent));
 
   return (
-    <div className="min-h-dvh fv-bg flex flex-col lg:flex-row">
+    <div
+      data-testid="workspace-shell"
+      className="min-h-dvh fv-bg flex flex-col lg:flex-row"
+    >
       <a
         href="#workspace-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:min-h-[44px] focus:px-4 focus:rounded-full focus:inline-flex focus:items-center fv-btn-primary text-xs font-bold shadow-sm"

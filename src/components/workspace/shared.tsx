@@ -260,9 +260,22 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   });
 }
 
+let activeDialogCount = 0;
+let prevBodyOverflow = "";
+
+function setWorkspaceShellInert(inert: boolean) {
+  const shell = document.querySelector<HTMLElement>(
+    '[data-testid="workspace-shell"]'
+  );
+  if (shell) {
+    shell.inert = inert;
+  }
+}
+
 /**
- * Locks body scroll, moves focus into an open dialog, traps Tab navigation,
- * handles Escape dismissal, and restores focus to the triggering element on close.
+ * Locks body scroll, marks the background workspace shell inert, moves focus
+ * into an open dialog, traps Tab navigation, handles Escape dismissal, and
+ * restores focus to the triggering element on close.
  */
 export function useDialogFocus(
   open: boolean,
@@ -280,8 +293,12 @@ export function useDialogFocus(
         ? document.activeElement
         : null;
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (activeDialogCount === 0) {
+      prevBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      setWorkspaceShellInert(true);
+    }
+    activeDialogCount += 1;
 
     const container = containerRef.current;
     if (container) {
@@ -324,7 +341,11 @@ export function useDialogFocus(
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      activeDialogCount = Math.max(0, activeDialogCount - 1);
+      if (activeDialogCount === 0) {
+        document.body.style.overflow = prevBodyOverflow;
+        setWorkspaceShellInert(false);
+      }
       window.removeEventListener("keydown", handleKeyDown);
       if (previouslyFocused && previouslyFocused.isConnected) {
         previouslyFocused.focus({ preventScroll: true });

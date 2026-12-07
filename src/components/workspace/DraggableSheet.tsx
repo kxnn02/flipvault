@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useDialogFocus } from "./shared";
@@ -96,7 +97,7 @@ export function DraggableSheet({
     setDragY(0);
   }
 
-  return (
+  const content = (
     <div
       ref={dialogRef}
       tabIndex={-1}
@@ -110,7 +111,6 @@ export function DraggableSheet({
         data-testid="sheet-backdrop"
         initial={prefersReducedMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
         transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18 }}
         onClick={confirmDiscard ? undefined : requestDismiss}
         className="absolute inset-0 bg-black/45"
@@ -222,4 +222,8 @@ export function DraggableSheet({
       </motion.div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(content, document.body)
+    : content;
 }
