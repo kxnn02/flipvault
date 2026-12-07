@@ -107,6 +107,7 @@ export function AppShell({
 
   return (
     <div
+      id="workspace-shell"
       data-testid="workspace-shell"
       className="min-h-dvh fv-bg flex flex-col lg:flex-row"
     >

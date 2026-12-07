@@ -264,9 +264,7 @@ let activeDialogCount = 0;
 let prevBodyOverflow = "";
 
 function setWorkspaceShellInert(inert: boolean) {
-  const shell = document.querySelector<HTMLElement>(
-    '[data-testid="workspace-shell"]'
-  );
+  const shell = document.getElementById("workspace-shell");
   if (shell) {
     shell.inert = inert;
   }

@@ -12,31 +12,37 @@ async function expectShellInert(page: Page, expected: boolean) {
   expect(isInert).toBe(expected);
 }
 
+async function setupDemoWorkspace(page: Page, isMobile: boolean) {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/demo");
+  await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+  await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
+  await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
+
+  const navScope = isMobile
+    ? page.getByTestId("mobile-dock")
+    : page.getByTestId("desktop-sidebar");
+  const addBtn = isMobile
+    ? navScope.getByRole("button", { name: "Add new deal" })
+    : navScope.getByRole("button", { name: "Add Deal" });
+
+  return { addBtn, consoleErrors };
+}
+
 test.describe("Ticket #04: Inert modal sheets, focus/Escape lifecycle, and duplicate-submit validation", () => {
   test("marks workspace-shell inert while any sheet or proof preview is open and restores interactivity and focus on close", async ({
     page,
   }, testInfo) => {
     const isMobile = testInfo.project.name.includes("mobile");
-    const consoleErrors: string[] = [];
-    page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
-    });
-    page.on("pageerror", (err) => consoleErrors.push(err.message));
-
-    await page.goto("/demo");
-    await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
-    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
-    await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
+    const { addBtn, consoleErrors } = await setupDemoWorkspace(page, isMobile);
     await expectShellInert(page, false);
 
-    const navScope = isMobile
-      ? page.getByTestId("mobile-dock")
-      : page.getByTestId("desktop-sidebar");
-    const addBtn = isMobile
-      ? navScope.getByRole("button", { name: "Add new deal" })
-      : navScope.getByRole("button", { name: "Add Deal" });
-
-    // 1. Quick Add sheet: shell becomes inert, dialog stays outside inert shell, dirty Escape respects guard
+    // 1. Quick Add sheet: shell becomes inert, dialog stays outside inert shell, traps focus, dirty Escape respects guard
     await addBtn.click();
     const qaSheet = page.getByTestId("quick-add-sheet");
     await expect(qaSheet).toBeVisible();
@@ -44,6 +50,17 @@ test.describe("Ticket #04: Inert modal sheets, focus/Escape lifecycle, and dupli
     expect(
       await qaSheet.evaluate((el) => el.closest("[inert]") !== null)
     ).toBe(false);
+    expect(
+      await qaSheet.evaluate((el) => el.contains(document.activeElement))
+    ).toBe(true);
+    await page.keyboard.press("Shift+Tab");
+    expect(
+      await qaSheet.evaluate((el) => el.contains(document.activeElement))
+    ).toBe(true);
+    await page.keyboard.press("Tab");
+    expect(
+      await qaSheet.evaluate((el) => el.contains(document.activeElement))
+    ).toBe(true);
 
     // Dirty draft Escape shows discard guard while keeping shell inert
     await qaSheet.locator("#qa-username").fill("dirty_draft_04");
@@ -120,25 +137,9 @@ test.describe("Ticket #04: Inert modal sheets, focus/Escape lifecycle, and dupli
     page,
   }, testInfo) => {
     const isMobile = testInfo.project.name.includes("mobile");
-    const consoleErrors: string[] = [];
-    page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
-    });
-    page.on("pageerror", (err) => consoleErrors.push(err.message));
-
-    await page.goto("/demo");
-    await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
-    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
-    await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
+    const { addBtn, consoleErrors } = await setupDemoWorkspace(page, isMobile);
 
     const initialCardCount = await page.locator('[data-testid^="deal-card-"]').count();
-
-    const navScope = isMobile
-      ? page.getByTestId("mobile-dock")
-      : page.getByTestId("desktop-sidebar");
-    const addBtn = isMobile
-      ? navScope.getByRole("button", { name: "Add new deal" })
-      : navScope.getByRole("button", { name: "Add Deal" });
 
     // Quick Add: duplicate active username keeps Save Deal enabled, alerts and focuses input on submit
     await addBtn.click();
