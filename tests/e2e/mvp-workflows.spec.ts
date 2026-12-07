@@ -96,6 +96,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
       "+₱530"
     );
 
+    await quickAdd.getByTestId("quick-add-more-toggle").click();
     await quickAdd.getByLabel(/Highlight Note/i).fill("E2E Rebuy Bundle");
     await quickAdd.getByRole("button", { name: "Save Deal" }).click();
 
@@ -231,6 +232,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
 
     await tradeSheet.getByRole("button", { name: "They Added" }).click();
     await tradeSheet.getByLabel(/Cash \(₱\)/i).fill("200");
+    await tradeSheet.getByTestId("record-trade-more-toggle").click();
     await tradeSheet.getByLabel(/Trade MM/i).fill("50");
     await tradeSheet.getByLabel(/Transfer/i).fill("10");
     // 960 - 200 + 50 + 10 = 820
@@ -328,6 +330,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
 
     // Quick-Add reflects updated default MM Fee (75)
     await addBtn.click();
+    await page.getByTestId("quick-add-more-toggle").click();
     await expect(page.getByLabel(/MM Buy/i)).toHaveValue("75");
     await page.keyboard.press("Escape");
 

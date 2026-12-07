@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Upload } from "lucide-react";
+import { ChevronDown, Upload } from "lucide-react";
 import {
   calculateProjectedProfit,
   calculateTotalCost,
@@ -56,6 +56,7 @@ export function QuickAddSheet({
     cleanPremier: false,
   });
   const [skinFile, setSkinFile] = useState<File | null>(null);
+  const [showMore, setShowMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -72,6 +73,7 @@ export function QuickAddSheet({
     setHighlightNote("");
     setFlags({ wtr: false, receipts: false, cleanPremier: false });
     setSkinFile(null);
+    setShowMore(false);
     setErrorMsg(null);
     setSubmitting(false);
   }, [open, settings]);
@@ -82,6 +84,11 @@ export function QuickAddSheet({
   const mmBuyNum = parseWholePhp(mmFeeBuy);
   const outNum = parseWholePhp(transferFeeOut);
   const inNum = parseWholePhp(transferFeeIn);
+  const totalFees = mmBuyNum + outNum + inNum;
+  const feesMatchDefaults =
+    mmFeeBuy === String(settings.defaultMmFeeBuy) &&
+    transferFeeOut === String(settings.defaultTransferFeeOut) &&
+    transferFeeIn === String(settings.defaultTransferFeeIn);
 
   const totalCost = calculateTotalCost({
     buyPrice: buyNum,
@@ -296,155 +303,182 @@ export function QuickAddSheet({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="space-y-1">
-            <label
-              htmlFor="qa-mm-buy"
-              className="block text-xs font-semibold fv-muted"
-            >
-              MM Buy (₱)
-            </label>
-            <input
-              id="qa-mm-buy"
-              type="text"
-              inputMode="numeric"
-              value={mmFeeBuy}
-              onChange={(e) => setMmFeeBuy(e.target.value.replace(/[^\d]/g, ""))}
-              className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label
-              htmlFor="qa-fee-out"
-              className="block text-xs font-semibold fv-muted"
-            >
-              Out Fee (₱)
-            </label>
-            <input
-              id="qa-fee-out"
-              type="text"
-              inputMode="numeric"
-              value={transferFeeOut}
-              onChange={(e) =>
-                setTransferFeeOut(e.target.value.replace(/[^\d]/g, ""))
-              }
-              className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label
-              htmlFor="qa-fee-in"
-              className="block text-xs font-semibold fv-muted"
-            >
-              In Fee (₱)
-            </label>
-            <input
-              id="qa-fee-in"
-              type="text"
-              inputMode="numeric"
-              value={transferFeeIn}
-              onChange={(e) =>
-                setTransferFeeIn(e.target.value.replace(/[^\d]/g, ""))
-              }
-              className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label
-              htmlFor="qa-current-rank"
-              className="block text-xs font-semibold fv-muted"
-            >
-              Current Rank
-            </label>
-            <select
-              id="qa-current-rank"
-              value={currentRank}
-              onChange={(e) => setCurrentRank(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-medium"
-            >
-              {VALORANT_RANKS.map((rank) => (
-                <option key={rank} value={rank}>
-                  {rank}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label
-              htmlFor="qa-peak-rank"
-              className="block text-xs font-semibold fv-muted"
-            >
-              Peak Rank
-            </label>
-            <select
-              id="qa-peak-rank"
-              value={peakRank}
-              onChange={(e) => setPeakRank(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-medium"
-            >
-              {VALORANT_RANKS.map((rank) => (
-                <option key={rank} value={rank}>
-                  {rank}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="space-y-1">
+          <label
+            htmlFor="qa-current-rank"
+            className="block text-xs font-semibold fv-muted"
+          >
+            Current Rank
+          </label>
+          <select
+            id="qa-current-rank"
+            value={currentRank}
+            onChange={(e) => setCurrentRank(e.target.value)}
+            className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-medium"
+          >
+            {VALORANT_RANKS.map((rank) => (
+              <option key={rank} value={rank}>
+                {rank}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="space-y-1.5">
           <span className="block text-xs font-semibold fv-muted">
             Verification Flags
           </span>
-          <FlagToggleStrip flags={flags} onChange={setFlags} />
+          <FlagToggleStrip flags={flags} onChange={setFlags} showHints />
         </div>
 
-        <div className="space-y-1">
-          <label
-            htmlFor="qa-highlight"
-            className="block text-xs font-semibold fv-muted"
+        <div className="pt-1 border-t fv-divider space-y-3">
+          <button
+            type="button"
+            data-testid="quick-add-more-toggle"
+            aria-expanded={showMore}
+            onClick={() => setShowMore((prev) => !prev)}
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl fv-subtle flex items-center justify-between gap-2 text-left text-xs font-semibold fv-press"
           >
-            Highlight Note (optional)
-          </label>
-          <input
-            id="qa-highlight"
-            type="text"
-            value={highlightNote}
-            onChange={(e) => setHighlightNote(e.target.value)}
-            placeholder="e.g. Kuronami Vandal, Xenohunter"
-            className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <span className="block text-xs font-semibold fv-muted">
-            Canva Skin Image (optional · untouched PNG/JPG/WebP)
-          </span>
-          <label
-            htmlFor="qa-skin-image"
-            className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer fv-press focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2"
-          >
-            <span className="truncate">
-              {skinFile ? skinFile.name : "Choose skin showcase image…"}
+            <span className="fv-tabular">
+              Fees: {formatPhp(totalFees)}
+              {feesMatchDefaults ? " default" : ""} · Peak rank, note & image
             </span>
-            <Upload
-              className="w-4 h-4 shrink-0 fv-muted"
-              strokeWidth={1.8}
-              aria-hidden="true"
-            />
-            <input
-              id="qa-skin-image"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={handleFileChange}
-              className="sr-only"
-            />
-          </label>
+            <span className="inline-flex items-center gap-1 fv-muted shrink-0">
+              <span>{showMore ? "Hide" : "Edit"}</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform ${showMore ? "rotate-180" : ""}`}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+
+          {showMore && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="qa-mm-buy"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    MM Buy (₱)
+                  </label>
+                  <input
+                    id="qa-mm-buy"
+                    type="text"
+                    inputMode="numeric"
+                    value={mmFeeBuy}
+                    onChange={(e) =>
+                      setMmFeeBuy(e.target.value.replace(/[^\d]/g, ""))
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="qa-fee-out"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    Out Fee (₱)
+                  </label>
+                  <input
+                    id="qa-fee-out"
+                    type="text"
+                    inputMode="numeric"
+                    value={transferFeeOut}
+                    onChange={(e) =>
+                      setTransferFeeOut(e.target.value.replace(/[^\d]/g, ""))
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="qa-fee-in"
+                    className="block text-xs font-semibold fv-muted"
+                  >
+                    In Fee (₱)
+                  </label>
+                  <input
+                    id="qa-fee-in"
+                    type="text"
+                    inputMode="numeric"
+                    value={transferFeeIn}
+                    onChange={(e) =>
+                      setTransferFeeIn(e.target.value.replace(/[^\d]/g, ""))
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="qa-peak-rank"
+                  className="block text-xs font-semibold fv-muted"
+                >
+                  Peak Rank
+                </label>
+                <select
+                  id="qa-peak-rank"
+                  value={peakRank}
+                  onChange={(e) => setPeakRank(e.target.value)}
+                  className="w-full min-h-[44px] px-3 rounded-xl fv-subtle text-sm font-medium"
+                >
+                  {VALORANT_RANKS.map((rank) => (
+                    <option key={rank} value={rank}>
+                      {rank}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="qa-highlight"
+                  className="block text-xs font-semibold fv-muted"
+                >
+                  Highlight Note (optional)
+                </label>
+                <input
+                  id="qa-highlight"
+                  type="text"
+                  value={highlightNote}
+                  onChange={(e) => setHighlightNote(e.target.value)}
+                  placeholder="e.g. Kuronami Vandal, Xenohunter"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <span className="block text-xs font-semibold fv-muted">
+                  Canva Skin Image (optional · untouched PNG/JPG/WebP)
+                </span>
+                <label
+                  htmlFor="qa-skin-image"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer fv-press focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2"
+                >
+                  <span className="truncate">
+                    {skinFile ? skinFile.name : "Choose skin showcase image…"}
+                  </span>
+                  <Upload
+                    className="w-4 h-4 shrink-0 fv-muted"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="qa-skin-image"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleFileChange}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
         </div>
 
         {errorMsg && (
