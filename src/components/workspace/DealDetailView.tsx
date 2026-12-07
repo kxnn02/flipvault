@@ -1836,7 +1836,9 @@ export function DealDetailView({
                         rel="noopener noreferrer"
                         className="inline-flex items-center min-h-[44px] py-2 max-w-full fv-muted underline underline-offset-2 hover:opacity-80"
                       >
-                        <span className="break-words">{entry.fbProfileUrl}</span>
+                        <span className="min-w-0 break-words">
+                          {entry.fbProfileUrl}
+                        </span>
                       </a>
                     ) : (
                       <div className="fv-muted break-words py-1">

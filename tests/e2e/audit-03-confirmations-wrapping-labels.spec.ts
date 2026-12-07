@@ -1,4 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+
+async function expectWrapsCleanly(locator: Locator) {
+  await expect(locator).toBeVisible();
+  const check = await locator.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      textOverflow: style.textOverflow,
+      whiteSpace: style.whiteSpace,
+      overflowWrap: style.overflowWrap,
+      clippedHorizontally: el.scrollWidth > el.clientWidth + 1,
+    };
+  });
+  expect(check.textOverflow).not.toBe("ellipsis");
+  expect(check.whiteSpace).not.toBe("nowrap");
+  expect(check.overflowWrap).toBe("break-word");
+  expect(check.clippedHorizontally).toBe(false);
+}
 
 test.describe("Ticket #03: Destructive confirmations, Deal Detail wrapping & labels", () => {
   test("guards Settings Reset Demo with 2-step confirmation and exposes Proof Storage Meter progressbar semantics", async ({
@@ -146,22 +163,9 @@ test.describe("Ticket #03: Destructive confirmations, Deal Detail wrapping & lab
     await ownerSection.getByLabel("Owner note").fill(longOwnerNote);
     await ownerSection.getByRole("button", { name: "Add", exact: true }).click();
 
-    const ownerNameEl = ownerSection.getByText(longOwnerName);
-    const ownerNoteEl = ownerSection.getByText(longOwnerNote);
-    await expect(ownerNameEl).toBeVisible();
-    await expect(ownerNoteEl).toBeVisible();
-
-    const ownerWrapCheck = await ownerNameEl.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return {
-        textOverflow: style.textOverflow,
-        whiteSpace: style.whiteSpace,
-        overflowWrap: style.overflowWrap,
-      };
-    });
-    expect(ownerWrapCheck.textOverflow).not.toBe("ellipsis");
-    expect(ownerWrapCheck.whiteSpace).not.toBe("nowrap");
-    expect(ownerWrapCheck.overflowWrap).toBe("break-word");
+    await expectWrapsCleanly(ownerSection.getByText(longOwnerName));
+    await expectWrapsCleanly(ownerSection.getByText(longOwnerUrl));
+    await expectWrapsCleanly(ownerSection.getByText(longOwnerNote));
 
     // 3. Proof Pack Vault long filename wraps cleanly without truncation
     await detail.getByRole("button", { name: /Proof Pack Vault/i }).click();
@@ -177,19 +181,7 @@ test.describe("Ticket #03: Destructive confirmations, Deal Detail wrapping & lab
       buffer: pngBytes,
     });
 
-    const proofNameEl = detail.getByText(longProofName);
-    await expect(proofNameEl).toBeVisible();
-    const proofWrapCheck = await proofNameEl.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return {
-        textOverflow: style.textOverflow,
-        whiteSpace: style.whiteSpace,
-        overflowWrap: style.overflowWrap,
-      };
-    });
-    expect(proofWrapCheck.textOverflow).not.toBe("ellipsis");
-    expect(proofWrapCheck.whiteSpace).not.toBe("nowrap");
-    expect(proofWrapCheck.overflowWrap).toBe("break-word");
+    await expectWrapsCleanly(detail.getByText(longProofName));
 
     // Zero horizontal overflow on the page
     const noOverflow = await page.evaluate(
