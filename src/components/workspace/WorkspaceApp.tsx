@@ -19,7 +19,7 @@ import {
   resolveProofPreviewMap,
   type WorkspaceController,
 } from "@/lib/repository/workspace-adapter";
-import { AppShell, type ShellTab } from "@/components/shell/AppShell";
+import { AppShell, type ShellTab, type ToastTone } from "@/components/shell/AppShell";
 import { InStockView } from "@/components/demo/InStockView";
 import { DealDetailView } from "./DealDetailView";
 import { HistoryView } from "./HistoryView";
@@ -71,7 +71,10 @@ export function WorkspaceApp({
   const [markSoldDeal, setMarkSoldDeal] = useState<Deal | null>(null);
   const [tradeDeal, setTradeDeal] = useState<Deal | null>(null);
   const [refundDeal, setRefundDeal] = useState<Deal | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    tone: ToastTone;
+  } | null>(null);
   const [skinPreviewUrls, setSkinPreviewUrls] = useState<
     Record<string, string>
   >({});
@@ -217,14 +220,26 @@ export function WorkspaceApp({
 
   const now = clock ?? internalNow;
 
-  const showToast = useCallback((message: string, haptic = false) => {
-    if (haptic && typeof navigator !== "undefined" && navigator.vibrate) {
-      navigator.vibrate(8);
-    }
-    setToastMessage(message);
+  const dismissToast = useCallback(() => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToastMessage(null), 2600);
+    toastTimerRef.current = null;
+    setToast(null);
   }, []);
+
+  const showToast = useCallback(
+    (message: string, haptic = false, tone: ToastTone = "info") => {
+      if (haptic && typeof navigator !== "undefined" && navigator.vibrate) {
+        navigator.vibrate(8);
+      }
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+      setToast({ message, tone });
+      if (tone === "info") {
+        toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+      }
+    },
+    []
+  );
 
   const handleCopyText = useCallback(
     async (text: string, label: string) => {
@@ -232,14 +247,22 @@ export function WorkspaceApp({
         typeof navigator === "undefined" ||
         !navigator.clipboard?.writeText
       ) {
-        showToast("Clipboard unavailable — copy manually.");
+        showToast(
+          "Clipboard unavailable. Select and copy the text manually.",
+          false,
+          "error"
+        );
         return;
       }
       try {
         await navigator.clipboard.writeText(text);
         showToast(label, true);
       } catch {
-        showToast("Could not copy to clipboard — check browser permissions.");
+        showToast(
+          "Could not copy to clipboard. Check browser permissions and try again.",
+          false,
+          "error"
+        );
       }
     },
     [showToast]
@@ -380,7 +403,9 @@ export function WorkspaceApp({
       onSelectTab={handleSelectTab}
       activeStockCount={inStockSummaries.length}
       onQuickAddClick={() => setQuickAddOpen(true)}
-      toastMessage={toastMessage}
+      toastMessage={toast?.message ?? null}
+      toastTone={toast?.tone ?? "info"}
+      onDismissToast={dismissToast}
       modeLabel={modeLabel}
       storageLabel={storageLabel}
       storageValue={storageValue}

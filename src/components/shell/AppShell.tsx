@@ -8,11 +8,13 @@ import {
   Plus,
   RotateCcw,
   Settings,
+  X,
 } from "lucide-react";
 import { FlipVaultMark } from "@/components/brand/FlipVaultMark";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 
 export type ShellTab = "overview" | "stock" | "history" | "settings";
+export type ToastTone = "info" | "error";
 
 interface AppShellProps {
   activeTab: ShellTab;
@@ -20,6 +22,8 @@ interface AppShellProps {
   activeStockCount: number;
   onQuickAddClick: () => void;
   toastMessage: string | null;
+  toastTone?: ToastTone;
+  onDismissToast?: () => void;
   modeLabel: string;
   storageLabel: string;
   storageValue: string;
@@ -94,6 +98,8 @@ export function AppShell({
   activeStockCount,
   onQuickAddClick,
   toastMessage,
+  toastTone = "info",
+  onDismissToast,
   modeLabel,
   storageLabel,
   storageValue,
@@ -146,7 +152,7 @@ export function AppShell({
             className="w-full min-h-[44px] rounded-full fv-btn-primary text-sm font-bold flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            <span>Add Deal</span>
+            <span>Add deal</span>
           </button>
 
           <nav aria-label="Workspace views" className="space-y-1 text-sm">
@@ -262,7 +268,7 @@ export function AppShell({
                       color: "var(--fv-red)",
                     }}
                   >
-                    Confirm Reset
+                    Confirm reset
                   </button>
                   <button
                     type="button"
@@ -283,7 +289,7 @@ export function AppShell({
                     strokeWidth={1.8}
                     aria-hidden="true"
                   />
-                  <span>Reset Demo</span>
+                  <span>Reset demo</span>
                 </button>
               ))}
           </div>
@@ -339,20 +345,42 @@ export function AppShell({
 
         {/* Live Region Toast */}
         <div
-          role="status"
-          aria-live="polite"
+          role={toastTone === "error" ? "alert" : "status"}
+          aria-live={toastTone === "error" ? "assertive" : "polite"}
           className="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[calc(100%-2rem)] max-w-sm flex justify-center"
         >
           {toastMessage && (
             <div
               data-testid="workspace-toast"
-              className="px-4 py-2 rounded-2xl text-xs font-semibold shadow-lg text-center break-words max-w-full"
-              style={{
-                backgroundColor: "var(--fv-fg)",
-                color: "var(--fv-bg)",
-              }}
+              data-toast-tone={toastTone}
+              className={
+                toastTone === "error"
+                  ? "pointer-events-auto pl-4 pr-1.5 py-1.5 rounded-2xl text-xs font-semibold shadow-lg flex items-center gap-2 max-w-full"
+                  : "px-4 py-2 rounded-2xl text-xs font-semibold shadow-lg text-center break-words max-w-full"
+              }
+              style={
+                toastTone === "error"
+                  ? {
+                      backgroundColor: "var(--fv-red)",
+                      color: "var(--fv-bg)",
+                    }
+                  : {
+                      backgroundColor: "var(--fv-fg)",
+                      color: "var(--fv-bg)",
+                    }
+              }
             >
-              {toastMessage}
+              <span className="break-words text-left">{toastMessage}</span>
+              {toastTone === "error" && (
+                <button
+                  type="button"
+                  onClick={onDismissToast}
+                  aria-label="Dismiss error notification"
+                  className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center shrink-0 fv-press"
+                >
+                  <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
         </div>

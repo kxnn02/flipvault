@@ -46,7 +46,7 @@ describe("Ticket #04: Workspace shell inert target and sheet markup", () => {
     );
     expect(qaHtml).toContain('role="dialog"');
     expect(qaHtml).toContain('aria-modal="true"');
-    expect(qaHtml).toContain(">Save Deal</button>");
+    expect(qaHtml).toContain(">Save deal</button>");
 
     const rtHtml = renderToStaticMarkup(
       createElement(RecordTradeSheet, {
@@ -59,6 +59,6 @@ describe("Ticket #04: Workspace shell inert target and sheet markup", () => {
     );
     expect(rtHtml).toContain('role="dialog"');
     expect(rtHtml).toContain('aria-modal="true"');
-    expect(rtHtml).toContain(">Confirm Trade</button>");
+    expect(rtHtml).toContain(">Confirm trade</button>");
   });
 });

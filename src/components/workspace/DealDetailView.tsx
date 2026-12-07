@@ -69,6 +69,7 @@ import {
   PRESIGN_REFRESH_MS,
   resolveProofPreviewMap,
 } from "@/lib/repository/workspace-adapter";
+import { type ToastTone } from "@/components/shell/AppShell";
 import { AgingPill } from "@/components/demo/AgingPill";
 import { MaskedUsernameButton } from "@/components/demo/MaskedUsernameButton";
 import {
@@ -105,7 +106,7 @@ interface DealDetailViewProps {
   onOpenMarkRefunded: () => void;
   onDeleteDeal: () => Promise<void>;
   onCopyText: (text: string, label: string) => void | Promise<void>;
-  onNotify: (message: string, haptic?: boolean) => void;
+  onNotify: (message: string, haptic?: boolean, tone?: ToastTone) => void;
 }
 
 export function DealDetailView({
@@ -480,7 +481,11 @@ export function DealDetailView({
       onNotify("Deal details saved", true);
     } catch (error) {
       onNotify(
-        error instanceof Error ? error.message : "Could not save deal details."
+        error instanceof Error
+          ? error.message
+          : "Could not save deal details. Check your connection and try again.",
+        false,
+        "error"
       );
     } finally {
       setSavingDetails(false);
@@ -499,7 +504,11 @@ export function DealDetailView({
     } catch (error) {
       setOwnerEntries(previous);
       onNotify(
-        error instanceof Error ? error.message : "Could not save owner chain."
+        error instanceof Error
+          ? error.message
+          : "Could not save owner chain. Check your connection and try again.",
+        false,
+        "error"
       );
     }
   }
@@ -573,7 +582,7 @@ export function DealDetailView({
       fileSizeBytes: file.size,
     });
     if (!check.ok) {
-      onNotify(check.error);
+      onNotify(check.error, false, "error");
       return;
     }
     setUploadingProof(true);
@@ -582,7 +591,11 @@ export function DealDetailView({
       onNotify(`Uploaded ${file.name}`, true);
     } catch (error) {
       onNotify(
-        error instanceof Error ? error.message : "Failed to upload proof."
+        error instanceof Error
+          ? error.message
+          : "Could not upload proof. Check your connection and try again.",
+        false,
+        "error"
       );
     } finally {
       setUploadingProof(false);
@@ -591,7 +604,7 @@ export function DealDetailView({
 
   async function handleSavePng() {
     if (!skinProof && mode === "live") {
-      onNotify("Upload a Canva skin image first.");
+      onNotify("Upload a Canva skin image first.", false, "error");
       return;
     }
     setBusyHandover("png");
@@ -608,7 +621,11 @@ export function DealDetailView({
       onNotify(`Saved ${deal.dealCode} PNG`, true);
     } catch (error) {
       onNotify(
-        error instanceof Error ? error.message : "Could not save PNG."
+        error instanceof Error
+          ? error.message
+          : "Could not save PNG. Check your connection and try again.",
+        false,
+        "error"
       );
     } finally {
       setBusyHandover(null);
@@ -646,7 +663,11 @@ export function DealDetailView({
       onNotify(`Downloaded ${deal.dealCode}_proof.zip`, true);
     } catch (error) {
       onNotify(
-        error instanceof Error ? error.message : "Could not build ZIP pack."
+        error instanceof Error
+          ? error.message
+          : "Could not build ZIP pack. Check your connection and try again.",
+        false,
+        "error"
       );
     } finally {
       setBusyHandover(null);
@@ -659,11 +680,15 @@ export function DealDetailView({
       typeof navigator.share !== "function" ||
       typeof navigator.canShare !== "function"
     ) {
-      onNotify("Native file sharing is unavailable on this browser.");
+      onNotify(
+        "Native file sharing is unavailable on this browser. Use ZIP pack instead.",
+        false,
+        "error"
+      );
       return;
     }
     if (deal.proofFiles.length === 0 && mode === "live") {
-      onNotify("Upload proof files first.");
+      onNotify("Upload proof files first.", false, "error");
       return;
     }
     setBusyHandover("share");
@@ -690,7 +715,11 @@ export function DealDetailView({
       }
 
       if (!navigator.canShare({ files })) {
-        onNotify("This browser cannot share these proof files — use ZIP Pack.");
+        onNotify(
+          "This browser cannot share these proof files. Use ZIP pack instead.",
+          false,
+          "error"
+        );
         return;
       }
       await navigator.share({
@@ -703,7 +732,11 @@ export function DealDetailView({
         onNotify("Share cancelled");
       } else {
         onNotify(
-          error instanceof Error ? error.message : "Could not share proof files."
+          error instanceof Error
+            ? error.message
+            : "Could not share proof files. Try again or download the ZIP pack instead.",
+          false,
+          "error"
         );
       }
     } finally {
@@ -722,7 +755,11 @@ export function DealDetailView({
       await onCopyText(shareUrl, `24h proof link copied (${deal.dealCode})`);
     } catch (error) {
       onNotify(
-        error instanceof Error ? error.message : "Could not create proof link."
+        error instanceof Error
+          ? error.message
+          : "Could not create proof link. Check your connection and try again.",
+        false,
+        "error"
       );
     } finally {
       setBusyHandover(null);
@@ -854,7 +891,7 @@ export function DealDetailView({
               {[
                 {
                   id: "fb",
-                  label: "FB Post",
+                  label: "FB post",
                   Icon: Copy,
                   onClick: () =>
                     void onCopyText(
@@ -864,14 +901,14 @@ export function DealDetailView({
                 },
                 {
                   id: "zip",
-                  label: "ZIP Pack",
+                  label: "ZIP pack",
                   busyLabel: "Building…",
                   Icon: FileArchive,
                   onClick: () => void handleDownloadZip(),
                 },
                 {
                   id: "link",
-                  label: "24h Link",
+                  label: "24h link",
                   busyLabel: "Creating…",
                   Icon: Link2,
                   onClick: () => void handleCreate24hLink(),
@@ -953,7 +990,7 @@ export function DealDetailView({
                   aria-hidden="true"
                 />
               </span>
-              <span className="text-xs font-bold">MM Text</span>
+              <span className="text-xs font-bold">MM text</span>
             </button>
           </div>
         </div>
@@ -971,7 +1008,7 @@ export function DealDetailView({
               <span>
                 {busyHandover === "share"
                   ? "Preparing proofs…"
-                  : "Share Proofs (Untouched Files)"}
+                  : "Share proofs (untouched files)"}
               </span>
             </button>
           </div>
@@ -1016,7 +1053,7 @@ export function DealDetailView({
                       color: "var(--fv-bg)",
                     }}
                   >
-                    Confirm Revoke
+                    Confirm revoke
                   </button>
                   <button
                     type="button"
@@ -1058,7 +1095,7 @@ export function DealDetailView({
                     : "fv-btn-primary font-bold"
                 }`}
               >
-                Mark Sold
+                Mark sold
               </button>
               <button
                 type="button"
@@ -1070,7 +1107,7 @@ export function DealDetailView({
                   strokeWidth={1.8}
                   aria-hidden="true"
                 />
-                <span>Record Trade</span>
+                <span>Record trade</span>
               </button>
             </>
           )}
@@ -1089,7 +1126,7 @@ export function DealDetailView({
               aria-hidden="true"
             />
             <span>
-              {deal.status === "refunded" ? "Edit Recovery" : "Mark Refunded"}
+              {deal.status === "refunded" ? "Edit recovery" : "Mark refunded"}
             </span>
           </button>
         </div>
@@ -1478,7 +1515,7 @@ export function DealDetailView({
                   }));
                 }
               }}
-              placeholder="https://drive.google.com/drive/folders/..."
+              placeholder="https://drive.google.com/drive/folders/…"
               className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
             />
             {safeDriveHref && (
@@ -1771,8 +1808,8 @@ export function DealDetailView({
               {savingDetails
                 ? "Saving…"
                 : isDetailsDirty
-                  ? "Save Details •"
-                  : "Save Details"}
+                  ? "Save details •"
+                  : "Save details"}
             </button>
           </div>
         </div>
@@ -1873,7 +1910,7 @@ export function DealDetailView({
                           color: "var(--fv-bg)",
                         }}
                       >
-                        Confirm Remove
+                        Confirm remove
                       </button>
                     </>
                   ) : (
@@ -2120,7 +2157,7 @@ export function DealDetailView({
                 strokeWidth={1.8}
                 aria-hidden="true"
               />
-              <span>{uploadingProof ? "Uploading…" : "Upload Proof"}</span>
+              <span>{uploadingProof ? "Uploading…" : "Upload proof"}</span>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,application/pdf"
@@ -2219,7 +2256,7 @@ export function DealDetailView({
                           color: "var(--fv-bg)",
                         }}
                       >
-                        Confirm Delete
+                        Confirm delete
                       </button>
                     </>
                   ) : (
@@ -2241,7 +2278,9 @@ export function DealDetailView({
                             onNotify(
                               error instanceof Error
                                 ? error.message
-                                : "Could not download proof file."
+                                : "Could not download proof file. Check your connection and try again.",
+                              false,
+                              "error"
                             );
                           }
                         }}
@@ -2295,7 +2334,7 @@ export function DealDetailView({
               color: "var(--fv-red)",
             }}
           >
-            Delete Deal
+            Delete deal
           </button>
         ) : (
           <div className="flex items-center gap-2">
@@ -2315,7 +2354,7 @@ export function DealDetailView({
                 color: "var(--fv-bg)",
               }}
             >
-              Confirm Delete
+              Confirm delete
             </button>
           </div>
         )}

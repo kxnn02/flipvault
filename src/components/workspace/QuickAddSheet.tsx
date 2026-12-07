@@ -167,7 +167,9 @@ export function QuickAddSheet({
       onClose();
     } catch (error) {
       setErrorMsg(
-        error instanceof Error ? error.message : "Could not save deal."
+        error instanceof Error
+          ? error.message
+          : "Could not save deal. Check your connection and try again."
       );
     } finally {
       setSubmitting(false);
@@ -220,7 +222,7 @@ export function QuickAddSheet({
             disabled={submitting}
             className="min-h-[48px] px-6 rounded-full fv-btn-primary text-sm font-bold disabled:opacity-50"
           >
-            {submitting ? "Saving…" : "Save Deal"}
+            {submitting ? "Saving…" : "Save deal"}
           </button>
         </div>
       }

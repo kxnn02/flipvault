@@ -55,7 +55,7 @@ describe("Ticket #05: sortInStockSummaries", () => {
 });
 
 describe("Ticket #05: InStockView empty state copy by mode", () => {
-  it("renders inline Add Deal CTA and omits Reset Demo copy in live mode", () => {
+  it("renders inline Add deal CTA and omits Reset demo copy in live mode", () => {
     const html = renderToStaticMarkup(
       createElement(InStockView, {
         mode: "live",
@@ -67,11 +67,11 @@ describe("Ticket #05: InStockView empty state copy by mode", () => {
         onQuickAddClick: () => {},
       })
     );
-    expect(html).toContain("Add Deal");
-    expect(html).not.toContain("Reset Demo");
+    expect(html).toContain("Add deal");
+    expect(html).not.toContain("Reset demo");
   });
 
-  it("mentions Reset Demo in demo mode empty state", () => {
+  it("mentions Reset demo in demo mode empty state", () => {
     const html = renderToStaticMarkup(
       createElement(InStockView, {
         mode: "demo",
@@ -83,7 +83,7 @@ describe("Ticket #05: InStockView empty state copy by mode", () => {
         onQuickAddClick: () => {},
       })
     );
-    expect(html).toContain("Add Deal");
-    expect(html).toContain("Reset Demo");
+    expect(html).toContain("Add deal");
+    expect(html).toContain("Reset demo");
   });
 });

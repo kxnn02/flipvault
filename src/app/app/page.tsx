@@ -43,13 +43,13 @@ export default async function LiveAppPage() {
               href="/demo"
               className="min-h-[48px] px-5 rounded-full fv-btn-primary text-sm font-bold inline-flex items-center justify-center"
             >
-              Launch Demo Sandbox
+              Launch demo sandbox
             </Link>
             <Link
               href="/sign-in"
               className="min-h-[44px] px-5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center"
             >
-              Switch Account
+              Switch account
             </Link>
           </div>
         </section>

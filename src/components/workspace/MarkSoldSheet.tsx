@@ -68,7 +68,9 @@ function MarkSoldSheetContent({
       onClose();
     } catch (error) {
       setErrorMsg(
-        error instanceof Error ? error.message : "Could not mark deal sold."
+        error instanceof Error
+          ? error.message
+          : "Could not mark deal sold. Check your connection and try again."
       );
     } finally {
       setSubmitting(false);
@@ -109,7 +111,7 @@ function MarkSoldSheetContent({
             disabled={submitting}
             className="min-h-[48px] px-6 rounded-full fv-btn-primary text-sm font-bold"
           >
-            {submitting ? "Confirming…" : "Confirm Sale"}
+            {submitting ? "Confirming…" : "Confirm sale"}
           </button>
         </div>
       }
@@ -211,7 +213,7 @@ function MarkSoldSheetContent({
                   color: "var(--fv-bg)",
                 }}
               >
-                {submitting ? "Confirming…" : "Confirm ₱0 Sale"}
+                {submitting ? "Confirming…" : "Confirm ₱0 sale"}
               </button>
             </div>
           </div>

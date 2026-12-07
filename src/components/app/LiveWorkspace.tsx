@@ -61,7 +61,9 @@ async function uploadFileDirectToS3(
     body: file,
   });
   if (!putRes.ok) {
-    throw new Error("Direct S3 proof upload failed.");
+    throw new Error(
+      "Direct proof upload failed. Check your connection and try uploading again."
+    );
   }
 
   return {
@@ -107,14 +109,22 @@ export function LiveWorkspace({
         );
         setSnapshot(next);
         const created = next.deals.find((d) => d.id === dealId);
-        if (!created) throw new Error("Deal creation failed.");
+        if (!created) {
+          throw new Error(
+            "Could not confirm the new deal. Refresh and check your stock list before trying again."
+          );
+        }
         return created;
       },
       async updateDeal(dealId, patch) {
         const next = await updateLiveDealAction(dealId, patch);
         setSnapshot(next);
         const updated = next.deals.find((d) => d.id === dealId);
-        if (!updated) throw new Error("Deal not found.");
+        if (!updated) {
+          throw new Error(
+            "Deal could not be found. Refresh the workspace and try again."
+          );
+        }
         return updated;
       },
       async deleteDeal(dealId) {
@@ -124,7 +134,11 @@ export function LiveWorkspace({
         const next = await updateLiveOwnerChainAction(dealId, entries);
         setSnapshot(next);
         const updated = next.deals.find((d) => d.id === dealId);
-        if (!updated) throw new Error("Deal not found.");
+        if (!updated) {
+          throw new Error(
+            "Deal could not be found. Refresh the workspace and try again."
+          );
+        }
         return updated;
       },
       async uploadProofFile(dealId, category, file) {
@@ -137,7 +151,11 @@ export function LiveWorkspace({
         setSnapshot(next);
         const deal = next.deals.find((d) => d.id === dealId);
         const record = deal?.proofFiles.find((p) => p.id === proofId);
-        if (!record) throw new Error("Proof record missing.");
+        if (!record) {
+          throw new Error(
+            "Could not confirm the uploaded proof. Refresh the deal and try again."
+          );
+        }
         return record;
       },
       async removeProofFile(dealId, proofId) {
@@ -145,13 +163,19 @@ export function LiveWorkspace({
       },
       async getProofDownloadBytes(_deal, proof) {
         if (!proof.storageKey) {
-          throw new Error("Missing storage key.");
+          throw new Error(
+            "This proof file is missing its storage reference. Re-upload the file and try again."
+          );
         }
         const url = await createPresignedProofDownloadUrlAction(
           proof.storageKey
         );
         const res = await fetch(url);
-        if (!res.ok) throw new Error("Failed to download proof object.");
+        if (!res.ok) {
+          throw new Error(
+            "Could not download the proof file. Check your connection and try again."
+          );
+        }
         return new Uint8Array(await res.arrayBuffer());
       },
       getProofPreviewUrl,
@@ -159,7 +183,11 @@ export function LiveWorkspace({
         const next = await markLiveDealSoldAction(dealId, input);
         setSnapshot(next);
         const sold = next.deals.find((d) => d.id === dealId);
-        if (!sold) throw new Error("Deal not found.");
+        if (!sold) {
+          throw new Error(
+            "Deal could not be found. Refresh the workspace and try again."
+          );
+        }
         return sold;
       },
       async recordTrade(outgoingDealId, input, incomingSkinFile) {
@@ -184,7 +212,9 @@ export function LiveWorkspace({
         const incomingDeal = next.deals.find((d) => d.id === incomingDealId);
         const trade = next.trades?.[0];
         if (!outgoingDeal || !incomingDeal || !trade) {
-          throw new Error("Trade confirmation failed.");
+          throw new Error(
+            "Could not confirm the trade. Refresh and check your stock list before trying again."
+          );
         }
         return { outgoingDeal, incomingDeal, trade };
       },
@@ -192,14 +222,22 @@ export function LiveWorkspace({
         const next = await markLiveDealRefundedAction(dealId, input);
         setSnapshot(next);
         const refunded = next.deals.find((d) => d.id === dealId);
-        if (!refunded) throw new Error("Deal not found.");
+        if (!refunded) {
+          throw new Error(
+            "Deal could not be found. Refresh the workspace and try again."
+          );
+        }
         return refunded;
       },
       async updateRefundRecovery(dealId, input) {
         const next = await updateLiveRefundRecoveryAction(dealId, input);
         setSnapshot(next);
         const updated = next.deals.find((d) => d.id === dealId);
-        if (!updated) throw new Error("Deal not found.");
+        if (!updated) {
+          throw new Error(
+            "Deal could not be found. Refresh the workspace and try again."
+          );
+        }
         return updated;
       },
       async updateSettings(patch) {
@@ -221,7 +259,9 @@ export function LiveWorkspace({
           body: "{}",
         });
         if (!res.ok) {
-          throw new Error("Could not sign out. Please try again.");
+          throw new Error(
+            "Could not sign out. Check your connection and try again."
+          );
         }
         router.push("/sign-in");
         router.refresh();
