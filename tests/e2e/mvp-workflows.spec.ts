@@ -196,9 +196,9 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
 
     // Add Owner Chain entry
     await detail014.getByRole("button", { name: /Owner Chain/i }).click();
-    await detail014.getByPlaceholder("Owner name (optional)").fill("OG Seller");
+    await detail014.getByLabel("Owner name").fill("OG Seller");
     await detail014
-      .getByPlaceholder("https://fb.com/profile...")
+      .getByLabel("Facebook profile URL")
       .fill("https://fb.com/og.seller.e2e");
     await detail014.getByRole("button", { name: "Add", exact: true }).click();
     await expect(detail014).toContainText("1. OG Seller");
