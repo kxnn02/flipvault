@@ -212,11 +212,20 @@ export function WorkspaceApp({
   }, []);
 
   const handleCopyText = useCallback(
-    (text: string, label: string) => {
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        void navigator.clipboard.writeText(text);
+    async (text: string, label: string) => {
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.clipboard?.writeText
+      ) {
+        showToast("Clipboard unavailable — copy manually.");
+        return;
       }
-      showToast(label, true);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(label, true);
+      } catch {
+        showToast("Could not copy to clipboard — check browser permissions.");
+      }
     },
     [showToast]
   );
@@ -315,6 +324,7 @@ export function WorkspaceApp({
           mode={controller.mode}
           deal={selectedDeal}
           settings={snapshot.settings}
+          now={now}
           boundEmailSuggestions={boundEmailSuggestions}
           shareLinks={(snapshot.shareLinks ?? []).filter(
             (link) => link.dealId === selectedDeal.id

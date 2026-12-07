@@ -21,6 +21,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await expect(page).toHaveURL(/\/demo\?tab=stock&deal=fv-012/);
 
     // Upload a tiny valid PNG proof -> tap thumbnail -> full-resolution preview modal opens & closes
+    await detail012.getByRole("button", { name: /Proof Pack Vault/i }).click();
     const tinyPng = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+X3cAAAAASUVORK5CYII=",
       "base64"
@@ -149,6 +150,9 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await expect(detail014).toBeVisible();
 
     // Bound email quick-pick & save
+    await detail014
+      .getByRole("button", { name: /Credentials & Listing Details/i })
+      .click();
     await detail014.getByRole("button", { name: "ken.hold03@gmail.com" }).click();
 
     // Ticket #05: Optional Consolidated Proofs Link (Google Drive) + clickable Open Drive link
@@ -189,6 +193,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await expect(detail014).toContainText("₱960");
 
     // Add Owner Chain entry
+    await detail014.getByRole("button", { name: /Owner Chain/i }).click();
     await detail014.getByPlaceholder("Owner name (optional)").fill("OG Seller");
     await detail014
       .getByPlaceholder("https://fb.com/profile...")
