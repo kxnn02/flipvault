@@ -15,6 +15,7 @@ import {
   FileArchive,
   FileText,
   Link2,
+  Loader2,
   Lock,
   Pencil,
   Plus,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/domain/calculations";
 import { generateDemoProofPng } from "@/lib/domain/demo-artwork";
 import {
+  assertHttpsUrl,
   formatPhp,
   formatSignedPhp,
   maskUsername,
@@ -81,6 +83,7 @@ interface DealDetailViewProps {
   mode: "demo" | "live";
   deal: Deal;
   settings: WorkspaceSettings;
+  now?: Date;
   boundEmailSuggestions: string[];
   shareLinks: ShareLinkRecord[];
   isUsernameRevealed: boolean;
@@ -100,7 +103,7 @@ interface DealDetailViewProps {
   onOpenRecordTrade: () => void;
   onOpenMarkRefunded: () => void;
   onDeleteDeal: () => Promise<void>;
-  onCopyText: (text: string, label: string) => void;
+  onCopyText: (text: string, label: string) => void | Promise<void>;
   onNotify: (message: string, haptic?: boolean) => void;
 }
 
@@ -108,6 +111,7 @@ export function DealDetailView({
   mode,
   deal,
   settings,
+  now: sharedNow,
   boundEmailSuggestions,
   shareLinks,
   isUsernameRevealed,
@@ -158,6 +162,16 @@ export function DealDetailView({
   );
   const [flags, setFlags] = useState<VerificationFlags>(deal.flags);
   const [savingDetails, setSavingDetails] = useState(false);
+  const [showDetailsSection, setShowDetailsSection] = useState(false);
+  const [showOwnerChainSection, setShowOwnerChainSection] = useState(false);
+  const [showProofVaultSection, setShowProofVaultSection] = useState(false);
+  const [detailsErrors, setDetailsErrors] = useState<{
+    boundEmail?: string;
+    loginUsername?: string;
+    driveBackupUrl?: string;
+  }>({});
+  const [ownerFbUrlError, setOwnerFbUrlError] = useState<string | null>(null);
+  const [fallbackNow] = useState<Date>(() => new Date());
 
   // Owner chain editor state
   const [ownerEntries, setOwnerEntries] = useState<OwnerChainEntry[]>(
@@ -231,6 +245,11 @@ export function DealDetailView({
     setMmFeeSell(String(deal.mmFeeSell));
     setShowCostEditor(false);
     setUsernameUnlocked(false);
+    setShowDetailsSection(false);
+    setShowOwnerChainSection(false);
+    setShowProofVaultSection(false);
+    setDetailsErrors({});
+    setOwnerFbUrlError(null);
     setCurrentRank(deal.currentRank);
     setPeakRank(deal.peakRank);
     setTargetSellPrice(String(deal.targetSellPrice));
@@ -312,17 +331,57 @@ export function DealDetailView({
     onRefreshed: handleRefreshedPreviews,
   });
 
-  const now = new Date();
+  const now = sharedNow ?? fallbackNow;
   const aging = calculateAging(deal, now, settings);
   const missingSetup = calculateMissingSetup(deal);
   const parsedDriveHref = safeExternalHref(driveBackupUrl);
   const safeDriveHref = parsedDriveHref?.startsWith("https://")
     ? parsedDriveHref
     : null;
-  const totalCost = calculateTotalCost(deal);
-  const sellFees = calculateSellFees(deal);
-  const projectedProfit = calculateProjectedProfit(deal);
-  const realizedProfit = calculateRealizedProfit(deal);
+
+  const draftBuyPrice = parseWholePhp(buyPrice);
+  const draftMmFeeBuy = parseWholePhp(mmFeeBuy);
+  const draftTransferFeeOut = parseWholePhp(transferFeeOut);
+  const draftTransferFeeIn = parseWholePhp(transferFeeIn);
+  const draftTargetSellPrice = parseWholePhp(targetSellPrice);
+  const draftOtherFees = parseWholePhp(otherFees);
+  const draftActualSellPrice =
+    deal.status === "sold"
+      ? parseWholePhp(actualSellPrice)
+      : deal.actualSellPrice;
+  const draftMmFeeSell =
+    deal.status === "sold" ? parseWholePhp(mmFeeSell) : deal.mmFeeSell;
+
+  const isPricingDirty =
+    draftBuyPrice !== deal.buyPrice ||
+    draftMmFeeBuy !== deal.mmFeeBuy ||
+    draftTransferFeeOut !== deal.transferFeeOut ||
+    draftTransferFeeIn !== deal.transferFeeIn ||
+    draftTargetSellPrice !== deal.targetSellPrice ||
+    draftOtherFees !== deal.otherFees ||
+    (deal.status === "sold" &&
+      (draftActualSellPrice !== (deal.actualSellPrice ?? 0) ||
+        draftMmFeeSell !== deal.mmFeeSell));
+
+  const previewDeal: Deal = isPricingDirty
+    ? {
+        ...deal,
+        buyPrice: draftBuyPrice,
+        mmFeeBuy: draftMmFeeBuy,
+        transferFeeOut: draftTransferFeeOut,
+        transferFeeIn: draftTransferFeeIn,
+        targetSellPrice: draftTargetSellPrice,
+        otherFees: draftOtherFees,
+        actualSellPrice: draftActualSellPrice,
+        mmFeeSell: draftMmFeeSell,
+      }
+    : deal;
+
+  const totalCost = calculateTotalCost(previewDeal);
+  const sellFees = calculateSellFees(previewDeal);
+  const projectedProfit = calculateProjectedProfit(previewDeal);
+  const realizedProfit = calculateRealizedProfit(previewDeal);
+  const quickPickEmails = boundEmailSuggestions.slice(0, 4);
   const skinProof = deal.proofFiles.find((f) => f.category === "skin_image");
   const heroImageUrl = skinProof ? previewUrls[skinProof.id] : undefined;
 
@@ -331,55 +390,81 @@ export function DealDetailView({
   );
 
   const isDetailsDirty =
+    isPricingDirty ||
     boundEmail.trim() !== deal.boundEmail ||
     loginUsername.trim() !== deal.loginUsername ||
     currentRank !== deal.currentRank ||
     peakRank !== deal.peakRank ||
-    parseWholePhp(buyPrice) !== deal.buyPrice ||
-    parseWholePhp(mmFeeBuy) !== deal.mmFeeBuy ||
-    parseWholePhp(transferFeeOut) !== deal.transferFeeOut ||
-    parseWholePhp(transferFeeIn) !== deal.transferFeeIn ||
-    parseWholePhp(targetSellPrice) !== deal.targetSellPrice ||
-    parseWholePhp(otherFees) !== deal.otherFees ||
     highlightNote.trim() !== deal.highlightNote ||
     driveBackupUrl.trim() !== (deal.driveBackupUrl ?? "") ||
     flags.wtr !== deal.flags.wtr ||
     flags.receipts !== deal.flags.receipts ||
-    flags.cleanPremier !== deal.flags.cleanPremier ||
-    (deal.status === "sold" &&
-      (parseWholePhp(actualSellPrice) !== (deal.actualSellPrice ?? 0) ||
-        parseWholePhp(mmFeeSell) !== deal.mmFeeSell));
+    flags.cleanPremier !== deal.flags.cleanPremier;
 
   async function handleSaveDetails(event: React.FormEvent) {
     event.preventDefault();
+    const nextErrors: {
+      boundEmail?: string;
+      loginUsername?: string;
+      driveBackupUrl?: string;
+    } = {};
+
     const trimmedUsername = loginUsername.trim();
     if (!trimmedUsername) {
-      onNotify("Riot login username cannot be empty.");
+      nextErrors.loginUsername = "Riot login username cannot be empty.";
+    }
+
+    const trimmedEmail = boundEmail.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.boundEmail = "Enter a valid holding email address.";
+    }
+
+    let validatedDriveUrl = "";
+    try {
+      validatedDriveUrl = assertHttpsUrl(
+        driveBackupUrl,
+        "Consolidated Proofs Link",
+        { allowEmpty: true }
+      );
+    } catch (error) {
+      nextErrors.driveBackupUrl =
+        error instanceof Error
+          ? error.message
+          : "Consolidated Proofs Link must be a valid https:// URL.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setDetailsErrors(nextErrors);
+      if (nextErrors.loginUsername) {
+        setShowCostEditor(true);
+        setUsernameUnlocked(true);
+      }
       return;
     }
 
+    setDetailsErrors({});
     setSavingDetails(true);
     try {
       const patch: UpdateDealInput = {
-        boundEmail: boundEmail.trim(),
+        boundEmail: trimmedEmail,
         currentRank,
         peakRank,
-        buyPrice: parseWholePhp(buyPrice),
-        mmFeeBuy: parseWholePhp(mmFeeBuy),
-        transferFeeOut: parseWholePhp(transferFeeOut),
-        transferFeeIn: parseWholePhp(transferFeeIn),
-        targetSellPrice: parseWholePhp(targetSellPrice),
-        otherFees: parseWholePhp(otherFees),
+        buyPrice: draftBuyPrice,
+        mmFeeBuy: draftMmFeeBuy,
+        transferFeeOut: draftTransferFeeOut,
+        transferFeeIn: draftTransferFeeIn,
+        targetSellPrice: draftTargetSellPrice,
+        otherFees: draftOtherFees,
         highlightNote: highlightNote.trim(),
-        driveBackupUrl: driveBackupUrl.trim(),
+        driveBackupUrl: validatedDriveUrl,
         flags,
       };
       if (trimmedUsername !== deal.loginUsername) {
         patch.loginUsername = trimmedUsername;
       }
       if (deal.status === "sold") {
-        patch.actualSellPrice = parseWholePhp(actualSellPrice);
-        patch.mmFeeSell = parseWholePhp(mmFeeSell);
+        patch.actualSellPrice = draftActualSellPrice ?? 0;
+        patch.mmFeeSell = draftMmFeeSell;
       }
       await onSaveDeal(patch);
       setBoundEmail(patch.boundEmail ?? "");
@@ -417,14 +502,25 @@ export function DealDetailView({
 
   async function handleAddOwner(event: React.FormEvent) {
     event.preventDefault();
-    if (!newOwnerFbUrl.trim()) return;
+    let validatedUrl: string;
+    try {
+      validatedUrl = assertHttpsUrl(newOwnerFbUrl, "Facebook profile URL");
+    } catch (error) {
+      setOwnerFbUrlError(
+        error instanceof Error
+          ? error.message
+          : "Facebook profile URL must be a valid https:// URL."
+      );
+      return;
+    }
+    setOwnerFbUrlError(null);
     const next: OwnerChainEntry[] = editingOwnerId
       ? ownerEntries.map((entry) =>
           entry.id === editingOwnerId
             ? {
                 ...entry,
                 ownerName: newOwnerName.trim(),
-                fbProfileUrl: newOwnerFbUrl.trim(),
+                fbProfileUrl: validatedUrl,
                 note: newOwnerNote.trim() || undefined,
               }
             : entry
@@ -435,7 +531,7 @@ export function DealDetailView({
             id: `own-${Date.now().toString(36)}`,
             position: ownerEntries.length + 1,
             ownerName: newOwnerName.trim(),
-            fbProfileUrl: newOwnerFbUrl.trim(),
+            fbProfileUrl: validatedUrl,
             note: newOwnerNote.trim() || undefined,
           },
         ];
@@ -619,7 +715,7 @@ export function DealDetailView({
         typeof window !== "undefined"
           ? `${window.location.origin}/p/${link.token}`
           : `/p/${link.token}`;
-      onCopyText(shareUrl, `24h proof link copied (${deal.dealCode})`);
+      await onCopyText(shareUrl, `24h proof link copied (${deal.dealCode})`);
     } catch (error) {
       onNotify(
         error instanceof Error ? error.message : "Could not create proof link."
@@ -708,14 +804,23 @@ export function DealDetailView({
                 type="button"
                 onClick={() => void handleSavePng()}
                 disabled={busyHandover === "png"}
-                className="min-h-[44px] px-3.5 rounded-full fv-glass-pill text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+                aria-busy={busyHandover === "png"}
+                className="min-h-[44px] px-3.5 rounded-full fv-glass-pill text-xs font-semibold inline-flex items-center gap-1.5 fv-press disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <Download
-                  className="w-3.5 h-3.5"
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-                <span>Save PNG</span>
+                {busyHandover === "png" ? (
+                  <Loader2
+                    className="w-3.5 h-3.5 motion-safe:animate-spin"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Download
+                    className="w-3.5 h-3.5"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{busyHandover === "png" ? "Saving…" : "Save PNG"}</span>
               </button>
             </div>
           </div>
@@ -727,7 +832,7 @@ export function DealDetailView({
               {deal.tradedToCode && ` · Traded into ${deal.tradedToCode}`}
             </div>
             <h1 className="text-xl font-bold text-white tracking-tight mt-0.5">
-              {deal.highlightNote || "Valorant Account"}
+              {deal.highlightNote.trim() || `${deal.dealCode} · ${deal.currentRank}`}
             </h1>
           </div>
         </div>
@@ -746,9 +851,10 @@ export function DealDetailView({
                 {
                   id: "fb",
                   label: "FB Post",
+                  busyLabel: "Copying…",
                   Icon: Copy,
                   onClick: () =>
-                    onCopyText(
+                    void onCopyText(
                       buildFbCaption(deal),
                       `Copied FB Caption for ${deal.dealCode}`
                     ),
@@ -756,33 +862,49 @@ export function DealDetailView({
                 {
                   id: "zip",
                   label: "ZIP Pack",
+                  busyLabel: "Building…",
                   Icon: FileArchive,
                   onClick: () => void handleDownloadZip(),
                 },
                 {
                   id: "link",
                   label: "24h Link",
+                  busyLabel: "Creating…",
                   Icon: Link2,
                   onClick: () => void handleCreate24hLink(),
                 },
-              ].map(({ id, label, Icon, onClick }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={onClick}
-                  disabled={busyHandover !== null}
-                  className="min-h-[64px] rounded-2xl fv-press flex flex-col items-center justify-center gap-1.5 p-2"
-                >
-                  <span className="w-11 h-11 rounded-full fv-subtle flex items-center justify-center">
-                    <Icon
-                      className="w-4 h-4"
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <span className="text-xs font-semibold">{label}</span>
-                </button>
-              ))}
+              ].map(({ id, label, busyLabel, Icon, onClick }) => {
+                const isBusy = busyHandover === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={onClick}
+                    disabled={busyHandover !== null}
+                    aria-busy={isBusy}
+                    className="min-h-[64px] rounded-2xl fv-press flex flex-col items-center justify-center gap-1.5 p-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="w-11 h-11 rounded-full fv-subtle flex items-center justify-center">
+                      {isBusy ? (
+                        <Loader2
+                          className="w-4 h-4 motion-safe:animate-spin"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Icon
+                          className="w-4 h-4"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                    <span className="text-xs font-semibold">
+                      {isBusy ? busyLabel : label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -805,13 +927,13 @@ export function DealDetailView({
             <button
               type="button"
               onClick={() =>
-                onCopyText(
+                void onCopyText(
                   buildMmHandover(deal),
                   `Copied MM Handover for ${deal.dealCode}`
                 )
               }
               disabled={busyHandover !== null}
-              className="w-full min-h-[56px] sm:min-h-[64px] rounded-xl fv-press flex sm:flex-col items-center justify-center gap-2 sm:gap-1.5 p-2"
+              className="w-full min-h-[56px] sm:min-h-[64px] rounded-xl fv-press flex sm:flex-col items-center justify-center gap-2 sm:gap-1.5 p-2 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
                 color: "var(--fv-amber)",
               }}
@@ -901,7 +1023,11 @@ export function DealDetailView({
               <button
                 type="button"
                 onClick={onOpenMarkSold}
-                className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold"
+                className={`min-h-[44px] px-4 rounded-full text-xs fv-press ${
+                  isDetailsDirty
+                    ? "fv-btn-secondary font-semibold"
+                    : "fv-btn-primary font-bold"
+                }`}
               >
                 Mark Sold
               </button>
@@ -962,11 +1088,28 @@ export function DealDetailView({
       </section>
 
       {/* Unified Hairline Fee & Profit Breakdown Ladder */}
-      <section className="rounded-2xl fv-surface fv-divide-y overflow-hidden">
-        <div className="px-4 py-3 flex items-center justify-between">
-          <h2 className="text-sm font-bold tracking-tight">
-            Fee & Profit Breakdown
-          </h2>
+      <section
+        data-testid="deal-fee-breakdown"
+        className="rounded-2xl fv-surface fv-divide-y overflow-hidden"
+      >
+        <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-bold tracking-tight">
+              Fee & Profit Breakdown
+            </h2>
+            {isPricingDirty && (
+              <span
+                data-testid="breakdown-unsaved-preview"
+                className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                style={{
+                  backgroundColor: "var(--fv-amber-soft)",
+                  color: "var(--fv-amber)",
+                }}
+              >
+                Unsaved preview
+              </span>
+            )}
+          </div>
           {missingSetup.length > 0 ? (
             <span
               className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
@@ -991,20 +1134,22 @@ export function DealDetailView({
         </div>
 
         {[
-          { label: "Buy price", value: formatPhp(deal.buyPrice) },
-          { label: "MM fee (buy)", value: formatPhp(deal.mmFeeBuy) },
+          { label: "Buy price", value: formatPhp(previewDeal.buyPrice) },
+          { label: "MM fee (buy)", value: formatPhp(previewDeal.mmFeeBuy) },
           {
             label: "Outgoing transfer fee",
-            value: formatPhp(deal.transferFeeOut),
+            value: formatPhp(previewDeal.transferFeeOut),
           },
-          { label: "Other fees", value: formatPhp(deal.otherFees) },
+          { label: "Other fees", value: formatPhp(previewDeal.otherFees) },
           { label: "Total cost tied up", value: formatPhp(totalCost), bold: true },
           {
             label:
-              deal.actualSellPrice !== null
+              previewDeal.actualSellPrice !== null
                 ? "Actual sell price"
                 : "Target sell price",
-            value: formatPhp(deal.actualSellPrice ?? deal.targetSellPrice),
+            value: formatPhp(
+              previewDeal.actualSellPrice ?? previewDeal.targetSellPrice
+            ),
           },
           {
             label: "Sell-side fees (MM + in)",
@@ -1066,14 +1211,42 @@ export function DealDetailView({
       </section>
 
       {/* Inline Deal & Bound Email Editor */}
-      <form
-        onSubmit={handleSaveDetails}
-        className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4"
-      >
+      <section className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold tracking-tight">
-            Credentials & Listing Details
-          </h2>
+          <button
+            type="button"
+            aria-expanded={showDetailsSection}
+            onClick={() => setShowDetailsSection((prev) => !prev)}
+            className="min-h-[44px] -ml-1.5 px-1.5 rounded-xl inline-flex items-center gap-2 text-left fv-press"
+          >
+            <h2 className="text-sm font-bold tracking-tight">
+              Credentials & Listing Details
+            </h2>
+            {isDetailsDirty && (
+              <span
+                className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                style={{
+                  backgroundColor: "var(--fv-amber-soft)",
+                  color: "var(--fv-amber)",
+                }}
+              >
+                Unsaved
+              </span>
+            )}
+            {showDetailsSection ? (
+              <ChevronUp
+                className="w-4 h-4 fv-muted shrink-0"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            ) : (
+              <ChevronDown
+                className="w-4 h-4 fv-muted shrink-0"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            )}
+          </button>
           <MaskedUsernameButton
             dealCode={deal.dealCode}
             loginUsername={deal.loginUsername}
@@ -1083,42 +1256,78 @@ export function DealDetailView({
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="dd-bound-email"
-            className="block text-xs font-semibold fv-muted"
-          >
-            Holding Bound Email
-          </label>
-          <input
-            id="dd-bound-email"
-            type="email"
-            list="fv-bound-email-suggestions"
-            value={boundEmail}
-            onChange={(e) => setBoundEmail(e.target.value)}
-            placeholder="e.g. ken.hold03@gmail.com"
-            className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
-          />
-          <datalist id="fv-bound-email-suggestions">
-            {boundEmailSuggestions.map((email) => (
-              <option key={email} value={email} />
-            ))}
-          </datalist>
-          {boundEmailSuggestions.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {boundEmailSuggestions.map((email) => (
-                <button
-                  key={email}
-                  type="button"
-                  onClick={() => setBoundEmail(email)}
-                  className="min-h-[44px] px-3 py-1 rounded-full fv-subtle text-xs font-medium fv-press"
+        {showDetailsSection && (
+          <form onSubmit={handleSaveDetails} noValidate className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="dd-bound-email"
+                className="block text-xs font-semibold fv-muted"
+              >
+                Holding Bound Email
+              </label>
+              <input
+                id="dd-bound-email"
+                type="email"
+                list="fv-bound-email-suggestions"
+                value={boundEmail}
+                aria-invalid={detailsErrors.boundEmail ? "true" : undefined}
+                aria-describedby={
+                  detailsErrors.boundEmail ? "dd-bound-email-error" : undefined
+                }
+                onChange={(e) => {
+                  setBoundEmail(e.target.value);
+                  if (detailsErrors.boundEmail) {
+                    setDetailsErrors((prev) => ({
+                      ...prev,
+                      boundEmail: undefined,
+                    }));
+                  }
+                }}
+                placeholder="e.g. ken.hold03@gmail.com"
+                className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
+              />
+              {detailsErrors.boundEmail && (
+                <p
+                  id="dd-bound-email-error"
+                  data-testid="bound-email-error"
+                  role="alert"
+                  className="text-xs font-semibold"
+                  style={{ color: "var(--fv-red)" }}
                 >
-                  {email}
-                </button>
-              ))}
+                  {detailsErrors.boundEmail}
+                </p>
+              )}
+              <datalist id="fv-bound-email-suggestions">
+                {boundEmailSuggestions.map((email) => (
+                  <option key={email} value={email} />
+                ))}
+              </datalist>
+              {quickPickEmails.length > 0 && (
+                <div
+                  data-testid="bound-email-quick-picks"
+                  className="flex flex-wrap gap-1.5 pt-1"
+                >
+                  {quickPickEmails.map((email) => (
+                    <button
+                      key={email}
+                      type="button"
+                      onClick={() => {
+                        setBoundEmail(email);
+                        if (detailsErrors.boundEmail) {
+                          setDetailsErrors((prev) => ({
+                            ...prev,
+                            boundEmail: undefined,
+                          }));
+                        }
+                      }}
+                      className="min-h-[44px] px-3 py-1 rounded-full fv-subtle text-xs font-medium fv-press"
+                    >
+                      {email}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="space-y-1">
@@ -1227,7 +1436,19 @@ export function DealDetailView({
               id="dd-drive-url"
               type="url"
               value={driveBackupUrl}
-              onChange={(e) => setDriveBackupUrl(e.target.value)}
+              aria-invalid={detailsErrors.driveBackupUrl ? "true" : undefined}
+              aria-describedby={
+                detailsErrors.driveBackupUrl ? "dd-drive-url-error" : undefined
+              }
+              onChange={(e) => {
+                setDriveBackupUrl(e.target.value);
+                if (detailsErrors.driveBackupUrl) {
+                  setDetailsErrors((prev) => ({
+                    ...prev,
+                    driveBackupUrl: undefined,
+                  }));
+                }
+              }}
               placeholder="https://drive.google.com/drive/folders/..."
               className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm"
             />
@@ -1247,6 +1468,17 @@ export function DealDetailView({
               </a>
             )}
           </div>
+          {detailsErrors.driveBackupUrl && (
+            <p
+              id="dd-drive-url-error"
+              data-testid="drive-url-error"
+              role="alert"
+              className="text-xs font-semibold"
+              style={{ color: "var(--fv-red)" }}
+            >
+              {detailsErrors.driveBackupUrl}
+            </p>
+          )}
         </div>
 
         <div className="pt-2 border-t fv-divider space-y-3">
@@ -1293,7 +1525,23 @@ export function DealDetailView({
                         autoCorrect="off"
                         autoComplete="off"
                         value={loginUsername}
-                        onChange={(e) => setLoginUsername(e.target.value)}
+                        aria-invalid={
+                          detailsErrors.loginUsername ? "true" : undefined
+                        }
+                        aria-describedby={
+                          detailsErrors.loginUsername
+                            ? "dd-login-username-error"
+                            : undefined
+                        }
+                        onChange={(e) => {
+                          setLoginUsername(e.target.value);
+                          if (detailsErrors.loginUsername) {
+                            setDetailsErrors((prev) => ({
+                              ...prev,
+                              loginUsername: undefined,
+                            }));
+                          }
+                        }}
                         className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm fv-mono font-medium"
                       />
                       <button
@@ -1304,6 +1552,17 @@ export function DealDetailView({
                         Lock
                       </button>
                     </div>
+                    {detailsErrors.loginUsername && (
+                      <p
+                        id="dd-login-username-error"
+                        data-testid="login-username-error"
+                        role="alert"
+                        className="text-xs font-semibold"
+                        style={{ color: "var(--fv-red)" }}
+                      >
+                        {detailsErrors.loginUsername}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <>
@@ -1488,20 +1747,47 @@ export function DealDetailView({
             </button>
           </div>
         </div>
-      </form>
+          </form>
+        )}
+      </section>
 
       {/* Ordered Owner Chain Editor */}
-      <section className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4">
-        <div className="flex items-center justify-between">
+      <section
+        data-testid="owner-chain-section"
+        className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4"
+      >
+        <button
+          type="button"
+          aria-expanded={showOwnerChainSection}
+          onClick={() => setShowOwnerChainSection((prev) => !prev)}
+          className="w-full min-h-[44px] -my-1 flex items-center justify-between gap-2 text-left fv-press"
+        >
           <h2 className="text-sm font-bold tracking-tight">
             Owner Chain (1st Owner → Current)
           </h2>
-          <span className="text-xs fv-muted fv-tabular">
-            {ownerEntries.length}{" "}
-            {ownerEntries.length === 1 ? "owner" : "owners"}
-          </span>
-        </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-xs fv-muted fv-tabular">
+              {ownerEntries.length}{" "}
+              {ownerEntries.length === 1 ? "owner" : "owners"}
+            </span>
+            {showOwnerChainSection ? (
+              <ChevronUp
+                className="w-4 h-4 fv-muted"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            ) : (
+              <ChevronDown
+                className="w-4 h-4 fv-muted"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            )}
+          </div>
+        </button>
 
+        {showOwnerChainSection && (
+          <>
         {ownerEntries.length > 0 && (
           <div className="rounded-xl fv-subtle fv-divide-y overflow-hidden">
             {ownerEntries.map((entry, idx) => {
@@ -1509,7 +1795,7 @@ export function DealDetailView({
               return (
                 <div
                   key={entry.id}
-                  className="p-3 flex items-center justify-between gap-2 text-xs"
+                  className="p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-bold truncate">
@@ -1520,12 +1806,12 @@ export function DealDetailView({
                         href={safeHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="fv-muted underline underline-offset-2 truncate block hover:opacity-80"
+                        className="inline-flex items-center min-h-[44px] py-2 max-w-full fv-muted underline underline-offset-2 hover:opacity-80"
                       >
-                        {entry.fbProfileUrl}
+                        <span className="truncate">{entry.fbProfileUrl}</span>
                       </a>
                     ) : (
-                      <div className="fv-muted truncate">
+                      <div className="fv-muted truncate py-1">
                         {entry.fbProfileUrl}
                       </div>
                     )}
@@ -1533,7 +1819,7 @@ export function DealDetailView({
                       <div className="fv-muted truncate">{entry.note}</div>
                     )}
                   </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center flex-wrap gap-1.5 sm:shrink-0">
                   {confirmRemoveOwnerId === entry.id ? (
                     <>
                       <button
@@ -1569,10 +1855,15 @@ export function DealDetailView({
                           setNewOwnerName(entry.ownerName);
                           setNewOwnerFbUrl(entry.fbProfileUrl);
                           setNewOwnerNote(entry.note ?? "");
+                          setOwnerFbUrlError(null);
                         }}
                         className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center"
                       >
-                        <Pencil className="w-3.5 h-3.5" strokeWidth={1.8} />
+                        <Pencil
+                          className="w-3.5 h-3.5"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
                       </button>
                       <button
                         type="button"
@@ -1581,7 +1872,11 @@ export function DealDetailView({
                         onClick={() => void handleMoveOwner(idx, -1)}
                         className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center disabled:opacity-40"
                       >
-                        <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.8} />
+                        <ArrowUp
+                          className="w-3.5 h-3.5"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
                       </button>
                       <button
                         type="button"
@@ -1590,7 +1885,11 @@ export function DealDetailView({
                         onClick={() => void handleMoveOwner(idx, 1)}
                         className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center disabled:opacity-40"
                       >
-                        <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.8} />
+                        <ArrowDown
+                          className="w-3.5 h-3.5"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
                       </button>
                       <button
                         type="button"
@@ -1602,7 +1901,11 @@ export function DealDetailView({
                           color: "var(--fv-red)",
                         }}
                       >
-                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.8} />
+                        <Trash2
+                          className="w-3.5 h-3.5"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
                       </button>
                     </>
                   )}
@@ -1613,38 +1916,86 @@ export function DealDetailView({
           </div>
         )}
 
-        <form onSubmit={handleAddOwner} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input
-            type="text"
-            value={newOwnerName}
-            onChange={(e) => setNewOwnerName(e.target.value)}
-            placeholder="Owner name (optional)"
-            className="min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
-          />
-          <input
-            type="url"
-            required
-            value={newOwnerFbUrl}
-            onChange={(e) => setNewOwnerFbUrl(e.target.value)}
-            placeholder="https://fb.com/profile..."
-            className="min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
-          />
-          <div className="flex gap-2">
+        <form
+          onSubmit={handleAddOwner}
+          noValidate
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+        >
+          <div>
+            <label htmlFor="dd-owner-name" className="sr-only">
+              Owner name
+            </label>
             <input
+              id="dd-owner-name"
               type="text"
-              value={newOwnerNote}
-              onChange={(e) => setNewOwnerNote(e.target.value)}
-              placeholder="Note (optional)"
-              className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
+              value={newOwnerName}
+              onChange={(e) => setNewOwnerName(e.target.value)}
+              placeholder="Owner name (optional)"
+              className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
             />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="dd-owner-fb-url" className="sr-only">
+              Facebook profile URL
+            </label>
+            <input
+              id="dd-owner-fb-url"
+              type="url"
+              required
+              value={newOwnerFbUrl}
+              aria-invalid={ownerFbUrlError ? "true" : undefined}
+              aria-describedby={
+                ownerFbUrlError ? "dd-owner-fb-url-error" : undefined
+              }
+              onChange={(e) => {
+                setNewOwnerFbUrl(e.target.value);
+                if (ownerFbUrlError) setOwnerFbUrlError(null);
+              }}
+              placeholder="https://fb.com/profile..."
+              className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
+            />
+            {ownerFbUrlError && (
+              <p
+                id="dd-owner-fb-url-error"
+                data-testid="owner-fb-url-error"
+                role="alert"
+                className="text-xs font-semibold"
+                style={{ color: "var(--fv-red)" }}
+              >
+                {ownerFbUrlError}
+              </p>
+            )}
+          </div>
+          <div className="flex items-start gap-2">
+            <div className="flex-1 min-w-0">
+              <label htmlFor="dd-owner-note" className="sr-only">
+                Owner note
+              </label>
+              <input
+                id="dd-owner-note"
+                type="text"
+                value={newOwnerNote}
+                onChange={(e) => setNewOwnerNote(e.target.value)}
+                placeholder="Note (optional)"
+                className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
+              />
+            </div>
             <button
               type="submit"
-              className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1 shrink-0"
+              className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1 shrink-0 fv-press"
             >
               {editingOwnerId ? (
-                <Check className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <Check
+                  className="w-3.5 h-3.5"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
               ) : (
-                <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <Plus
+                  className="w-3.5 h-3.5"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
               )}
               <span>{editingOwnerId ? "Save" : "Add"}</span>
             </button>
@@ -1656,6 +2007,7 @@ export function DealDetailView({
                   setNewOwnerName("");
                   setNewOwnerFbUrl("");
                   setNewOwnerNote("");
+                  setOwnerFbUrlError(null);
                 }}
                 className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold shrink-0"
               >
@@ -1664,17 +2016,46 @@ export function DealDetailView({
             )}
           </div>
         </form>
+          </>
+        )}
       </section>
 
       {/* Proof Pack Vault Gallery */}
       <section className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold tracking-tight">Proof Pack Vault</h2>
-            <p className="text-xs fv-muted">
-              Untouched PNG, JPEG, WebP, or PDF up to 10 MB per file.
-            </p>
+        <button
+          type="button"
+          aria-expanded={showProofVaultSection}
+          onClick={() => setShowProofVaultSection((prev) => !prev)}
+          className="w-full min-h-[44px] -my-1 flex items-center justify-between gap-2 text-left fv-press"
+        >
+          <h2 className="text-sm font-bold tracking-tight">Proof Pack Vault</h2>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-xs fv-muted fv-tabular">
+              {deal.proofFiles.length}{" "}
+              {deal.proofFiles.length === 1 ? "file" : "files"}
+            </span>
+            {showProofVaultSection ? (
+              <ChevronUp
+                className="w-4 h-4 fv-muted"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            ) : (
+              <ChevronDown
+                className="w-4 h-4 fv-muted"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            )}
           </div>
+        </button>
+
+        {showProofVaultSection && (
+          <>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs fv-muted">
+            Untouched PNG, JPEG, WebP, or PDF up to 10 MB per file.
+          </p>
 
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -1691,8 +2072,12 @@ export function DealDetailView({
                 </option>
               ))}
             </select>
-            <label className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2">
-              <Upload className="w-3.5 h-3.5" strokeWidth={1.8} />
+            <label className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer fv-press focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2">
+              <Upload
+                className="w-3.5 h-3.5"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
               <span>{uploadingProof ? "Uploading…" : "Upload Proof"}</span>
               <input
                 type="file"
@@ -1820,7 +2205,11 @@ export function DealDetailView({
                         }}
                         className="min-w-[44px] min-h-[44px] rounded-full fv-btn-secondary inline-flex items-center justify-center"
                       >
-                        <Download className="w-3.5 h-3.5" strokeWidth={1.8} />
+                        <Download
+                          className="w-3.5 h-3.5"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
                       </button>
                       <button
                         type="button"
@@ -1832,7 +2221,11 @@ export function DealDetailView({
                           color: "var(--fv-red)",
                         }}
                       >
-                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.8} />
+                        <Trash2
+                          className="w-3.5 h-3.5"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
                       </button>
                     </>
                   )}
@@ -1840,6 +2233,8 @@ export function DealDetailView({
               </div>
             ))}
           </div>
+        )}
+          </>
         )}
       </section>
 

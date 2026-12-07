@@ -47,11 +47,13 @@ test.describe("Field Polish #03 — Live Browser Verification", () => {
     await expect(page).toHaveURL(/\/demo\?tab=stock&deal=fv-012/);
 
     // 2. Owner Chain link is clickable with target=_blank & rel=noopener noreferrer
+    await detail012.getByRole("button", { name: /Owner Chain/i }).click();
     const detailOwnerLink = detail012.locator('a[href^="https://"]').first();
     await expect(detailOwnerLink).toHaveAttribute("target", "_blank");
     await expect(detailOwnerLink).toHaveAttribute("rel", "noopener noreferrer");
 
     // 3. Upload PNG -> Lightbox opens & locks body scroll -> Esc closes & restores scroll
+    await detail012.getByRole("button", { name: /Proof Pack Vault/i }).click();
     const tinyPng = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+X3cAAAAASUVORK5CYII=",
       "base64"

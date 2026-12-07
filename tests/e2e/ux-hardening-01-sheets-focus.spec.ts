@@ -158,6 +158,7 @@ test.describe("UX Hardening #01 — Dialog focus, dirty-draft guard & reduced mo
     }
 
     // Proof upload trigger focus-within ring + lightbox focus trap & restoration
+    await detail012.getByRole("button", { name: /Proof Pack Vault/i }).click();
     const proofFileRing = await detail012.evaluate((root) => {
       const input = root.querySelector<HTMLInputElement>('input[type="file"]');
       input?.focus();

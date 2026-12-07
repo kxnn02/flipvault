@@ -35,6 +35,9 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     const detail = page.getByTestId("deal-detail-FV-012");
     await expect(detail).toBeVisible();
 
+    await detail
+      .getByRole("button", { name: /Credentials & Listing Details/i })
+      .click();
     const saveBtn = detail.getByRole("button", { name: /Save Details/i });
     const highlightInput = detail.locator("#dd-highlight");
     const targetPriceInput = detail.locator("#dd-target-price");
@@ -50,6 +53,7 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     await expect(detail.getByTestId("unsaved-details-badge")).toBeVisible();
 
     // 1. Upload proof file -> unsaved edits stay intact
+    await detail.getByRole("button", { name: /Proof Pack Vault/i }).click();
     await detail.locator('input[type="file"]').setInputFiles({
       name: "safety-proof.png",
       mimeType: "image/png",
@@ -61,6 +65,7 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     await expect(saveBtn).toHaveAttribute("data-dirty", "true");
 
     // 2. Add & reorder owner chain -> unsaved edits stay intact
+    await detail.getByRole("button", { name: /Owner Chain/i }).click();
     await detail.getByPlaceholder("Owner name (optional)").fill("Draft Guard Owner");
     await detail
       .getByPlaceholder("https://fb.com/profile...")
@@ -132,6 +137,9 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     await detail.getByRole("button", { name: "From FV-008" }).click();
     const detail008 = page.getByTestId("deal-detail-FV-008");
     await expect(detail008).toBeVisible();
+    await detail008
+      .getByRole("button", { name: /Credentials & Listing Details/i })
+      .click();
     await expect(detail008.locator("#dd-highlight")).not.toHaveValue(
       "Unsaved Prime + Reaver Draft"
     );
@@ -239,6 +247,9 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     ).toContainText("va••••92");
 
     // 4. Opening cost editor keeps login_username masked until unlocked, re-locks on timeout & visibilitychange
+    await detail
+      .getByRole("button", { name: /Credentials & Listing Details/i })
+      .click();
     await detail
       .getByRole("button", { name: /Edit username, costs & fees/i })
       .click();
