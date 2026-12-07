@@ -48,7 +48,7 @@ export default async function OwnerSignInPage() {
               href="/demo"
               className="min-h-[48px] px-5 rounded-full fv-btn-secondary text-sm font-bold inline-flex items-center justify-center gap-2"
             >
-              <span>Launch Demo Sandbox</span>
+              <span>Launch demo sandbox</span>
               <ArrowRight
                 className="w-4 h-4"
                 strokeWidth={1.8}
@@ -59,7 +59,7 @@ export default async function OwnerSignInPage() {
               href="/"
               className="min-h-[44px] px-5 rounded-full text-xs font-semibold fv-muted inline-flex items-center justify-center"
             >
-              Return to Entry Screen
+              Return to entry screen
             </Link>
           </div>
         </section>

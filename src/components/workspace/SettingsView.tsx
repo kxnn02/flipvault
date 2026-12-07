@@ -13,6 +13,7 @@ import type {
   UpdateSettingsInput,
   WorkspaceSnapshot,
 } from "@/lib/domain/types";
+import { type ToastTone } from "@/components/shell/AppShell";
 import { triggerBlobDownload } from "./shared";
 
 interface SettingsViewProps {
@@ -20,7 +21,7 @@ interface SettingsViewProps {
   snapshot: WorkspaceSnapshot;
   storageUsedBytes: number;
   onSaveSettings: (patch: UpdateSettingsInput) => Promise<void>;
-  onNotify: (message: string, haptic?: boolean) => void;
+  onNotify: (message: string, haptic?: boolean, tone?: ToastTone) => void;
   onResetDemo?: () => Promise<void>;
   onSignOut?: () => Promise<void>;
 }
@@ -88,7 +89,11 @@ export function SettingsView({
       onNotify("Settings saved", true);
     } catch (error) {
       onNotify(
-        error instanceof Error ? error.message : "Could not save settings."
+        error instanceof Error
+          ? error.message
+          : "Could not save settings. Check your connection and try again.",
+        false,
+        "error"
       );
     } finally {
       setSaving(false);
@@ -248,7 +253,7 @@ export function SettingsView({
             className="min-h-[44px] px-5 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1.5"
           >
             <Save className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            <span>{saving ? "Saving…" : "Save Settings"}</span>
+            <span>{saving ? "Saving…" : "Save settings"}</span>
           </button>
         </div>
       </form>
@@ -334,7 +339,7 @@ export function SettingsView({
                     color: "var(--fv-red)",
                   }}
                 >
-                  Confirm Reset
+                  Confirm reset
                 </button>
                 <button
                   type="button"
@@ -351,14 +356,14 @@ export function SettingsView({
                 className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-                <span>Reset Demo</span>
+                <span>Reset demo</span>
               </button>
             )}
             <Link
               href="/"
               className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center"
             >
-              Exit Demo
+              Exit demo
             </Link>
           </div>
         </section>
@@ -379,14 +384,18 @@ export function SettingsView({
                 await onSignOut();
               } catch (error) {
                 onNotify(
-                  error instanceof Error ? error.message : "Could not sign out."
+                  error instanceof Error
+                    ? error.message
+                    : "Could not sign out. Check your connection and try again.",
+                  false,
+                  "error"
                 );
               }
             }}
             className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
           >
             <LogOut className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            <span>Sign Out</span>
+            <span>Sign out</span>
           </button>
         </section>
       )}

@@ -57,7 +57,7 @@ test.describe("UX Hardening #03 — Deal Detail calm layout, live breakdown prev
 
     // Only Mark Sold has primary lime styling on an unmodified in-stock deal
     await expect(detail.locator(".fv-btn-primary")).toHaveCount(1);
-    await expect(detail.locator(".fv-btn-primary")).toHaveText("Mark Sold");
+    await expect(detail.locator(".fv-btn-primary")).toHaveText("Mark sold");
 
     // 2. Expand Credentials & Listing Details -> check top-4 bound email chips vs 5 datalist options
     await detailsToggle.click();
@@ -89,13 +89,13 @@ test.describe("UX Hardening #03 — Deal Detail calm layout, live breakdown prev
 
     // When dirty, Save Details elevates to primary lime and Mark Sold demotes to secondary (still 1 primary CTA)
     await expect(detail.locator(".fv-btn-primary")).toHaveCount(1);
-    await expect(detail.locator(".fv-btn-primary")).toContainText("Save Details");
+    await expect(detail.locator(".fv-btn-primary")).toContainText("Save details");
 
-    // 4. Expand Owner Chain & Proof Pack Vault -> Add & Upload Proof use secondary styling
+    // 4. Expand Owner Chain & Proof Pack Vault -> Add & Upload proof use secondary styling
     await ownerToggle.click();
     await proofToggle.click();
     await expect(detail.locator(".fv-btn-primary")).toHaveCount(1);
-    await expect(detail.locator(".fv-btn-primary")).toContainText("Save Details");
+    await expect(detail.locator(".fv-btn-primary")).toContainText("Save details");
 
     // 5. Blank highlightNote falls back to deal code + current rank instead of "Valorant Account"
     await detail.locator("#dd-highlight").fill("");
@@ -147,7 +147,7 @@ test.describe("UX Hardening #03 — Deal Detail calm layout, live breakdown prev
 
     // 2. Clipboard failure reports error toast instead of falsely claiming success
     await detail.getByRole("button", { name: "FB Post" }).click();
-    const toast = page.getByRole("status");
+    const toast = page.getByTestId("workspace-toast");
     await expect(toast).toContainText(/could not copy/i);
     await expect(toast).not.toContainText(/copied fb caption/i);
 

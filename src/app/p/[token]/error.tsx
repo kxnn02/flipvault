@@ -12,9 +12,9 @@ export default function PublicProofError({
     <RouteErrorCard
       headerLabel="FlipVault Proof"
       title="Could Not Load Proof Pack"
-      description="A temporary connection issue interrupted loading this 24-hour proof pack. Check your connection and tap Retry."
+      description="A temporary connection issue interrupted loading this 24-hour proof pack. Check your connection and select Retry."
       onRetry={reset}
-      fallbackLinks={[{ href: "/", label: "Return Home" }]}
+      fallbackLinks={[{ href: "/", label: "Return home" }]}
       testId="public-proof-error-boundary"
     />
   );

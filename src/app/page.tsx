@@ -47,7 +47,7 @@ export default async function EntryPage() {
               href="/demo"
               className="min-h-[48px] px-6 rounded-full fv-btn-primary text-sm font-bold inline-flex items-center justify-center gap-2"
             >
-              <span>Launch Demo Sandbox</span>
+              <span>Launch demo sandbox</span>
               <ArrowRight
                 className="w-4 h-4 shrink-0"
                 strokeWidth={1.8}
@@ -64,7 +64,7 @@ export default async function EntryPage() {
                 strokeWidth={1.8}
                 aria-hidden="true"
               />
-              <span>Owner Sign In</span>
+              <span>Owner sign in</span>
             </Link>
           </div>
         </section>

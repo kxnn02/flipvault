@@ -100,7 +100,7 @@ export function InStockView({
   const filterPills: Array<{ id: StockFilter; label: string; count: number }> = [
     { id: "all", label: "All", count: summaries.length },
     { id: "aging_3d", label: "Aging 3d+", count: agingCount },
-    { id: "missing_proof", label: "Missing Proof", count: missingProofCount },
+    { id: "missing_proof", label: "Missing proof", count: missingProofCount },
   ];
 
   function handleCopyFb(deal: Deal) {
@@ -251,7 +251,7 @@ export function InStockView({
           <p className="text-xs fv-muted">
             {mode === "live"
               ? "Add your first active account to track costs, proof packs, and aging."
-              : "Add a deal to get started or Reset Demo to restore the seeded accounts."}
+              : "Add a deal to get started or select Reset demo to restore the seeded accounts."}
           </p>
           {onQuickAddClick && (
             <button
@@ -260,7 +260,7 @@ export function InStockView({
               className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-              <span>Add Deal</span>
+              <span>Add deal</span>
             </button>
           )}
         </div>

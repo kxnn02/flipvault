@@ -120,7 +120,7 @@ export function OverviewView({
             onClick={onGoToStock}
             className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold"
           >
-            View In Stock
+            View in stock
           </button>
         </div>
       </section>

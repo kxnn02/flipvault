@@ -153,7 +153,7 @@ export function UsernameHistoryBanner({
           aria-hidden="true"
         />
         <div>
-          <div>Pullback warning: previously Refunded on {history.dealCode}!</div>
+          <div>Pullback warning: previously refunded on {history.dealCode}.</div>
           {history.refundNote && (
             <div className="font-medium mt-0.5">{history.refundNote}</div>
           )}

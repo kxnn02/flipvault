@@ -167,7 +167,7 @@ export default async function PublicProofPage({
               href="/"
               className="min-h-[44px] px-5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center"
             >
-              Return Home
+              Return home
             </Link>
           </section>
         </main>
@@ -340,7 +340,7 @@ export default async function PublicProofPage({
                     rel="noreferrer"
                     className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary font-semibold inline-flex items-center"
                   >
-                    Open Original
+                    Open original
                   </a>
                 </div>
                 {file.mimeType.startsWith("image/") && (

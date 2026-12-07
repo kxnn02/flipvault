@@ -159,7 +159,9 @@ export function RecordTradeSheet({
       onClose();
     } catch (error) {
       setErrorMsg(
-        error instanceof Error ? error.message : "Could not record trade."
+        error instanceof Error
+          ? error.message
+          : "Could not record trade. Check your connection and try again."
       );
     } finally {
       setSubmitting(false);
@@ -217,7 +219,7 @@ export function RecordTradeSheet({
             disabled={submitting}
             className="min-h-[48px] px-5 rounded-full fv-btn-primary text-sm font-bold disabled:opacity-50"
           >
-            {submitting ? "Trading…" : "Confirm Trade"}
+            {submitting ? "Trading…" : "Confirm trade"}
           </button>
         </div>
       }
@@ -235,8 +237,8 @@ export function RecordTradeSheet({
             {(
               [
                 { id: "straight", label: "Straight ₱0" },
-                { id: "you_added", label: "You Added" },
-                { id: "they_added", label: "They Added" },
+                { id: "you_added", label: "You added" },
+                { id: "they_added", label: "They added" },
               ] as const
             ).map((option) => {
               const active = cashDirection === option.id;

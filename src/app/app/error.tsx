@@ -15,8 +15,8 @@ export default function LiveAppError({
       description="Could not load your FlipVault workspace right now. This usually clears after a quick retry when mobile data or the database wakes up."
       onRetry={reset}
       fallbackLinks={[
-        { href: "/demo", label: "Launch Demo Sandbox" },
-        { href: "/", label: "Return Home" },
+        { href: "/demo", label: "Launch demo sandbox" },
+        { href: "/", label: "Return home" },
       ]}
       testId="app-error-boundary"
     />

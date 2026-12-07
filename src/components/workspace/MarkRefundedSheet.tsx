@@ -84,7 +84,9 @@ export function MarkRefundedSheet({
       onClose();
     } catch (error) {
       setErrorMsg(
-        error instanceof Error ? error.message : "Could not save refund."
+        error instanceof Error
+          ? error.message
+          : "Could not save refund. Check your connection and try again."
       );
     } finally {
       setSubmitting(false);
@@ -155,8 +157,8 @@ export function MarkRefundedSheet({
             {submitting
               ? "Saving…"
               : deal.status === "refunded"
-                ? "Save Recovery"
-                : "Confirm Refund"}
+                ? "Save recovery"
+                : "Confirm refund"}
           </button>
         </div>
       }

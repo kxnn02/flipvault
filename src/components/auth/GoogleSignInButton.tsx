@@ -44,14 +44,16 @@ export function GoogleSignInButton({ configured }: GoogleSignInButtonProps) {
         setErrorMsg(
           payload?.message ??
             payload?.error ??
-            "Could not initiate Google Sign-In."
+            "Could not start Google Sign-In. Check your connection and try again."
         );
         return;
       }
 
       window.location.assign(payload.url);
     } catch {
-      setErrorMsg("Network error starting Google Sign-In.");
+      setErrorMsg(
+        "Network error starting Google Sign-In. Check your connection and try again."
+      );
     } finally {
       setLoading(false);
     }
