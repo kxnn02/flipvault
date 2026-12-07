@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
   BarChart3,
   Clock,
@@ -102,6 +102,7 @@ export function AppShell({
   onResetDemo,
   children,
 }: AppShellProps) {
+  const [confirmingReset, setConfirmingReset] = useState(false);
   const clampedStoragePercent = Math.min(100, Math.max(0, storagePercent));
 
   return (
@@ -187,7 +188,14 @@ export function AppShell({
             <span className="fv-muted">{storageLabel}</span>
             <span className="fv-tabular font-semibold">{storageValue}</span>
           </div>
-          <div className="h-1.5 rounded-full overflow-hidden fv-subtle">
+          <div
+            role="progressbar"
+            aria-label={storageLabel}
+            aria-valuenow={clampedStoragePercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-1.5 rounded-full overflow-hidden fv-subtle"
+          >
             <div
               className="h-full rounded-full"
               style={{
@@ -228,20 +236,45 @@ export function AppShell({
             <div className="lg:hidden">
               <ThemeToggleButton />
             </div>
-            {onResetDemo && (
-              <button
-                type="button"
-                onClick={onResetDemo}
-                className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
-              >
-                <RotateCcw
-                  className="w-3.5 h-3.5 shrink-0"
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-                <span>Reset Demo</span>
-              </button>
-            )}
+            {onResetDemo &&
+              (confirmingReset ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmingReset(false);
+                      onResetDemo();
+                    }}
+                    className="min-h-[44px] px-3.5 rounded-full text-xs font-bold fv-press"
+                    style={{
+                      backgroundColor: "var(--fv-red-soft)",
+                      color: "var(--fv-red)",
+                    }}
+                  >
+                    Confirm Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingReset(false)}
+                    className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(true)}
+                  className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <RotateCcw
+                    className="w-3.5 h-3.5 shrink-0"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  <span>Reset Demo</span>
+                </button>
+              ))}
           </div>
         </header>
 
@@ -293,11 +326,12 @@ export function AppShell({
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[calc(100vw-2rem)] max-w-sm flex justify-center"
         >
           {toastMessage && (
             <div
-              className="px-4 py-2 rounded-full text-xs font-semibold shadow-lg whitespace-nowrap"
+              data-testid="workspace-toast"
+              className="px-4 py-2 rounded-2xl text-xs font-semibold shadow-lg text-center break-words max-w-full"
               style={{
                 backgroundColor: "var(--fv-fg)",
                 color: "var(--fv-bg)",

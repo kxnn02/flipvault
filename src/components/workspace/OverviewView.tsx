@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FileWarning } from "lucide-react";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
 import type { OverviewMetrics } from "@/lib/domain/types";
 
@@ -55,12 +55,13 @@ export function OverviewView({
             aria-valuemax={100}
           >
             <div
+              data-testid="overview-budget-fill"
               className="h-full rounded-full transition-all duration-300"
               style={{
                 width: `${metrics.budgetUsagePercent}%`,
                 backgroundColor: isOverCap
                   ? "var(--fv-red)"
-                  : "var(--fv-accent-bg)",
+                  : "var(--fv-green)",
               }}
             />
           </div>
@@ -126,16 +127,7 @@ export function OverviewView({
 
       {/* Needs Attention unified hairline list */}
       <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold tracking-tight">Needs Attention</h2>
-          <button
-            type="button"
-            onClick={onGoToStock}
-            className="min-h-[44px] px-2 text-xs font-semibold fv-muted fv-press"
-          >
-            See all
-          </button>
-        </div>
+        <h2 className="text-sm font-bold tracking-tight">Needs Attention</h2>
 
         {attentionItems.length === 0 ? (
           <div className="rounded-2xl fv-surface p-5 text-xs fv-muted">
@@ -158,17 +150,13 @@ export function OverviewView({
                     color: "var(--fv-amber)",
                   };
 
-              const badgeText =
-                item.aging.severity !== "fresh"
-                  ? `${item.aging.cashLockedDays}d`
-                  : `${item.missingSetup.length}`;
+              const isAging = item.aging.severity !== "fresh";
 
-              const headline =
-                item.aging.severity !== "fresh"
-                  ? `${item.deal.dealCode} cash locked ${item.aging.cashLockedDays} days`
-                  : `${item.deal.dealCode} missing ${item.missingSetup
-                      .join(", ")
-                      .toLowerCase()}`;
+              const headline = isAging
+                ? `${item.deal.dealCode} cash locked ${item.aging.cashLockedDays} days`
+                : `${item.deal.dealCode} missing ${item.missingSetup
+                    .join(", ")
+                    .toLowerCase()}`;
 
               const subline = item.deal.tradedFromCode
                 ? `Traded from ${item.deal.tradedFromCode} · ${item.aging.label}`
@@ -185,10 +173,29 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-xs font-bold fv-tabular"
+                      role="img"
+                      className="min-w-[36px] h-9 px-2 rounded-full shrink-0 inline-flex items-center justify-center gap-1 text-xs font-bold fv-tabular"
                       style={badgeStyle}
+                      aria-label={
+                        isAging
+                          ? `${item.aging.cashLockedDays} days cash locked`
+                          : `${item.missingSetup.length} missing proof ${
+                              item.missingSetup.length === 1 ? "item" : "items"
+                            }`
+                      }
                     >
-                      {badgeText}
+                      {isAging ? (
+                        `${item.aging.cashLockedDays}d`
+                      ) : (
+                        <>
+                          <FileWarning
+                            className="w-3.5 h-3.5 shrink-0"
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
+                          <span>{item.missingSetup.length}</span>
+                        </>
+                      )}
                     </span>
                     <div className="min-w-0">
                       <div className="text-xs font-bold truncate">

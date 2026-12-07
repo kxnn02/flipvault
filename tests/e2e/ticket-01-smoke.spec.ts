@@ -276,10 +276,14 @@ test.describe("FlipVault Ticket 01 — App Shell, Tokens, PWA & Demo Sandbox", (
     await expect(page.getByTestId("stock-compact-list")).toBeVisible();
     await expect(page.getByTestId("deal-compact-FV-011")).toHaveCount(0);
 
-    // 1-click Reset Demo restores all 3 seeded active accounts & default Cards layout
+    // Two-step Reset Demo restores all 3 seeded active accounts & default Cards layout
     await page
       .locator("header")
       .getByRole("button", { name: "Reset Demo" })
+      .click();
+    await page
+      .locator("header")
+      .getByRole("button", { name: "Confirm Reset" })
       .click();
     await expect(page.getByTestId("stock-cards-grid")).toBeVisible();
     await expect(page.getByTestId("deal-card-FV-011")).toBeVisible();

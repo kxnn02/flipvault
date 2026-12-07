@@ -29,6 +29,7 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
 
     await page.goto("/demo");
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
     await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
 
     await page.getByRole("button", { name: "Open FV-012" }).click();
@@ -157,6 +158,7 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/demo");
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
     await page.getByRole("button", { name: "Open FV-012" }).click();
 
     const detail = page.getByTestId("deal-detail-FV-012");
@@ -207,6 +209,7 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     await page.clock.install();
     await page.goto("/demo");
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
     await page.getByRole("button", { name: "Open FV-012" }).click();
 
     const detail = page.getByTestId("deal-detail-FV-012");

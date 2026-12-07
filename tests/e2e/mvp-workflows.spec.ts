@@ -12,6 +12,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
 
     // Ensure clean state
     await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
     await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
 
     // Ticket #03: URL sync + browser Back closes Deal Detail + tap-to-view proof preview

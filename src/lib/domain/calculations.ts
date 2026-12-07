@@ -7,6 +7,7 @@ import type {
   HistoryFilter,
   OverviewMetrics,
   StockFilter,
+  StockSort,
   TradeCashDirection,
   UsernameCheckResult,
   WorkspaceSettings,
@@ -349,6 +350,28 @@ export function filterInStockSummaries(
       deal.highlightNote.toLowerCase().includes(q) ||
       deal.loginUsername.toLowerCase().includes(q)
     );
+  });
+}
+
+export function sortInStockSummaries(
+  summaries: DealSummary[],
+  sort: StockSort
+): DealSummary[] {
+  const copy = [...summaries];
+  if (sort === "default") return copy;
+  return copy.sort((a, b) => {
+    if (sort === "oldest") {
+      const daysDiff = b.aging.cashLockedDays - a.aging.cashLockedDays;
+      if (daysDiff !== 0) return daysDiff;
+      return (
+        new Date(a.deal.capitalOriginAt).getTime() -
+        new Date(b.deal.capitalOriginAt).getTime()
+      );
+    }
+    if (sort === "projected_net") {
+      return b.projectedProfit - a.projectedProfit;
+    }
+    return b.totalCost - a.totalCost;
   });
 }
 

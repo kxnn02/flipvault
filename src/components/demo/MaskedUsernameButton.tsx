@@ -31,8 +31,8 @@ export function MaskedUsernameButton({
       aria-pressed={isRevealed}
       className={
         compact
-          ? "min-h-[44px] px-2.5 rounded-xl fv-btn-secondary inline-flex items-center gap-1.5 text-xs fv-mono font-medium"
-          : "min-h-[44px] px-3 rounded-xl fv-btn-secondary inline-flex items-center gap-2 text-xs fv-mono font-semibold"
+          ? "min-h-[44px] px-2.5 rounded-full fv-btn-secondary inline-flex items-center gap-1.5 text-xs fv-mono font-medium"
+          : "min-h-[44px] px-3 rounded-full fv-btn-secondary inline-flex items-center gap-2 text-xs fv-mono font-semibold"
       }
       translate="no"
     >

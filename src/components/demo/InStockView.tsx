@@ -1,15 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy, LayoutGrid, List, Search, X } from "lucide-react";
+import { type RefObject, useState } from "react";
+import { Check, Copy, LayoutGrid, List, Plus, Search, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { filterInStockSummaries } from "@/lib/domain/calculations";
+import {
+  filterInStockSummaries,
+  sortInStockSummaries,
+} from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
 import { buildFbCaption } from "@/lib/domain/templates";
 import type {
   Deal,
   DealSummary,
   StockFilter,
+  StockSort,
   StockViewMode,
 } from "@/lib/domain/types";
 import { BANNER_CLASS } from "@/components/workspace/shared";
@@ -17,6 +21,7 @@ import { AgingPill } from "./AgingPill";
 import { MaskedUsernameButton } from "./MaskedUsernameButton";
 
 interface InStockViewProps {
+  mode?: "demo" | "live";
   summaries: DealSummary[];
   viewMode: StockViewMode;
   onChangeViewMode: (mode: StockViewMode) => void;
@@ -25,6 +30,8 @@ interface InStockViewProps {
   skinPreviewUrls?: Record<string, string>;
   onOpenDeal?: (dealId: string) => void;
   onCopyText?: (text: string, label: string) => void;
+  onQuickAddClick?: () => void;
+  searchInputRef?: RefObject<HTMLInputElement | null>;
 }
 
 const SPRING_TRANSITION = {
@@ -37,12 +44,22 @@ function findSkinPreviewUrl(
   deal: Deal,
   skinPreviewUrls?: Record<string, string>
 ): string | null {
-  const skin = deal.proofFiles.find((file) => file.category === "skin_image");
-  if (!skin) return null;
-  return skin.dataUrl ?? skinPreviewUrls?.[deal.id] ?? skin.previewUrl ?? null;
+  const skinFiles = deal.proofFiles.filter(
+    (file) => file.category === "skin_image"
+  );
+  if (skinFiles.length === 0) return null;
+  for (let i = skinFiles.length - 1; i >= 0; i -= 1) {
+    if (skinFiles[i].dataUrl) return skinFiles[i].dataUrl!;
+  }
+  if (skinPreviewUrls?.[deal.id]) return skinPreviewUrls[deal.id];
+  for (let i = skinFiles.length - 1; i >= 0; i -= 1) {
+    if (skinFiles[i].previewUrl) return skinFiles[i].previewUrl!;
+  }
+  return null;
 }
 
 export function InStockView({
+  mode = "demo",
   summaries,
   viewMode,
   onChangeViewMode,
@@ -51,11 +68,14 @@ export function InStockView({
   skinPreviewUrls,
   onOpenDeal,
   onCopyText,
+  onQuickAddClick,
+  searchInputRef,
 }: InStockViewProps) {
   const prefersReducedMotion = useReducedMotion();
   const [focusedViewAnnouncement, setFocusedViewAnnouncement] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StockFilter>("all");
+  const [sort, setSort] = useState<StockSort>("default");
 
   function handleSelectView(next: StockViewMode) {
     if (next === viewMode) return;
@@ -72,7 +92,10 @@ export function InStockView({
     (item) => item.missingSetup.length > 0
   ).length;
 
-  const filteredSummaries = filterInStockSummaries(summaries, query, filter);
+  const filteredSummaries = sortInStockSummaries(
+    filterInStockSummaries(summaries, query, filter),
+    sort
+  );
 
   const filterPills: Array<{ id: StockFilter; label: string; count: number }> = [
     { id: "all", label: "All", count: summaries.length },
@@ -146,6 +169,7 @@ export function InStockView({
             aria-hidden="true"
           />
           <input
+            ref={searchInputRef}
             type="search"
             aria-label="Search active stock"
             value={query}
@@ -165,37 +189,52 @@ export function InStockView({
           )}
         </div>
 
-        <div
-          role="group"
-          aria-label="Filter active stock"
-          className="flex flex-wrap gap-2"
-        >
-          {filterPills.map((pill) => {
-            const active = filter === pill.id;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFilter(pill.id)}
-                className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
-                style={
-                  active
-                    ? {
-                        backgroundColor: "var(--fv-accent-bg)",
-                        color: "var(--fv-accent-fg)",
-                      }
-                    : {
-                        backgroundColor: "var(--fv-surface)",
-                        color: "var(--fv-muted)",
-                      }
-                }
-              >
-                <span>{pill.label}</span>
-                <span className="fv-tabular opacity-80">{pill.count}</span>
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label="Filter active stock"
+            className="flex flex-wrap gap-2"
+          >
+            {filterPills.map((pill) => {
+              const active = filter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(pill.id)}
+                  className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+                  style={
+                    active
+                      ? {
+                          backgroundColor: "var(--fv-accent-bg)",
+                          color: "var(--fv-accent-fg)",
+                        }
+                      : {
+                          backgroundColor: "var(--fv-surface)",
+                          color: "var(--fv-muted)",
+                        }
+                  }
+                >
+                  <span>{pill.label}</span>
+                  <span className="fv-tabular opacity-80">{pill.count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <select
+            aria-label="Sort active stock"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as StockSort)}
+            className="min-h-[44px] px-3.5 rounded-full fv-surface text-xs font-semibold shrink-0"
+            style={{ color: "var(--fv-fg)" }}
+          >
+            <option value="default">Sort: Default</option>
+            <option value="oldest">Oldest first</option>
+            <option value="projected_net">Highest est. net</option>
+            <option value="buy_cost">Highest cost</option>
+          </select>
         </div>
       </div>
 
@@ -204,11 +243,26 @@ export function InStockView({
       </span>
 
       {summaries.length === 0 ? (
-        <div className="rounded-2xl fv-surface p-8 text-center space-y-2">
+        <div
+          data-testid="stock-empty-state"
+          className="rounded-2xl fv-surface p-8 text-center space-y-3"
+        >
           <div className="text-sm font-bold">No active stock</div>
           <p className="text-xs fv-muted">
-            Tap + to log a deal or Reset Demo to restore the seeded accounts.
+            {mode === "live"
+              ? "Add your first active account to track costs, proof packs, and aging."
+              : "Add a deal to get started or Reset Demo to restore the seeded accounts."}
           </p>
+          {onQuickAddClick && (
+            <button
+              type="button"
+              onClick={onQuickAddClick}
+              className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+              <span>Add Deal</span>
+            </button>
+          )}
         </div>
       ) : filteredSummaries.length === 0 ? (
         <div
@@ -250,9 +304,12 @@ export function InStockView({
                 data-testid={`deal-card-${deal.dealCode}`}
                 className="rounded-2xl fv-surface overflow-hidden flex flex-col"
               >
-                {/* Full-bleed DICE-inspired skin banner with floating pills */}
-                <div
-                  className={`relative h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between overflow-hidden`}
+                {/* Full-bleed DICE-inspired skin banner — directly tappable to open deal */}
+                <button
+                  type="button"
+                  onClick={() => onOpenDeal?.(deal.id)}
+                  aria-label={`Open ${deal.dealCode}`}
+                  className={`relative h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between overflow-hidden text-left fv-press cursor-pointer`}
                 >
                   {skinDataUrl && (
                     <>
@@ -262,21 +319,21 @@ export function InStockView({
                         alt={`${deal.dealCode} skin showcase`}
                         className="absolute inset-0 w-full h-full object-cover"
                       />
-                      <div
+                      <span
                         className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/35"
                         aria-hidden="true"
                       />
                     </>
                   )}
-                  <div className="relative z-10 flex items-center justify-between gap-2 w-full">
+                  <span className="relative z-10 flex items-center justify-between gap-2 w-full">
                     <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill">
                       {deal.currentRank}
                     </span>
                     <AgingPill aging={item.aging} onArtwork />
-                  </div>
+                  </span>
 
-                  <div className="relative z-10 w-full min-w-0">
-                    <div
+                  <span className="relative z-10 block w-full min-w-0">
+                    <span
                       className="text-xs text-white/85 font-medium fv-micro flex items-center gap-1.5 flex-wrap"
                       translate="no"
                     >
@@ -287,12 +344,12 @@ export function InStockView({
                           Traded from {deal.tradedFromCode}
                         </span>
                       )}
-                    </div>
-                    <h2 className="text-base font-bold text-white tracking-tight truncate mt-0.5">
-                      {deal.highlightNote || "Valorant Account"}
-                    </h2>
-                  </div>
-                </div>
+                    </span>
+                    <span className="block text-base font-bold text-white tracking-tight truncate mt-0.5">
+                      {deal.highlightNote || `${deal.dealCode} · ${deal.currentRank}`}
+                    </span>
+                  </span>
+                </button>
 
                 {/* Unified card body — zero nested cards, hairline divider only */}
                 <div className="p-4 space-y-3.5 flex-1 flex flex-col justify-between">
@@ -362,9 +419,12 @@ export function InStockView({
                     </div>
                   </div>
 
-                  {/* Verification flag strip + quick actions */}
+                  {/* Read-only verification metadata + quick copy */}
                   <div className="pt-3 border-t fv-divider space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <div
+                      data-testid={`deal-flags-${deal.dealCode}`}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                    >
                       {[
                         { label: "WTR", active: deal.flags.wtr },
                         { label: "Receipts", active: deal.flags.receipts },
@@ -372,23 +432,23 @@ export function InStockView({
                       ].map((flag) => (
                         <span
                           key={flag.label}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
-                          style={
-                            flag.active
-                              ? {
-                                  backgroundColor: "var(--fv-subtle)",
-                                  color: "var(--fv-fg)",
-                                }
-                              : {
-                                  backgroundColor: "transparent",
-                                  color: "var(--fv-muted)",
-                                }
-                          }
+                          className="inline-flex items-center gap-1 font-medium"
+                          style={{
+                            color: flag.active
+                              ? "var(--fv-fg)"
+                              : "var(--fv-muted)",
+                          }}
                         >
-                          {flag.active && (
+                          {flag.active ? (
                             <Check
                               className="w-3.5 h-3.5 shrink-0"
-                              strokeWidth={1.8}
+                              style={{ color: "var(--fv-green)" }}
+                              strokeWidth={2}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bg-current opacity-50 shrink-0"
                               aria-hidden="true"
                             />
                           )}
@@ -397,30 +457,18 @@ export function InStockView({
                       ))}
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyFb(deal)}
-                        className="flex-1 min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-                      >
-                        <Copy
-                          className="w-3.5 h-3.5 shrink-0"
-                          strokeWidth={1.8}
-                          aria-hidden="true"
-                        />
-                        <span>Copy FB</span>
-                      </button>
-                      {onOpenDeal && (
-                        <button
-                          type="button"
-                          onClick={() => onOpenDeal(deal.id)}
-                          aria-label={`Open ${deal.dealCode}`}
-                          className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold"
-                        >
-                          Open
-                        </button>
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyFb(deal)}
+                      className="w-full min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Copy
+                        className="w-3.5 h-3.5 shrink-0"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                      <span>Copy FB</span>
+                    </button>
                   </div>
                 </div>
               </article>
@@ -439,6 +487,7 @@ export function InStockView({
           {filteredSummaries.map((item) => {
             const { deal } = item;
             const isRevealed = Boolean(revealedIds[deal.id]);
+            const skinDataUrl = findSkinPreviewUrl(deal, skinPreviewUrls);
 
             return (
               <article
@@ -446,41 +495,53 @@ export function InStockView({
                 data-testid={`deal-compact-${deal.dealCode}`}
                 className="rounded-2xl fv-surface p-3.5 flex items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <button
-                    type="button"
-                    onClick={() => onOpenDeal?.(deal.id)}
-                    aria-label={`Open ${deal.dealCode}`}
-                    className={`w-14 h-14 rounded-xl ${BANNER_CLASS[deal.bannerVariant]} shrink-0 flex items-end justify-center p-1 fv-press`}
+                <button
+                  type="button"
+                  onClick={() => onOpenDeal?.(deal.id)}
+                  aria-label={`Open ${deal.dealCode}`}
+                  className="flex items-center gap-3 min-w-0 flex-1 min-h-[44px] text-left rounded-xl fv-press"
+                >
+                  <span
+                    className={`relative w-14 h-14 rounded-xl ${BANNER_CLASS[deal.bannerVariant]} shrink-0 flex items-end justify-center p-1 overflow-hidden`}
                   >
+                    {skinDataUrl && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- untouched original media */}
+                        <img
+                          src={skinDataUrl}
+                          alt={`${deal.dealCode} skin thumbnail`}
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                        <span
+                          className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"
+                          aria-hidden="true"
+                        />
+                      </>
+                    )}
                     <span
-                      className="text-[10px] leading-none font-bold px-1.5 py-0.5 rounded fv-glass-pill fv-mono whitespace-nowrap"
+                      className="relative z-10 text-[10px] leading-none font-bold px-1.5 py-0.5 rounded fv-glass-pill fv-mono whitespace-nowrap"
                       translate="no"
                     >
                       {deal.dealCode}
                     </span>
-                  </button>
+                  </span>
 
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenDeal?.(deal.id)}
-                        className="text-sm font-bold truncate text-left hover:underline"
-                      >
+                  <span className="block min-w-0 space-y-1">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-bold truncate">
                         {deal.currentRank}
-                      </button>
+                      </span>
                       <AgingPill aging={item.aging} />
-                    </div>
-                    <div className="text-xs fv-muted truncate">
-                      {deal.highlightNote || "Valorant Account"}
-                    </div>
-                    <div className="text-xs fv-tabular fv-muted">
+                    </span>
+                    <span className="block text-xs fv-muted truncate">
+                      {deal.highlightNote || `${deal.dealCode} · ${deal.currentRank}`}
+                    </span>
+                    <span className="block text-xs fv-tabular fv-muted">
                       Cost {formatPhp(item.totalCost)} to{" "}
                       {formatPhp(deal.targetSellPrice)}
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </button>
 
                 <div className="text-right shrink-0 flex flex-col items-end gap-1">
                   <div
@@ -499,7 +560,7 @@ export function InStockView({
                       type="button"
                       onClick={() => handleCopyFb(deal)}
                       aria-label={`Copy FB for ${deal.dealCode}`}
-                      className="min-h-[44px] px-2.5 rounded-xl fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1"
+                      className="min-h-[44px] px-2.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1"
                     >
                       <Copy
                         className="w-3.5 h-3.5 shrink-0"
