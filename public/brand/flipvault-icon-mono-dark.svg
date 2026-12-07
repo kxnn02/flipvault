@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="fv-mono-dark-title">
-  <title id="fv-mono-dark-title">FlipVault Logo Icon (Monochrome Dark)</title>
-  <g id="icon" fill="#0F172A">
-    <polygon points="15,9 55,9 55,49 43,37 43,21 27,21" />
-    <polygon points="49,55 9,55 9,15 21,27 21,43 37,43" opacity="0.55" />
-    <polygon points="32,25 39,32 32,39 25,32" />
-  </g>
-</svg>
