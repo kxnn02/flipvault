@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Upload } from "lucide-react";
 import {
   calculateProjectedProfit,
@@ -59,6 +59,7 @@ export function QuickAddSheet({
   const [showMore, setShowMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const usernameInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -130,12 +131,14 @@ export function QuickAddSheet({
     const trimmed = loginUsername.trim();
     if (!trimmed) {
       setErrorMsg("Riot login username is required.");
+      usernameInputRef.current?.focus();
       return;
     }
     if (usernameHistory.status === "duplicate_active") {
       setErrorMsg(
         `Already in stock as ${usernameHistory.dealCode}. Close it before re-adding.`
       );
+      usernameInputRef.current?.focus();
       return;
     }
     if (!buyPrice.trim() || !/^\d+$/.test(buyPrice.trim()) || buyNum <= 0) {
@@ -214,9 +217,7 @@ export function QuickAddSheet({
           <button
             type="submit"
             form="fv-quick-add-form"
-            disabled={
-              submitting || usernameHistory.status === "duplicate_active"
-            }
+            disabled={submitting}
             className="min-h-[48px] px-6 rounded-full fv-btn-primary text-sm font-bold disabled:opacity-50"
           >
             {submitting ? "Saving…" : "Save Deal"}
@@ -237,9 +238,13 @@ export function QuickAddSheet({
             Riot Login Username (no passwords)
           </label>
           <input
+            ref={usernameInputRef}
             id="qa-username"
             type="text"
             required
+            aria-invalid={
+              usernameHistory.status === "duplicate_active" || undefined
+            }
             spellCheck={false}
             autoCapitalize="none"
             autoCorrect="off"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Upload } from "lucide-react";
 import {
   calculateTotalCost,
@@ -63,6 +63,7 @@ export function RecordTradeSheet({
   const [showMore, setShowMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const incomingUsernameInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!outgoingDeal) return;
@@ -126,12 +127,14 @@ export function RecordTradeSheet({
     const trimmed = incomingUsername.trim();
     if (!trimmed) {
       setErrorMsg("Incoming Riot username is required.");
+      incomingUsernameInputRef.current?.focus();
       return;
     }
     if (usernameHistory.status === "duplicate_active") {
       setErrorMsg(
         `${trimmed} is already in stock as ${usernameHistory.dealCode}.`
       );
+      incomingUsernameInputRef.current?.focus();
       return;
     }
     setSubmitting(true);
@@ -211,9 +214,7 @@ export function RecordTradeSheet({
           <button
             type="submit"
             form="fv-record-trade-form"
-            disabled={
-              submitting || usernameHistory.status === "duplicate_active"
-            }
+            disabled={submitting}
             className="min-h-[48px] px-5 rounded-full fv-btn-primary text-sm font-bold disabled:opacity-50"
           >
             {submitting ? "Trading…" : "Confirm Trade"}
@@ -299,9 +300,13 @@ export function RecordTradeSheet({
               Incoming Riot Username
             </label>
             <input
+              ref={incomingUsernameInputRef}
               id="rt-incoming-username"
               type="text"
               required
+              aria-invalid={
+                usernameHistory.status === "duplicate_active" || undefined
+              }
               spellCheck={false}
               autoComplete="off"
               value={incomingUsername}

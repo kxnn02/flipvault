@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Archive,
   ArrowDown,
@@ -2320,43 +2321,46 @@ export function DealDetailView({
         )}
       </section>
 
-      {activePreview && (
-        <div
-          ref={previewDialogRef}
-          tabIndex={-1}
-          data-testid="proof-preview-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={previewTitleId}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 outline-none"
-          onClick={() => setActivePreview(null)}
-        >
+      {activePreview &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            className="relative max-w-4xl max-h-[90dvh] w-full flex flex-col items-center gap-3"
-            onClick={(e) => e.stopPropagation()}
+            ref={previewDialogRef}
+            tabIndex={-1}
+            data-testid="proof-preview-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={previewTitleId}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 outline-none"
+            onClick={() => setActivePreview(null)}
           >
-            <div className="w-full flex items-center justify-between gap-3 text-white">
-              <span id={previewTitleId} className="text-xs font-semibold truncate">
-                {activePreview.displayName}
-              </span>
-              <button
-                type="button"
-                aria-label="Close proof preview"
-                onClick={() => setActivePreview(null)}
-                className="min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center shrink-0 fv-press"
-              >
-                <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-              </button>
+            <div
+              className="relative max-w-4xl max-h-[90dvh] w-full flex flex-col items-center gap-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-full flex items-center justify-between gap-3 text-white">
+                <span id={previewTitleId} className="text-xs font-semibold truncate">
+                  {activePreview.displayName}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close proof preview"
+                  onClick={() => setActivePreview(null)}
+                  className="min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center shrink-0 fv-press"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element -- untouched original media */}
+              <img
+                src={activePreview.url}
+                alt={activePreview.displayName}
+                className="max-h-[80dvh] max-w-full rounded-xl object-contain"
+              />
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element -- untouched original media */}
-            <img
-              src={activePreview.url}
-              alt={activePreview.displayName}
-              className="max-h-[80dvh] max-w-full rounded-xl object-contain"
-            />
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
