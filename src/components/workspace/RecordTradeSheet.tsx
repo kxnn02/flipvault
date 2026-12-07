@@ -486,9 +486,7 @@ export function RecordTradeSheet({
                     className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs font-semibold inline-flex items-center justify-between gap-2 cursor-pointer fv-press focus-within:ring-2 focus-within:ring-[var(--fv-focus)] focus-within:ring-offset-2"
                   >
                     <span className="truncate">
-                      {skinFile
-                        ? skinFile.name
-                        : "Attach incoming skin image (optional)"}
+                      {skinFile ? skinFile.name : "Choose skin showcase image…"}
                     </span>
                     <Upload
                       className="w-4 h-4 shrink-0 fv-muted"

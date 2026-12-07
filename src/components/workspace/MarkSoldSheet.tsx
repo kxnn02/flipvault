@@ -44,7 +44,6 @@ function MarkSoldSheetContent({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!deal) return;
     const trimmedPrice = actualSellPrice.trim();
     if (!trimmedPrice) {
       setConfirmZeroSale(false);
@@ -83,7 +82,7 @@ function MarkSoldSheetContent({
 
   return (
     <DraggableSheet
-      open={Boolean(deal)}
+      open
       onClose={onClose}
       title={`Mark ${deal.dealCode} Sold`}
       subtitle={`Cost tied up: ${formatPhp(totalCost)}`}
@@ -191,7 +190,7 @@ function MarkSoldSheetContent({
               color: "var(--fv-amber)",
             }}
           >
-            <p>
+            <p className="fv-tabular">
               Sell price is ₱0 ({formatSignedPhp(realizedProfit)} net). Confirm
               only if this account was intentionally closed at ₱0.
             </p>
@@ -206,7 +205,7 @@ function MarkSoldSheetContent({
               <button
                 type="submit"
                 disabled={submitting}
-                className="min-h-[44px] px-4 rounded-full text-xs font-bold fv-press disabled:opacity-50"
+                className="min-h-[44px] px-4 rounded-full text-xs font-bold fv-tabular fv-press disabled:opacity-50"
                 style={{
                   backgroundColor: "var(--fv-red)",
                   color: "var(--fv-bg)",
