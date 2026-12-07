@@ -493,7 +493,7 @@ export function InStockView({
               <article
                 key={deal.id}
                 data-testid={`deal-compact-${deal.dealCode}`}
-                className="rounded-2xl fv-surface p-3.5 flex items-center justify-between gap-3"
+                className="rounded-2xl fv-surface p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3"
               >
                 <button
                   type="button"
@@ -526,7 +526,7 @@ export function InStockView({
                     </span>
                   </span>
 
-                  <span className="block min-w-0 space-y-1">
+                  <span className="block min-w-0 flex-1 space-y-1">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-bold truncate">
                         {deal.currentRank}
@@ -543,9 +543,9 @@ export function InStockView({
                   </span>
                 </button>
 
-                <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t fv-divider sm:pt-0 sm:border-t-0 sm:flex-col sm:items-end sm:text-right sm:gap-1 shrink-0">
                   <div
-                    className="text-sm font-bold fv-tabular"
+                    className="text-sm font-bold fv-tabular shrink-0"
                     style={{
                       color:
                         item.projectedProfit >= 0
@@ -555,7 +555,7 @@ export function InStockView({
                   >
                     {formatSignedPhp(item.projectedProfit)}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
                     <button
                       type="button"
                       onClick={() => handleCopyFb(deal)}

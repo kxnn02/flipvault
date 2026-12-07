@@ -17,7 +17,7 @@ export default async function LiveAppPage() {
     }
 
     return (
-      <div className="min-h-dvh fv-bg flex items-center justify-center p-5">
+      <main className="min-h-dvh fv-bg flex items-center justify-center p-5">
         <section className="max-w-md w-full rounded-2xl fv-surface p-6 space-y-4">
           <div
             className="w-12 h-12 rounded-2xl flex items-center justify-center"
@@ -26,7 +26,11 @@ export default async function LiveAppPage() {
               color: "var(--fv-red)",
             }}
           >
-            <ShieldAlert className="w-5 h-5" strokeWidth={1.8} />
+            <ShieldAlert
+              className="w-5 h-5"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
           </div>
           <h1 className="fv-h1 font-bold">Owner Access Only</h1>
           <p className="text-sm fv-muted leading-relaxed">
@@ -49,7 +53,7 @@ export default async function LiveAppPage() {
             </Link>
           </div>
         </section>
-      </div>
+      </main>
     );
   }
 

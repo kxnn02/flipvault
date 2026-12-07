@@ -313,12 +313,7 @@ export function WorkspaceApp({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      ) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey) {
         return;
       }
       if (isEditableElement(event.target)) return;
@@ -329,23 +324,27 @@ export function WorkspaceApp({
         return;
       }
 
-      if (event.key === "n" || event.key === "N") {
-        event.preventDefault();
-        setQuickAddOpen(true);
-        return;
-      }
+      if (event.altKey) {
+        const lowerKey = event.key.toLowerCase();
+        if (lowerKey === "n" || event.code === "KeyN") {
+          event.preventDefault();
+          setQuickAddOpen(true);
+          return;
+        }
 
-      if (event.key === "/") {
-        event.preventDefault();
-        if (
-          activeTab === "stock" &&
-          !selectedDealId &&
-          stockSearchInputRef.current
-        ) {
-          stockSearchInputRef.current.focus();
-        } else {
-          pendingSearchFocusRef.current = true;
-          navigateWorkspace("stock", null, "push");
+        if (event.key === "/" || event.code === "Slash") {
+          event.preventDefault();
+          if (
+            activeTab === "stock" &&
+            !selectedDealId &&
+            stockSearchInputRef.current
+          ) {
+            stockSearchInputRef.current.focus();
+          } else {
+            pendingSearchFocusRef.current = true;
+            navigateWorkspace("stock", null, "push");
+          }
+          return;
         }
         return;
       }

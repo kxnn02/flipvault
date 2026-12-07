@@ -149,7 +149,11 @@ export default async function PublicProofPage({
                 color: "var(--fv-red)",
               }}
             >
-              <ShieldOff className="w-5 h-5" strokeWidth={1.8} />
+              <ShieldOff
+                className="w-5 h-5"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
             </div>
             <h1 className="fv-h1 font-bold">Proof Link Unavailable</h1>
             <p className="text-sm fv-muted">
@@ -260,7 +264,11 @@ export default async function PublicProofPage({
                 }
               >
                 {flag.active && (
-                  <Check className="w-3.5 h-3.5" strokeWidth={1.8} />
+                  <Check
+                    className="w-3.5 h-3.5"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
                 )}
                 <span>{flag.label}</span>
               </span>

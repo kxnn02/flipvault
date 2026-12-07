@@ -23,11 +23,6 @@ export function MaskedUsernameButton({
     <button
       type="button"
       onClick={onToggle}
-      aria-label={
-        isRevealed
-          ? `Hide username for ${dealCode}`
-          : `Reveal username for ${dealCode}`
-      }
       aria-pressed={isRevealed}
       className={
         compact
@@ -37,6 +32,11 @@ export function MaskedUsernameButton({
       translate="no"
     >
       <span>{isRevealed ? loginUsername : maskedUsername}</span>
+      <span className="sr-only">
+        {isRevealed
+          ? `Hide username for ${dealCode}`
+          : `Reveal username for ${dealCode}`}
+      </span>
       {isRevealed ? (
         <EyeOff
           className="w-3.5 h-3.5 shrink-0"

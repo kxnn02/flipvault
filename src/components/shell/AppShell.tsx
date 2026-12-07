@@ -77,13 +77,13 @@ function DockNavButton({
       type="button"
       onClick={() => onSelect(id)}
       aria-current={isActive ? "page" : undefined}
-      className="flex-1 min-w-[54px] min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold fv-press"
+      className="flex-1 min-w-[44px] min-h-[48px] px-0.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold fv-press"
       style={{
         color: isActive ? "var(--fv-fg)" : "var(--fv-muted)",
       }}
     >
       <Icon className="w-5 h-5" strokeWidth={1.8} aria-hidden="true" />
-      <span>{mobileLabel}</span>
+      <span className="truncate max-w-full">{mobileLabel}</span>
     </button>
   );
 }
@@ -107,6 +107,13 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh fv-bg flex flex-col lg:flex-row">
+      <a
+        href="#workspace-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:min-h-[44px] focus:px-4 focus:rounded-full focus:inline-flex focus:items-center fv-btn-primary text-xs font-bold shadow-lg"
+      >
+        Skip to content
+      </a>
+
       {/* Desktop Left Sidebar (>= 1024px) */}
       <aside
         data-testid="desktop-sidebar"
@@ -279,7 +286,11 @@ export function AppShell({
         </header>
 
         {/* Active View Root */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-3 pb-32 lg:pb-12">
+        <main
+          id="workspace-main"
+          tabIndex={-1}
+          className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-3 pb-32 lg:pb-12 outline-none"
+        >
           {children}
         </main>
 
@@ -287,12 +298,12 @@ export function AppShell({
         <nav
           data-testid="mobile-dock"
           aria-label="Mobile navigation"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 px-4 pt-2 pointer-events-none"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 px-2 sm:px-4 pt-2 pointer-events-none"
           style={{
             paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))",
           }}
         >
-          <div className="pointer-events-auto max-w-md mx-auto fv-dock rounded-[26px] px-1.5 py-1.5 flex items-center justify-between gap-1">
+          <div className="pointer-events-auto max-w-md mx-auto fv-dock rounded-[26px] px-1 sm:px-1.5 py-1.5 flex items-center justify-between gap-0.5 sm:gap-1">
             {NAV_ITEMS.slice(0, 2).map((item) => (
               <DockNavButton
                 key={item.id}
@@ -326,7 +337,7 @@ export function AppShell({
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[calc(100vw-2rem)] max-w-sm flex justify-center"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[calc(100%-2rem)] max-w-sm flex justify-center"
         >
           {toastMessage && (
             <div

@@ -142,9 +142,14 @@ test.describe("Ticket #05: Overview, In Stock & AppShell ergonomics, contrast & 
     await expect(missingBadge).toBeVisible();
     await expect(missingBadge.locator("svg")).toHaveCount(1);
 
-    // 7. Desktop keyboard shortcuts: / focuses stock search, N opens Quick-Add, typing inside inputs is not hijacked
+    // 7. Desktop keyboard shortcuts require Alt modifier (WCAG 2.1.4): bare / and n do not fire; Alt+/ focuses stock search, Alt+N opens Quick-Add
     if (!isMobile) {
       await page.keyboard.press("/");
+      await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+      await page.keyboard.press("n");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await page.keyboard.press("Alt+/");
       const searchInput = page.getByRole("searchbox", {
         name: "Search active stock",
       });
@@ -155,10 +160,10 @@ test.describe("Ticket #05: Overview, In Stock & AppShell ergonomics, contrast & 
       await expect(searchInput).toHaveValue("n");
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
-      // Clear and blur search input, then press N to open Quick-Add
+      // Clear and blur search input, then press Alt+N to open Quick-Add
       await searchInput.fill("");
       await searchInput.blur();
-      await page.keyboard.press("n");
+      await page.keyboard.press("Alt+n");
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
