@@ -173,6 +173,7 @@ export function OverviewView({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
+                      role="img"
                       className="min-w-[36px] h-9 px-2 rounded-full shrink-0 inline-flex items-center justify-center gap-1 text-xs font-bold fv-tabular"
                       style={badgeStyle}
                       aria-label={

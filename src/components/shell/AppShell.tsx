@@ -247,8 +247,8 @@ export function AppShell({
                     }}
                     className="min-h-[44px] px-3.5 rounded-full text-xs font-bold fv-press"
                     style={{
-                      backgroundColor: "var(--fv-red)",
-                      color: "#FFFFFF",
+                      backgroundColor: "var(--fv-red-soft)",
+                      color: "var(--fv-red)",
                     }}
                   >
                     Confirm Reset

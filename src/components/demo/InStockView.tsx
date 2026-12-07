@@ -49,10 +49,13 @@ function findSkinPreviewUrl(
   );
   if (skinFiles.length === 0) return null;
   for (let i = skinFiles.length - 1; i >= 0; i -= 1) {
-    const url = skinFiles[i].dataUrl ?? skinFiles[i].previewUrl;
-    if (url) return url;
+    if (skinFiles[i].dataUrl) return skinFiles[i].dataUrl!;
   }
-  return skinPreviewUrls?.[deal.id] ?? null;
+  if (skinPreviewUrls?.[deal.id]) return skinPreviewUrls[deal.id];
+  for (let i = skinFiles.length - 1; i >= 0; i -= 1) {
+    if (skinFiles[i].previewUrl) return skinFiles[i].previewUrl!;
+  }
+  return null;
 }
 
 export function InStockView({
@@ -316,21 +319,21 @@ export function InStockView({
                         alt={`${deal.dealCode} skin showcase`}
                         className="absolute inset-0 w-full h-full object-cover"
                       />
-                      <div
+                      <span
                         className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/35"
                         aria-hidden="true"
                       />
                     </>
                   )}
-                  <div className="relative z-10 flex items-center justify-between gap-2 w-full">
+                  <span className="relative z-10 flex items-center justify-between gap-2 w-full">
                     <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill">
                       {deal.currentRank}
                     </span>
                     <AgingPill aging={item.aging} onArtwork />
-                  </div>
+                  </span>
 
-                  <div className="relative z-10 w-full min-w-0">
-                    <div
+                  <span className="relative z-10 block w-full min-w-0">
+                    <span
                       className="text-xs text-white/85 font-medium fv-micro flex items-center gap-1.5 flex-wrap"
                       translate="no"
                     >
@@ -341,11 +344,11 @@ export function InStockView({
                           Traded from {deal.tradedFromCode}
                         </span>
                       )}
-                    </div>
-                    <h2 className="text-base font-bold text-white tracking-tight truncate mt-0.5">
+                    </span>
+                    <span className="block text-base font-bold text-white tracking-tight truncate mt-0.5">
                       {deal.highlightNote || `${deal.dealCode} · ${deal.currentRank}`}
-                    </h2>
-                  </div>
+                    </span>
+                  </span>
                 </button>
 
                 {/* Unified card body — zero nested cards, hairline divider only */}
@@ -434,7 +437,6 @@ export function InStockView({
                             color: flag.active
                               ? "var(--fv-fg)"
                               : "var(--fv-muted)",
-                            opacity: flag.active ? 1 : 0.65,
                           }}
                         >
                           {flag.active ? (
@@ -499,7 +501,7 @@ export function InStockView({
                   aria-label={`Open ${deal.dealCode}`}
                   className="flex items-center gap-3 min-w-0 flex-1 min-h-[44px] text-left rounded-xl fv-press"
                 >
-                  <div
+                  <span
                     className={`relative w-14 h-14 rounded-xl ${BANNER_CLASS[deal.bannerVariant]} shrink-0 flex items-end justify-center p-1 overflow-hidden`}
                   >
                     {skinDataUrl && (
@@ -510,7 +512,7 @@ export function InStockView({
                           alt={`${deal.dealCode} skin thumbnail`}
                           className="absolute inset-0 w-full h-full object-cover"
                         />
-                        <div
+                        <span
                           className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"
                           aria-hidden="true"
                         />
@@ -522,23 +524,23 @@ export function InStockView({
                     >
                       {deal.dealCode}
                     </span>
-                  </div>
+                  </span>
 
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="block min-w-0 space-y-1">
+                    <span className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-bold truncate">
                         {deal.currentRank}
                       </span>
                       <AgingPill aging={item.aging} />
-                    </div>
-                    <div className="text-xs fv-muted truncate">
+                    </span>
+                    <span className="block text-xs fv-muted truncate">
                       {deal.highlightNote || `${deal.dealCode} · ${deal.currentRank}`}
-                    </div>
-                    <div className="text-xs fv-tabular fv-muted">
+                    </span>
+                    <span className="block text-xs fv-tabular fv-muted">
                       Cost {formatPhp(item.totalCost)} to{" "}
                       {formatPhp(deal.targetSellPrice)}
-                    </div>
-                  </div>
+                    </span>
+                  </span>
                 </button>
 
                 <div className="text-right shrink-0 flex flex-col items-end gap-1">
