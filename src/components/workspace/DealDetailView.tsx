@@ -851,7 +851,6 @@ export function DealDetailView({
                 {
                   id: "fb",
                   label: "FB Post",
-                  busyLabel: "Copying…",
                   Icon: Copy,
                   onClick: () =>
                     void onCopyText(
@@ -900,7 +899,7 @@ export function DealDetailView({
                       )}
                     </span>
                     <span className="text-xs font-semibold">
-                      {isBusy ? busyLabel : label}
+                      {isBusy && busyLabel ? busyLabel : label}
                     </span>
                   </button>
                 );
@@ -1213,40 +1212,40 @@ export function DealDetailView({
       {/* Inline Deal & Bound Email Editor */}
       <section className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            aria-expanded={showDetailsSection}
-            onClick={() => setShowDetailsSection((prev) => !prev)}
-            className="min-h-[44px] -ml-1.5 px-1.5 rounded-xl inline-flex items-center gap-2 text-left fv-press"
-          >
-            <h2 className="text-sm font-bold tracking-tight">
-              Credentials & Listing Details
-            </h2>
-            {isDetailsDirty && (
-              <span
-                className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                style={{
-                  backgroundColor: "var(--fv-amber-soft)",
-                  color: "var(--fv-amber)",
-                }}
-              >
-                Unsaved
-              </span>
-            )}
-            {showDetailsSection ? (
-              <ChevronUp
-                className="w-4 h-4 fv-muted shrink-0"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            ) : (
-              <ChevronDown
-                className="w-4 h-4 fv-muted shrink-0"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            )}
-          </button>
+          <h2 className="text-sm font-bold tracking-tight">
+            <button
+              type="button"
+              aria-expanded={showDetailsSection}
+              onClick={() => setShowDetailsSection((prev) => !prev)}
+              className="min-h-[44px] -ml-1.5 px-1.5 rounded-xl inline-flex items-center gap-2 text-left fv-press"
+            >
+              <span>Credentials & Listing Details</span>
+              {!showDetailsSection && isDetailsDirty && (
+                <span
+                  className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor: "var(--fv-amber-soft)",
+                    color: "var(--fv-amber)",
+                  }}
+                >
+                  Unsaved
+                </span>
+              )}
+              {showDetailsSection ? (
+                <ChevronUp
+                  className="w-4 h-4 fv-muted shrink-0"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronDown
+                  className="w-4 h-4 fv-muted shrink-0"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          </h2>
           <MaskedUsernameButton
             dealCode={deal.dealCode}
             loginUsername={deal.loginUsername}
@@ -1756,35 +1755,35 @@ export function DealDetailView({
         data-testid="owner-chain-section"
         className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4"
       >
-        <button
-          type="button"
-          aria-expanded={showOwnerChainSection}
-          onClick={() => setShowOwnerChainSection((prev) => !prev)}
-          className="w-full min-h-[44px] -my-1 flex items-center justify-between gap-2 text-left fv-press"
-        >
-          <h2 className="text-sm font-bold tracking-tight">
-            Owner Chain (1st Owner → Current)
-          </h2>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs fv-muted fv-tabular">
-              {ownerEntries.length}{" "}
-              {ownerEntries.length === 1 ? "owner" : "owners"}
+        <h2 className="text-sm font-bold tracking-tight">
+          <button
+            type="button"
+            aria-expanded={showOwnerChainSection}
+            onClick={() => setShowOwnerChainSection((prev) => !prev)}
+            className="w-full min-h-[44px] -my-1 flex items-center justify-between gap-2 text-left fv-press"
+          >
+            <span>Owner Chain (1st Owner → Current)</span>
+            <span className="flex items-center gap-2 shrink-0">
+              <span className="text-xs font-normal fv-muted fv-tabular">
+                {ownerEntries.length}{" "}
+                {ownerEntries.length === 1 ? "owner" : "owners"}
+              </span>
+              {showOwnerChainSection ? (
+                <ChevronUp
+                  className="w-4 h-4 fv-muted"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronDown
+                  className="w-4 h-4 fv-muted"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              )}
             </span>
-            {showOwnerChainSection ? (
-              <ChevronUp
-                className="w-4 h-4 fv-muted"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            ) : (
-              <ChevronDown
-                className="w-4 h-4 fv-muted"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            )}
-          </div>
-        </button>
+          </button>
+        </h2>
 
         {showOwnerChainSection && (
           <>
@@ -2022,33 +2021,35 @@ export function DealDetailView({
 
       {/* Proof Pack Vault Gallery */}
       <section className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4">
-        <button
-          type="button"
-          aria-expanded={showProofVaultSection}
-          onClick={() => setShowProofVaultSection((prev) => !prev)}
-          className="w-full min-h-[44px] -my-1 flex items-center justify-between gap-2 text-left fv-press"
-        >
-          <h2 className="text-sm font-bold tracking-tight">Proof Pack Vault</h2>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs fv-muted fv-tabular">
-              {deal.proofFiles.length}{" "}
-              {deal.proofFiles.length === 1 ? "file" : "files"}
+        <h2 className="text-sm font-bold tracking-tight">
+          <button
+            type="button"
+            aria-expanded={showProofVaultSection}
+            onClick={() => setShowProofVaultSection((prev) => !prev)}
+            className="w-full min-h-[44px] -my-1 flex items-center justify-between gap-2 text-left fv-press"
+          >
+            <span>Proof Pack Vault</span>
+            <span className="flex items-center gap-2 shrink-0">
+              <span className="text-xs font-normal fv-muted fv-tabular">
+                {deal.proofFiles.length}{" "}
+                {deal.proofFiles.length === 1 ? "file" : "files"}
+              </span>
+              {showProofVaultSection ? (
+                <ChevronUp
+                  className="w-4 h-4 fv-muted"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronDown
+                  className="w-4 h-4 fv-muted"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              )}
             </span>
-            {showProofVaultSection ? (
-              <ChevronUp
-                className="w-4 h-4 fv-muted"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            ) : (
-              <ChevronDown
-                className="w-4 h-4 fv-muted"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            )}
-          </div>
-        </button>
+          </button>
+        </h2>
 
         {showProofVaultSection && (
           <>

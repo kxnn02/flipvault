@@ -113,12 +113,13 @@ test.describe("UX Hardening #03 — Deal Detail calm layout, live breakdown prev
   }, testInfo) => {
     const isMobile = testInfo.project.name.includes("mobile");
 
-    // Force clipboard write failure to verify honest error toast
+    // Force clipboard write delay + failure to verify both loading feedback and honest error toast
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "clipboard", {
         configurable: true,
         value: {
           writeText: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 250));
             throw new DOMException("Permission denied", "NotAllowedError");
           },
         },
@@ -132,7 +133,17 @@ test.describe("UX Hardening #03 — Deal Detail calm layout, live breakdown prev
     const detail = page.getByTestId("deal-detail-FV-012");
     await expect(detail).toBeVisible();
 
-    // 1. Clipboard failure reports error toast instead of falsely claiming success
+    // 1. Triggering 24h Link shows active loading feedback & disabled handover state while running
+    const linkBtn = detail.getByRole("button", { name: "24h Link" });
+    await linkBtn.click();
+    const busyLinkBtn = detail.getByRole("button", { name: "Creating…" });
+    await expect(busyLinkBtn).toBeVisible();
+    await expect(busyLinkBtn).toHaveAttribute("aria-busy", "true");
+    await expect(busyLinkBtn).toBeDisabled();
+    await expect(detail.getByRole("button", { name: "ZIP Pack" })).toBeDisabled();
+    await expect(detail.getByTestId("active-share-link-bar")).toBeVisible();
+
+    // 2. Clipboard failure reports error toast instead of falsely claiming success
     await detail.getByRole("button", { name: "FB Post" }).click();
     const toast = page.getByRole("status");
     await expect(toast).toContainText(/could not copy/i);
