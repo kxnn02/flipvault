@@ -23,7 +23,7 @@ describe("Ticket #02: Accessible username reveal, PWA manifest & AppShell landma
     expect(maskedHtml).not.toContain("aria-label=");
     expect(maskedHtml).toContain('aria-pressed="false"');
     expect(maskedHtml).toMatch(
-      /<span>va••••92<\/span><span class="sr-only">Reveal username for FV-012<\/span>/
+      /<span>va••••92<\/span><span class="sr-only"> Reveal username for FV-012<\/span>/
     );
 
     const revealedHtml = renderToStaticMarkup(
@@ -39,7 +39,7 @@ describe("Ticket #02: Accessible username reveal, PWA manifest & AppShell landma
     expect(revealedHtml).not.toContain("aria-label=");
     expect(revealedHtml).toContain('aria-pressed="true"');
     expect(revealedHtml).toMatch(
-      /<span>val_kuro92<\/span><span class="sr-only">Hide username for FV-012<\/span>/
+      /<span>val_kuro92<\/span><span class="sr-only"> Hide username for FV-012<\/span>/
     );
   });
 

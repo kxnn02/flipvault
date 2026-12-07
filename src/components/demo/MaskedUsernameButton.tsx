@@ -34,8 +34,8 @@ export function MaskedUsernameButton({
       <span>{isRevealed ? loginUsername : maskedUsername}</span>
       <span className="sr-only">
         {isRevealed
-          ? `Hide username for ${dealCode}`
-          : `Reveal username for ${dealCode}`}
+          ? ` Hide username for ${dealCode}`
+          : ` Reveal username for ${dealCode}`}
       </span>
       {isRevealed ? (
         <EyeOff
