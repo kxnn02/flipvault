@@ -4,6 +4,7 @@ Mobile-first gaming asset flip & proof-pack tracker (Next.js App Router, TypeScr
 
 ## Context pointers
 
+- **Ponytail mode (`ultra`)**: `PONYTAIL MODE ACTIVE — level: ultra` for this repository (full ruleset in `.agents/rules/ponytail.md`).
 - **Requirements & formulas**: Read `docs/PRD.md` before changing financial math, trade/refund flows, privacy visibility, or database schema.
 - **UI & motion**: Load `.agents/skills/flipvault-design/SKILL.md` (Wise × DICE × Tiimo, Apple Light default + OLED Dark switch) before building or editing any UI component or screen. Figma source: `https://www.figma.com/design/TxUhJqNO9hx5TBUiz3IIbB`.
 
