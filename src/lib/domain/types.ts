@@ -12,6 +12,23 @@ export type StockSort = "default" | "oldest" | "projected_net" | "buy_cost";
 
 export type HistoryFilter = "all" | "sold" | "traded" | "refunded";
 
+export type HistoryMonthKey = `${number}-${string}`;
+
+export type HistoryPeriodFilter =
+  | "all"
+  | "this_month"
+  | "last_30d"
+  | HistoryMonthKey;
+
+export interface HistoryRollup {
+  count: number;
+  totalRealizedProfit: number;
+  soldCount: number;
+  tradedCount: number;
+  refundedCount: number;
+  totalRefundImpact: number;
+}
+
 export type ThemeMode = "light" | "dark";
 
 export const VALORANT_RANKS = [

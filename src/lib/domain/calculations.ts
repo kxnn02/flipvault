@@ -5,6 +5,8 @@ import type {
   Deal,
   DealSummary,
   HistoryFilter,
+  HistoryPeriodFilter,
+  HistoryRollup,
   OverviewMetrics,
   StockFilter,
   StockSort,
@@ -15,6 +17,100 @@ import type {
 import { maskUsername } from "./format";
 
 const MS_PER_DAY = 86_400_000;
+const PHT_OFFSET_MS = 8 * 3_600_000;
+const MONTH_SHORT_LABELS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+export function toPhtMonthKey(isoTimestamp: string): string | null {
+  const ms = new Date(isoTimestamp).getTime();
+  if (Number.isNaN(ms)) return null;
+  const pht = new Date(ms + PHT_OFFSET_MS);
+  const year = pht.getUTCFullYear();
+  const month = String(pht.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+export function formatPhtMonthLabel(monthKey: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  if (!match) return monthKey;
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  if (monthIndex < 0 || monthIndex > 11) return monthKey;
+  return `${MONTH_SHORT_LABELS[monthIndex]} ${year}`;
+}
+
+function matchesOwnerChainOrEmail(
+  deal: Pick<Deal, "boundEmail" | "ownerChain">,
+  q: string
+): boolean {
+  if (deal.boundEmail.toLowerCase().includes(q)) return true;
+  return deal.ownerChain.some(
+    (entry) =>
+      entry.ownerName.toLowerCase().includes(q) ||
+      entry.fbProfileUrl.toLowerCase().includes(q)
+  );
+}
+
+export function matchesHistoryPeriod(
+  deal: Pick<ClosedDeal, "closedAt">,
+  period: HistoryPeriodFilter,
+  now: Date = new Date()
+): boolean {
+  if (period === "all") return true;
+  if (!deal.closedAt) return false;
+  const closedMs = new Date(deal.closedAt).getTime();
+  if (Number.isNaN(closedMs)) return false;
+
+  if (period === "this_month") {
+    return toPhtMonthKey(deal.closedAt) === toPhtMonthKey(now.toISOString());
+  }
+  if (period === "last_30d") {
+    return closedMs >= now.getTime() - 30 * MS_PER_DAY;
+  }
+  return toPhtMonthKey(deal.closedAt) === period;
+}
+
+export function calculateHistoryRollup(deals: ClosedDeal[]): HistoryRollup {
+  let totalRealizedProfit = 0;
+  let soldCount = 0;
+  let tradedCount = 0;
+  let refundedCount = 0;
+  let totalRefundImpact = 0;
+
+  for (const deal of deals) {
+    const realized = calculateRealizedProfit(deal) ?? 0;
+    totalRealizedProfit += realized;
+    if (deal.status === "sold") {
+      soldCount += 1;
+    } else if (deal.status === "traded") {
+      tradedCount += 1;
+    } else if (deal.status === "refunded") {
+      refundedCount += 1;
+      totalRefundImpact += realized;
+    }
+  }
+
+  return {
+    count: deals.length,
+    totalRealizedProfit,
+    soldCount,
+    tradedCount,
+    refundedCount,
+    totalRefundImpact,
+  };
+}
 
 export function isClosedDeal(deal: Deal): deal is ClosedDeal {
   return deal.status !== "in_stock";
@@ -348,7 +444,8 @@ export function filterInStockSummaries(
       deal.currentRank.toLowerCase().includes(q) ||
       deal.peakRank.toLowerCase().includes(q) ||
       deal.highlightNote.toLowerCase().includes(q) ||
-      deal.loginUsername.toLowerCase().includes(q)
+      deal.loginUsername.toLowerCase().includes(q) ||
+      matchesOwnerChainOrEmail(deal, q)
     );
   });
 }
@@ -378,11 +475,16 @@ export function sortInStockSummaries(
 export function filterClosedDeals(
   deals: ClosedDeal[],
   query: string,
-  filter: HistoryFilter
+  filter: HistoryFilter,
+  period: HistoryPeriodFilter = "all",
+  now: Date = new Date()
 ): ClosedDeal[] {
   const q = query.trim().toLowerCase();
   return deals.filter((deal) => {
     if (filter !== "all" && deal.status !== filter) {
+      return false;
+    }
+    if (!matchesHistoryPeriod(deal, period, now)) {
       return false;
     }
     if (!q) return true;
@@ -394,7 +496,8 @@ export function filterClosedDeals(
       deal.highlightNote.toLowerCase().includes(q) ||
       deal.loginUsername.toLowerCase().includes(q) ||
       (deal.tradeNote ?? "").toLowerCase().includes(q) ||
-      (deal.refundNote ?? "").toLowerCase().includes(q)
+      (deal.refundNote ?? "").toLowerCase().includes(q) ||
+      matchesOwnerChainOrEmail(deal, q)
     );
   });
 }

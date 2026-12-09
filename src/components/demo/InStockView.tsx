@@ -163,10 +163,10 @@ export function InStockView({
           <input
             ref={searchInputRef}
             type="search"
-            aria-label="Search active stock"
+            aria-label="Search active stock by deal code, rank, skin, username, email, or owner"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search deal code, rank, skin, or username…"
+            placeholder="Search code, rank, skin, user, email, or owner…"
             className="w-full min-h-[44px] pl-10 pr-10 rounded-xl fv-surface text-sm"
           />
           {query && (

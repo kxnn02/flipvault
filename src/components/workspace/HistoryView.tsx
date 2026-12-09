@@ -4,20 +4,26 @@ import { useState } from "react";
 import { ChevronRight, Search, X } from "lucide-react";
 import {
   calculateDealTurnDays,
+  calculateHistoryRollup,
   calculateRealizedProfit,
   calculateTotalCost,
   filterClosedDeals,
+  formatPhtMonthLabel,
 } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
 import type {
   ClosedDeal,
   ClosedDealStatus,
   HistoryFilter,
+  HistoryMonthKey,
+  HistoryPeriodFilter,
 } from "@/lib/domain/types";
 
 interface HistoryViewProps {
   closedDeals: ClosedDeal[];
   onOpenDeal: (dealId: string) => void;
+  activeMonth?: HistoryMonthKey | null;
+  onClearActiveMonth?: () => void;
 }
 
 const STATUS_LABELS: Record<ClosedDealStatus, string> = {
@@ -33,9 +39,30 @@ const FILTERS: Array<{ id: HistoryFilter; label: string }> = [
   { id: "refunded", label: "Refunded" },
 ];
 
-export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
+const PERIOD_FILTERS: Array<{
+  id: Extract<HistoryPeriodFilter, "all" | "this_month" | "last_30d">;
+  label: string;
+}> = [
+  { id: "all", label: "All Time" },
+  { id: "this_month", label: "This Month" },
+  { id: "last_30d", label: "Last 30d" },
+];
+
+export function HistoryView({
+  closedDeals,
+  onOpenDeal,
+  activeMonth = null,
+  onClearActiveMonth,
+}: HistoryViewProps) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<HistoryFilter>("all");
+  const [period, setPeriod] = useState<HistoryPeriodFilter>("all");
+
+  const effectivePeriod: HistoryPeriodFilter = activeMonth ?? period;
+  const isSpecificMonth =
+    effectivePeriod !== "all" &&
+    effectivePeriod !== "this_month" &&
+    effectivePeriod !== "last_30d";
 
   const counts: Record<HistoryFilter, number> = {
     all: closedDeals.length,
@@ -44,7 +71,22 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
     refunded: closedDeals.filter((d) => d.status === "refunded").length,
   };
 
-  const visible = filterClosedDeals(closedDeals, query, filter);
+  const visible = filterClosedDeals(closedDeals, query, filter, effectivePeriod);
+  const rollup = calculateHistoryRollup(visible);
+
+  function handleSelectPeriod(
+    next: Extract<HistoryPeriodFilter, "all" | "this_month" | "last_30d">
+  ) {
+    onClearActiveMonth?.();
+    setPeriod(next);
+  }
+
+  function handleResetFilters() {
+    setQuery("");
+    setFilter("all");
+    setPeriod("all");
+    onClearActiveMonth?.();
+  }
 
   return (
     <div className="space-y-4">
@@ -64,10 +106,10 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
           />
           <input
             type="search"
-            aria-label="Search history"
+            aria-label="Search history by deal code, rank, skin, username, email, owner, or note"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search deal code, rank, skin, username, or note…"
+            placeholder="Search code, rank, skin, user, email, owner, or note…"
             className="w-full min-h-[44px] pl-10 pr-10 rounded-xl fv-surface text-sm"
           />
           {query && (
@@ -114,6 +156,54 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
             );
           })}
         </div>
+
+        <div
+          role="group"
+          aria-label="Filter history period"
+          className="flex flex-wrap gap-2"
+        >
+          {PERIOD_FILTERS.map((item) => {
+            const active = effectivePeriod === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleSelectPeriod(item.id)}
+                className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+                style={
+                  active
+                    ? {
+                        backgroundColor: "var(--fv-accent-bg)",
+                        color: "var(--fv-accent-fg)",
+                      }
+                    : {
+                        backgroundColor: "var(--fv-surface)",
+                        color: "var(--fv-muted)",
+                      }
+                }
+              >
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+          {isSpecificMonth && (
+            <button
+              type="button"
+              data-testid="history-month-chip"
+              aria-label={`Clear ${formatPhtMonthLabel(effectivePeriod)} month filter`}
+              onClick={() => handleSelectPeriod("all")}
+              className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+              style={{
+                backgroundColor: "var(--fv-accent-bg)",
+                color: "var(--fv-accent-fg)",
+              }}
+            >
+              <span>{formatPhtMonthLabel(effectivePeriod)}</span>
+              <X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       {closedDeals.length === 0 ? (
@@ -134,20 +224,60 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
           <div className="text-sm font-bold">No matching closed deals</div>
           <button
             type="button"
-            onClick={() => {
-              setQuery("");
-              setFilter("all");
-            }}
+            onClick={handleResetFilters}
             className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold"
           >
             Reset filters
           </button>
         </div>
       ) : (
-        <div
-          data-testid="history-list"
-          className="rounded-2xl fv-surface fv-divide-y overflow-hidden"
-        >
+        <div className="space-y-3">
+          <div
+            data-testid="history-rollup-bar"
+            className="rounded-2xl fv-surface px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
+          >
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs fv-muted min-w-0">
+              <span className="font-semibold fv-fg fv-tabular">
+                {rollup.count} {rollup.count === 1 ? "deal" : "deals"}
+              </span>
+              {rollup.refundedCount > 0 && (
+                <span className="fv-tabular">
+                  · Refunds{" "}
+                  <span
+                    className="font-semibold"
+                    style={{
+                      color:
+                        rollup.totalRefundImpact < 0
+                          ? "var(--fv-red)"
+                          : "var(--fv-green)",
+                    }}
+                  >
+                    {formatSignedPhp(rollup.totalRefundImpact)}
+                  </span>
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 text-xs shrink-0">
+              <span className="fv-muted">Realized net</span>
+              <span
+                data-testid="history-rollup-net"
+                className="text-sm font-bold fv-tabular"
+                style={{
+                  color:
+                    rollup.totalRealizedProfit >= 0
+                      ? "var(--fv-green)"
+                      : "var(--fv-red)",
+                }}
+              >
+                {formatSignedPhp(rollup.totalRealizedProfit)}
+              </span>
+            </div>
+          </div>
+
+          <div
+            data-testid="history-list"
+            className="rounded-2xl fv-surface fv-divide-y overflow-hidden"
+          >
           {visible.map((deal) => {
             const totalCost = calculateTotalCost(deal);
             const realized = calculateRealizedProfit(deal);
@@ -234,6 +364,7 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
               </button>
             );
           })}
+          </div>
         </div>
       )}
     </div>
