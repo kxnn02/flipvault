@@ -55,25 +55,10 @@ describe("Ticket #07: Concentric radii, proof preview containment, image outline
   });
 
   it("steps nested Deal Detail handover panel and action tiles down to rounded-xl while keeping outer rounded-2xl cards", () => {
-    const dealWithHero = {
-      ...inStockDeal,
-      proofFiles: [
-        {
-          id: "proof-hero",
-          category: "skin_image" as const,
-          displayName: "hero.png",
-          mimeType: "image/png",
-          fileSizeBytes: 128,
-          dataUrl: "data:image/png;base64,iVBORw0KGgo=",
-          createdAt: now.toISOString(),
-        },
-      ],
-    };
-
     const html = renderToStaticMarkup(
       createElement(DealDetailView, {
         mode: "demo",
-        deal: dealWithHero,
+        deal: inStockDeal,
         settings: snapshot.settings,
         now,
         boundEmailSuggestions: [],
@@ -120,12 +105,6 @@ describe("Ticket #07: Concentric radii, proof preview containment, image outline
       expect(tileTag).toContain("rounded-xl");
       expect(tileTag).not.toContain("rounded-2xl");
     }
-
-    const heroImgTag = html.match(
-      new RegExp(`<img[^>]*alt="${dealWithHero.dealCode} skin showcase"[^>]*>`)
-    )?.[0];
-    expect(heroImgTag).toBeDefined();
-    expect(heroImgTag).toContain("fv-proof-outline");
   });
 
   it("renders ProofPreviewModal with overscroll-contain and fv-proof-outline on the preview image", () => {

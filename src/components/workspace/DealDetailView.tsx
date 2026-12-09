@@ -453,9 +453,7 @@ export function DealDetailView({
   const realizedProfit = calculateRealizedProfit(previewDeal);
   const quickPickEmails = boundEmailSuggestions.slice(0, 4);
   const skinProof = deal.proofFiles.find((f) => f.category === "skin_image");
-  const heroImageUrl = skinProof
-    ? (previewUrls[skinProof.id] ?? skinProof.dataUrl)
-    : undefined;
+  const heroImageUrl = skinProof ? previewUrls[skinProof.id] : undefined;
 
   const activeShareLink = shareLinks.find(
     (link) => !link.revokedAt && new Date(link.expiresAt) > now
