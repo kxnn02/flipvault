@@ -117,30 +117,68 @@ test.describe("Ticket #06: Sheet presence exits, instant stock switching, compos
     const openPanelBox = await qaPanel.boundingBox();
     expect(openPanelBox).not.toBeNull();
 
-    // Close via button: observe active exit transition before unmount
-    await qaSheet.getByRole("button", { name: "Close Quick Add Deal" }).click();
-    await page.waitForTimeout(30);
-    await expect(qaSheet).toHaveCount(1);
-    const exitState = await qaSheet.evaluate((el) => {
-      const panel = el.querySelector('[data-testid="sheet-panel"]') as HTMLElement | null;
-      const backdrop = el.querySelector('[data-testid="sheet-backdrop"]') as HTMLElement | null;
-      return {
-        ariaHidden: el.getAttribute("aria-hidden"),
-        role: el.getAttribute("role"),
-        panelOpacity: panel ? parseFloat(window.getComputedStyle(panel).opacity) : null,
-        panelY: panel ? panel.getBoundingClientRect().y : null,
-        panelTransform: panel ? window.getComputedStyle(panel).transform : null,
-        backdropOpacity: backdrop ? parseFloat(window.getComputedStyle(backdrop).opacity) : null,
-      };
+    // Close via button: sample rAF frames during exit before unmount
+    const exitFrames = await page.evaluate(() => {
+      return new Promise<
+        Array<{
+          ariaHidden: string | null;
+          role: string | null;
+          panelOpacity: number;
+          panelY: number;
+          panelTransform: string;
+          backdropOpacity: number;
+        }>
+      >((resolve) => {
+        const sheet = document.querySelector('[data-testid="quick-add-sheet"]') as HTMLElement;
+        const btn = sheet.querySelector('button[aria-label="Close Quick Add Deal"]') as HTMLButtonElement;
+        const frames: Array<{
+          ariaHidden: string | null;
+          role: string | null;
+          panelOpacity: number;
+          panelY: number;
+          panelTransform: string;
+          backdropOpacity: number;
+        }> = [];
+        btn.click();
+
+        function tick() {
+          const current = document.querySelector('[data-testid="quick-add-sheet"]') as HTMLElement | null;
+          if (!current) {
+            resolve(frames);
+            return;
+          }
+          const panel = current.querySelector('[data-testid="sheet-panel"]') as HTMLElement | null;
+          const backdrop = current.querySelector('[data-testid="sheet-backdrop"]') as HTMLElement | null;
+          if (panel && backdrop) {
+            frames.push({
+              ariaHidden: current.getAttribute("aria-hidden"),
+              role: current.getAttribute("role"),
+              panelOpacity: parseFloat(window.getComputedStyle(panel).opacity),
+              panelY: panel.getBoundingClientRect().y,
+              panelTransform: window.getComputedStyle(panel).transform,
+              backdropOpacity: parseFloat(window.getComputedStyle(backdrop).opacity),
+            });
+          }
+          if (frames.length > 60) {
+            resolve(frames);
+            return;
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
     });
-    expect(exitState.ariaHidden).toBe("true");
-    expect(exitState.role).toBeNull();
-    expect(exitState.backdropOpacity).toBeLessThan(1);
-    expect(exitState.panelOpacity).toBeLessThan(1);
+
+    expect(exitFrames.length).toBeGreaterThanOrEqual(2);
+    const midFrame = exitFrames.find((f) => f.panelOpacity > 0 && f.panelOpacity < 1);
+    expect(midFrame).toBeDefined();
+    expect(midFrame!.ariaHidden).toBe("true");
+    expect(midFrame!.role).toBeNull();
+    expect(midFrame!.backdropOpacity).toBeLessThan(1);
     if (isMobile) {
-      expect(exitState.panelY!).toBeGreaterThan(openPanelBox!.y);
+      expect(midFrame!.panelY).toBeGreaterThan(openPanelBox!.y);
     } else {
-      expect(exitState.panelTransform).toMatch(/^matrix\(/);
+      expect(midFrame!.panelTransform).toMatch(/^matrix\(/);
     }
     await expect(qaSheet).toHaveCount(0);
     expect(
@@ -184,13 +222,29 @@ test.describe("Ticket #06: Sheet presence exits, instant stock switching, compos
       expect(draggedBox).not.toBeNull();
       expect(draggedBox!.y).toBeGreaterThan(restBox!.y + 100);
 
-      await page.mouse.up();
-      await page.waitForTimeout(30);
-      await expect(qaPanel).toHaveCount(1);
-      const afterReleaseBox = await qaPanel.boundingBox();
-      expect(afterReleaseBox).not.toBeNull();
+      // Observe first exit frames immediately after mouseup
+      const [swipeFrames] = await Promise.all([
+        qaPanel.evaluate((el) => {
+          return new Promise<number[]>((resolve) => {
+            const ys: number[] = [];
+            function tick() {
+              if (!el.isConnected || ys.length >= 8) {
+                resolve(ys);
+                return;
+              }
+              ys.push(el.getBoundingClientRect().y);
+              requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+          });
+        }),
+        page.mouse.up(),
+      ]);
+      expect(swipeFrames.length).toBeGreaterThanOrEqual(2);
       // Must continue downward from dragged position rather than snapping back to restBox.y
-      expect(afterReleaseBox!.y).toBeGreaterThanOrEqual(draggedBox!.y - 8);
+      for (const y of swipeFrames) {
+        expect(y).toBeGreaterThanOrEqual(draggedBox!.y - 8);
+      }
       await expect(qaSheet).toHaveCount(0);
     }
 
@@ -219,13 +273,24 @@ test.describe("Ticket #06: Sheet presence exits, instant stock switching, compos
         )
         .toBe("1");
 
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(30);
-      await expect(sheet).toHaveCount(1);
-      const midExitOpacity = await sheet
-        .getByTestId("sheet-panel")
-        .evaluate((el) => parseFloat(window.getComputedStyle(el).opacity));
-      expect(midExitOpacity).toBeLessThan(1);
+      const [lifecycleExitOpacities] = await Promise.all([
+        sheet.getByTestId("sheet-panel").evaluate((el) => {
+          return new Promise<number[]>((resolve) => {
+            const opacities: number[] = [];
+            function tick() {
+              if (!el.isConnected || opacities.length >= 20) {
+                resolve(opacities);
+                return;
+              }
+              opacities.push(parseFloat(window.getComputedStyle(el).opacity));
+              requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+          });
+        }),
+        page.keyboard.press("Escape"),
+      ]);
+      expect(lifecycleExitOpacities.some((o) => o > 0 && o < 1)).toBe(true);
       await expect(sheet).toHaveCount(0);
       expect(await trigger.evaluate((el) => document.activeElement === el)).toBe(true);
     }
@@ -284,7 +349,6 @@ test.describe("Ticket #06: Sheet presence exits, instant stock switching, compos
     await addBtn.click();
     const qaSheet = page.getByTestId("quick-add-sheet");
     const qaPanel = qaSheet.getByTestId("sheet-panel");
-    const qaBackdrop = qaSheet.getByTestId("sheet-backdrop");
     await expect(qaSheet).toBeVisible();
     await expect
       .poll(async () =>
@@ -297,23 +361,57 @@ test.describe("Ticket #06: Sheet presence exits, instant stock switching, compos
       await qaPanel.evaluate((el) => window.getComputedStyle(el).transform)
     ).toBe("none");
 
-    await qaSheet.getByRole("button", { name: "Close Quick Add Deal" }).click();
-    await page.waitForTimeout(30);
-    await expect(qaSheet).toHaveCount(1);
-    const reducedExit = await qaSheet.evaluate(() => {
-      const panel = document.querySelector('[data-testid="sheet-panel"]') as HTMLElement | null;
-      const backdrop = document.querySelector('[data-testid="sheet-backdrop"]') as HTMLElement | null;
-      return {
-        panelOpacity: panel ? parseFloat(window.getComputedStyle(panel).opacity) : null,
-        panelTransform: panel ? window.getComputedStyle(panel).transform : null,
-        backdropOpacity: backdrop ? parseFloat(window.getComputedStyle(backdrop).opacity) : null,
-      };
+    const reducedFrames = await page.evaluate(() => {
+      return new Promise<
+        Array<{
+          panelOpacity: number;
+          panelTransform: string;
+          backdropOpacity: number;
+        }>
+      >((resolve) => {
+        const sheet = document.querySelector('[data-testid="quick-add-sheet"]') as HTMLElement;
+        const btn = sheet.querySelector('button[aria-label="Close Quick Add Deal"]') as HTMLButtonElement;
+        const frames: Array<{
+          panelOpacity: number;
+          panelTransform: string;
+          backdropOpacity: number;
+        }> = [];
+        btn.click();
+
+        function tick() {
+          const current = document.querySelector('[data-testid="quick-add-sheet"]') as HTMLElement | null;
+          if (!current || frames.length > 60) {
+            resolve(frames);
+            return;
+          }
+          const panel = current.querySelector('[data-testid="sheet-panel"]') as HTMLElement | null;
+          const backdrop = current.querySelector('[data-testid="sheet-backdrop"]') as HTMLElement | null;
+          if (panel && backdrop) {
+            frames.push({
+              panelOpacity: parseFloat(window.getComputedStyle(panel).opacity),
+              panelTransform: window.getComputedStyle(panel).transform,
+              backdropOpacity: parseFloat(window.getComputedStyle(backdrop).opacity),
+            });
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
     });
-    expect(reducedExit.panelTransform).toBe("none");
-    expect(reducedExit.panelOpacity).toBeGreaterThan(0);
-    expect(reducedExit.panelOpacity).toBeLessThan(1);
-    expect(reducedExit.backdropOpacity).toBeGreaterThan(0);
-    expect(reducedExit.backdropOpacity).toBeLessThan(1);
+
+    expect(reducedFrames.length).toBeGreaterThanOrEqual(2);
+    for (const frame of reducedFrames) {
+      expect(frame.panelTransform).toBe("none");
+    }
+    expect(
+      reducedFrames.some(
+        (f) =>
+          f.panelOpacity > 0 &&
+          f.panelOpacity < 1 &&
+          f.backdropOpacity > 0 &&
+          f.backdropOpacity < 1
+      )
+    ).toBe(true);
     await expect(qaSheet).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
   });
