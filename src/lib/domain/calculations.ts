@@ -5,8 +5,10 @@ import type {
   Deal,
   DealSummary,
   HistoryFilter,
+  HistoryMonthKey,
   HistoryPeriodFilter,
   HistoryRollup,
+  MonthlyEarningsBucket,
   OverviewMetrics,
   StockFilter,
   StockSort,
@@ -32,6 +34,69 @@ const MONTH_SHORT_LABELS = [
   "Nov",
   "Dec",
 ] as const;
+
+const MONTH_FULL_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+export function calculateMonthlyEarningsSeries(
+  deals: Deal[],
+  now: Date = new Date(),
+  months = 6
+): MonthlyEarningsBucket[] {
+  const safeMonths = Math.max(1, Math.trunc(months));
+  const phtNow = new Date(now.getTime() + PHT_OFFSET_MS);
+  const currentYear = phtNow.getUTCFullYear();
+  const currentMonthIndex = phtNow.getUTCMonth();
+
+  const buckets: MonthlyEarningsBucket[] = [];
+  const byKey = new Map<string, MonthlyEarningsBucket>();
+
+  for (let offset = safeMonths - 1; offset >= 0; offset -= 1) {
+    const totalMonths = currentYear * 12 + currentMonthIndex - offset;
+    const year = Math.floor(totalMonths / 12);
+    const monthIndex = ((totalMonths % 12) + 12) % 12;
+    const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}` as HistoryMonthKey;
+    const bucket: MonthlyEarningsBucket = {
+      monthKey,
+      shortLabel: MONTH_SHORT_LABELS[monthIndex],
+      monthName: MONTH_FULL_NAMES[monthIndex],
+      netProfit: 0,
+      closedCashExitCount: 0,
+    };
+    buckets.push(bucket);
+    byKey.set(monthKey, bucket);
+  }
+
+  for (const deal of deals) {
+    if (deal.status === "in_stock" || !deal.closedAt) continue;
+    const key = toPhtMonthKey(deal.closedAt);
+    if (!key) continue;
+    const bucket = byKey.get(key);
+    if (!bucket) continue;
+
+    const realized = calculateRealizedProfit(deal);
+    if (realized !== null) {
+      bucket.netProfit += realized;
+    }
+    if (deal.status === "sold" || deal.status === "refunded") {
+      bucket.closedCashExitCount += 1;
+    }
+  }
+
+  return buckets;
+}
 
 export function toPhtMonthKey(isoTimestamp: string): string | null {
   const ms = new Date(isoTimestamp).getTime();
@@ -478,6 +543,7 @@ export function calculateOverviewMetrics(
         : null,
     avgTurnDays:
       soldTurnCount > 0 ? Math.round(soldTurnSum / soldTurnCount) : null,
+    monthlyEarnings: calculateMonthlyEarningsSeries(allDeals, now, 6),
   };
 }
 

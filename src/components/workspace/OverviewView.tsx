@@ -1,17 +1,20 @@
 import { ChevronRight, FileWarning } from "lucide-react";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
-import type { OverviewMetrics } from "@/lib/domain/types";
+import type { HistoryMonthKey, OverviewMetrics } from "@/lib/domain/types";
+import { MonthlyEarningsChart } from "./MonthlyEarningsChart";
 
 interface OverviewViewProps {
   metrics: OverviewMetrics;
   onGoToStock: () => void;
   onOpenDeal: (dealId: string) => void;
+  onSelectMonth?: (monthKey: HistoryMonthKey) => void;
 }
 
 export function OverviewView({
   metrics,
   onGoToStock,
   onOpenDeal,
+  onSelectMonth,
 }: OverviewViewProps) {
   const { attentionItems } = metrics;
   const isOverCap = metrics.budgetCap > 0 && metrics.cashTiedUp > metrics.budgetCap;
@@ -63,6 +66,12 @@ export function OverviewView({
             </div>
           </div>
         </div>
+
+        {/* 6-Month PHT Earnings Bar Chart */}
+        <MonthlyEarningsChart
+          series={metrics.monthlyEarnings}
+          onSelectMonth={(monthKey) => onSelectMonth?.(monthKey)}
+        />
 
         {/* 3-Column Capital Cycle Performance Strip */}
         <div className="pt-3 border-t fv-divider grid grid-cols-3 gap-2 text-xs">

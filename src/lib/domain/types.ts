@@ -213,6 +213,14 @@ export interface DealSummary {
   needsAttention: boolean;
 }
 
+export interface MonthlyEarningsBucket {
+  monthKey: HistoryMonthKey;
+  shortLabel: string;
+  monthName: string;
+  netProfit: number;
+  closedCashExitCount: number;
+}
+
 export interface OverviewMetrics {
   activeCount: number;
   cashTiedUp: number;
@@ -227,6 +235,7 @@ export interface OverviewMetrics {
   completedCycleCount: number;
   avgNetPerCycle: number | null;
   avgTurnDays: number | null;
+  monthlyEarnings: MonthlyEarningsBucket[];
 }
 
 export type UsernameCheckResult =

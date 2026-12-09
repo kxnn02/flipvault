@@ -15,7 +15,7 @@ import {
   formatSoldToastMessage,
   parseWorkspaceUrlState,
 } from "@/lib/domain/format";
-import type { Deal, ProofFileRecord } from "@/lib/domain/types";
+import type { Deal, HistoryMonthKey, ProofFileRecord } from "@/lib/domain/types";
 import {
   resolveProofPreviewMap,
   type WorkspaceController,
@@ -71,6 +71,8 @@ export function WorkspaceApp({
   const { snapshot } = controller;
   const [activeTab, setActiveTab] = useState<ShellTab>("stock");
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  const [activeHistoryMonth, setActiveHistoryMonth] =
+    useState<HistoryMonthKey | null>(null);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [markSoldDeal, setMarkSoldDeal] = useState<Deal | null>(null);
@@ -554,6 +556,10 @@ export function WorkspaceApp({
               metrics={overviewMetrics}
               onGoToStock={() => handleSelectTab("stock")}
               onOpenDeal={handleOpenDeal}
+              onSelectMonth={(monthKey) => {
+                setActiveHistoryMonth(monthKey);
+                navigateWorkspace("history", null, "push");
+              }}
             />
           )}
 
@@ -561,6 +567,8 @@ export function WorkspaceApp({
             <HistoryView
               closedDeals={closedDeals}
               onOpenDeal={handleOpenDeal}
+              activeMonth={activeHistoryMonth}
+              onClearActiveMonth={() => setActiveHistoryMonth(null)}
             />
           )}
 
@@ -575,6 +583,7 @@ export function WorkspaceApp({
                 controller.resetDemo
                   ? async () => {
                       await controller.resetDemo?.();
+                      setActiveHistoryMonth(null);
                       navigateWorkspace("stock", null, "replace");
                       setRevealedIds({});
                       showToast("Demo sandbox reset", true);
