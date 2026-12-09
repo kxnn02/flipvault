@@ -70,6 +70,21 @@ export function parseWorkspaceUrlState(search: string): {
   return { tab, dealId: rawDeal || null };
 }
 
+const WORKSPACE_TAB_TITLES: Record<WorkspaceUrlTab, string> = {
+  overview: "Overview",
+  stock: "In Stock",
+  history: "History",
+  settings: "Settings",
+};
+
+export function buildWorkspacePageTitle(
+  tab: WorkspaceUrlTab,
+  dealCode?: string | null
+): string {
+  const prefix = dealCode?.trim() || WORKSPACE_TAB_TITLES[tab];
+  return `${prefix} — FlipVault`;
+}
+
 export function buildWorkspaceUrl(
   pathname: string,
   tab: WorkspaceUrlTab,

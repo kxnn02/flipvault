@@ -278,9 +278,9 @@ export default async function PublicProofPage({
 
         {/* Owner Chain */}
         <section className="rounded-2xl fv-surface fv-divide-y overflow-hidden">
-          <div className="px-4 py-3 text-sm font-bold">
+          <h2 className="px-4 py-3 text-sm font-bold">
             Owner Chain (1st Owner → Current)
-          </div>
+          </h2>
           {payload.ownerChain.length === 0 ? (
             <div className="px-4 py-3 text-xs fv-muted">
               No owner chain entries listed.
@@ -316,9 +316,9 @@ export default async function PublicProofPage({
 
         {/* Full-Resolution Proof Files */}
         <section className="rounded-2xl fv-surface fv-divide-y overflow-hidden">
-          <div className="px-4 py-3 text-sm font-bold">
+          <h2 className="px-4 py-3 text-sm font-bold">
             Attached HD Proof Files
-          </div>
+          </h2>
           {payload.proofFiles.length === 0 ? (
             <div className="px-4 py-3 text-xs fv-muted">
               No proof files attached.

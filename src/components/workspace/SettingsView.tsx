@@ -128,9 +128,9 @@ export function SettingsView({
         onSubmit={handleSubmit}
         className="rounded-2xl fv-surface p-4 sm:p-5 space-y-4"
       >
-        <div className="text-sm font-bold tracking-tight">
+        <h2 className="text-sm font-bold tracking-tight">
           Fees, Capital & Aging Thresholds
-        </div>
+        </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -261,7 +261,7 @@ export function SettingsView({
       {/* Storage Usage Meter */}
       <section className="rounded-2xl fv-surface p-4 sm:p-5 space-y-2.5">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-sm">Proof Storage Meter</span>
+          <h2 className="font-bold text-sm">Proof Storage Meter</h2>
           <span data-testid="settings-storage-meter" className="fv-tabular font-semibold">
             {formatBytes(storageUsedBytes)} / 5 GB
           </span>
@@ -291,7 +291,7 @@ export function SettingsView({
       {/* Backups */}
       <section className="rounded-2xl fv-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-bold">Data Portability & Backups</div>
+          <h2 className="text-sm font-bold">Data Portability & Backups</h2>
           <p className="text-xs fv-muted mt-0.5">
             Download a complete JSON backup or spreadsheet-ready CSV deal ledger.
           </p>
@@ -319,7 +319,7 @@ export function SettingsView({
       {onResetDemo && (
         <section className="rounded-2xl fv-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-sm font-bold">Demo Sandbox</div>
+            <h2 className="text-sm font-bold">Demo Sandbox</h2>
             <p className="text-xs fv-muted mt-0.5">
               Restore seeded Figma specimen deals or return to the entry screen.
             </p>
@@ -372,7 +372,7 @@ export function SettingsView({
       {onSignOut && (
         <section className="rounded-2xl fv-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-sm font-bold">Owner Session</div>
+            <h2 className="text-sm font-bold">Owner Session</h2>
             <p className="text-xs fv-muted mt-0.5">
               Sign out of your live FlipVault workspace.
             </p>

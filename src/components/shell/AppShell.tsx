@@ -343,43 +343,46 @@ export function AppShell({
           </div>
         </nav>
 
-        {/* Live Region Toast */}
-        <div
-          role={toastTone === "error" ? "alert" : "status"}
-          aria-live={toastTone === "error" ? "assertive" : "polite"}
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[calc(100%-2rem)] max-w-sm flex justify-center"
-        >
-          {toastMessage && (
-            <div
-              data-testid="workspace-toast"
-              data-toast-tone={toastTone}
-              className={
-                toastTone === "error"
-                  ? "pointer-events-auto pl-4 pr-1.5 py-1.5 rounded-2xl text-xs font-semibold shadow-lg flex items-center gap-2 max-w-full"
-                  : "px-4 py-2 rounded-2xl text-xs font-semibold shadow-lg text-center break-words max-w-full"
-              }
-              style={
-                toastTone === "error"
-                  ? {
-                      backgroundColor: "var(--fv-red)",
-                      color: "var(--fv-bg)",
-                    }
-                  : {
-                      backgroundColor: "var(--fv-fg)",
-                      color: "var(--fv-bg)",
-                    }
-              }
-            >
-              <span
-                className={
-                  toastTone === "error"
-                    ? "break-words text-left"
-                    : "break-words text-center"
-                }
+        {/* Dual Live Region Toasts: separate stable polite status and assertive alert regions */}
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[calc(100%-2rem)] max-w-sm flex flex-col items-center gap-2">
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="w-full flex justify-center"
+          >
+            {toastMessage && toastTone === "info" && (
+              <div
+                data-testid="workspace-toast"
+                data-toast-tone="info"
+                className="px-4 py-2 rounded-2xl text-xs font-semibold shadow-lg text-center break-words max-w-full"
+                style={{
+                  backgroundColor: "var(--fv-fg)",
+                  color: "var(--fv-bg)",
+                }}
               >
-                {toastMessage}
-              </span>
-              {toastTone === "error" && (
+                <span className="break-words text-center">{toastMessage}</span>
+              </div>
+            )}
+          </div>
+
+          <div
+            role="alert"
+            aria-live="assertive"
+            aria-atomic="true"
+            className="w-full flex justify-center"
+          >
+            {toastMessage && toastTone === "error" && (
+              <div
+                data-testid="workspace-toast"
+                data-toast-tone="error"
+                className="pointer-events-auto pl-4 pr-1.5 py-1.5 rounded-2xl text-xs font-semibold shadow-lg flex items-center gap-2 max-w-full"
+                style={{
+                  backgroundColor: "var(--fv-red)",
+                  color: "var(--fv-bg)",
+                }}
+              >
+                <span className="break-words text-left">{toastMessage}</span>
                 <button
                   type="button"
                   onClick={onDismissToast}
@@ -388,9 +391,9 @@ export function AppShell({
                 >
                   <X className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
                 </button>
-              )}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

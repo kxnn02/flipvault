@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { calculateTotalCost } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
+import { validateMarkSoldPrice } from "@/lib/domain/form-validation";
 import type { Deal, MarkSoldInput, WorkspaceSettings } from "@/lib/domain/types";
 import { DraggableSheet } from "./DraggableSheet";
 
@@ -35,6 +36,10 @@ function MarkSoldSheetContent({
   const [submitting, setSubmitting] = useState(false);
   const [confirmZeroSale, setConfirmZeroSale] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<"actualSellPrice" | null>(
+    null
+  );
+  const actualSellPriceInputRef = useRef<HTMLInputElement | null>(null);
 
   const totalCost = calculateTotalCost(deal);
   const sellNum = parseWholePhp(actualSellPrice);
@@ -44,20 +49,22 @@ function MarkSoldSheetContent({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const trimmedPrice = actualSellPrice.trim();
-    if (!trimmedPrice) {
+    const priceError = validateMarkSoldPrice(actualSellPrice);
+    if (priceError) {
       setConfirmZeroSale(false);
-      setErrorMsg(
-        "Actual sell price is required. Enter 0 explicitly if intentionally sold for ₱0."
-      );
+      setInvalidField("actualSellPrice");
+      setErrorMsg(priceError);
+      actualSellPriceInputRef.current?.focus();
       return;
     }
     if (sellNum === 0 && !confirmZeroSale) {
+      setInvalidField(null);
       setErrorMsg(null);
       setConfirmZeroSale(true);
       return;
     }
     setSubmitting(true);
+    setInvalidField(null);
     setErrorMsg(null);
     try {
       await onSubmit(deal.id, {
@@ -119,6 +126,7 @@ function MarkSoldSheetContent({
       <form
         id="fv-mark-sold-form"
         onSubmit={handleSubmit}
+        noValidate
         className="space-y-4"
       >
         <div className="space-y-1">
@@ -129,13 +137,22 @@ function MarkSoldSheetContent({
             Actual Sell Price (₱)
           </label>
           <input
+            ref={actualSellPriceInputRef}
             id="ms-actual-price"
             type="text"
             inputMode="numeric"
+            aria-required="true"
+            aria-invalid={invalidField === "actualSellPrice" ? "true" : undefined}
+            aria-describedby={
+              invalidField === "actualSellPrice" && errorMsg
+                ? "ms-form-error"
+                : undefined
+            }
             value={actualSellPrice}
             onChange={(e) => {
               setActualSellPrice(e.target.value.replace(/[^\d]/g, ""));
               setConfirmZeroSale(false);
+              if (invalidField === "actualSellPrice") setInvalidField(null);
               setErrorMsg(null);
             }}
             className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm font-bold fv-tabular"
@@ -221,6 +238,7 @@ function MarkSoldSheetContent({
 
         {errorMsg && (
           <div
+            id="ms-form-error"
             role="alert"
             className="rounded-xl p-3 text-xs font-semibold"
             style={{

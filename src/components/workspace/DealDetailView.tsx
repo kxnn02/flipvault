@@ -45,6 +45,11 @@ import {
   safeExternalHref,
 } from "@/lib/domain/format";
 import {
+  validateDealDetailsForm,
+  type DealDetailsErrors,
+  type DealDetailsField,
+} from "@/lib/domain/form-validation";
+import {
   formatBytes,
   validateProofUpload,
 } from "@/lib/domain/storage-validation";
@@ -167,13 +172,14 @@ export function DealDetailView({
   const [showDetailsSection, setShowDetailsSection] = useState(false);
   const [showOwnerChainSection, setShowOwnerChainSection] = useState(false);
   const [showProofVaultSection, setShowProofVaultSection] = useState(false);
-  const [detailsErrors, setDetailsErrors] = useState<{
-    boundEmail?: string;
-    loginUsername?: string;
-    driveBackupUrl?: string;
-  }>({});
+  const [detailsErrors, setDetailsErrors] = useState<DealDetailsErrors>({});
   const [ownerFbUrlError, setOwnerFbUrlError] = useState<string | null>(null);
   const [fallbackNow] = useState<Date>(() => new Date());
+  const boundEmailInputRef = useRef<HTMLInputElement | null>(null);
+  const driveBackupUrlInputRef = useRef<HTMLInputElement | null>(null);
+  const loginUsernameInputRef = useRef<HTMLInputElement | null>(null);
+  const ownerFbUrlInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingDetailErrorFocusRef = useRef<DealDetailsField | null>(null);
 
   // Owner chain editor state
   const [ownerEntries, setOwnerEntries] = useState<OwnerChainEntry[]>(
@@ -232,6 +238,21 @@ export function DealDetailView({
   useDialogFocus(Boolean(activePreview), previewDialogRef, () =>
     setActivePreview(null)
   );
+
+  useEffect(() => {
+    const target = pendingDetailErrorFocusRef.current;
+    if (!target) return;
+    const el =
+      target === "boundEmail"
+        ? boundEmailInputRef.current
+        : target === "driveBackupUrl"
+          ? driveBackupUrlInputRef.current
+          : loginUsernameInputRef.current;
+    if (el) {
+      pendingDetailErrorFocusRef.current = null;
+      el.focus();
+    }
+  }, [detailsErrors, showCostEditor, usernameUnlocked]);
 
   const syncedDealIdRef = useRef(deal.id);
 
@@ -408,37 +429,17 @@ export function DealDetailView({
 
   async function handleSaveDetails(event: React.FormEvent) {
     event.preventDefault();
-    const nextErrors: {
-      boundEmail?: string;
-      loginUsername?: string;
-      driveBackupUrl?: string;
-    } = {};
-
     const trimmedUsername = loginUsername.trim();
-    if (!trimmedUsername) {
-      nextErrors.loginUsername = "Riot login username cannot be empty.";
-    }
-
     const trimmedEmail = boundEmail.trim();
-    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      nextErrors.boundEmail = "Enter a valid holding email address.";
-    }
-
-    let validatedDriveUrl = "";
-    try {
-      validatedDriveUrl = assertHttpsUrl(
+    const { errors: nextErrors, firstInvalid, validatedDriveUrl } =
+      validateDealDetailsForm({
+        loginUsername,
+        boundEmail,
         driveBackupUrl,
-        "Consolidated Proofs Link",
-        { allowEmpty: true }
-      );
-    } catch (error) {
-      nextErrors.driveBackupUrl =
-        error instanceof Error
-          ? error.message
-          : "Consolidated Proofs Link must be a valid https:// URL.";
-    }
+      });
 
-    if (Object.keys(nextErrors).length > 0) {
+    if (firstInvalid) {
+      pendingDetailErrorFocusRef.current = firstInvalid;
       setDetailsErrors(nextErrors);
       if (nextErrors.loginUsername) {
         setShowCostEditor(true);
@@ -447,6 +448,7 @@ export function DealDetailView({
       return;
     }
 
+    pendingDetailErrorFocusRef.current = null;
     setDetailsErrors({});
     setSavingDetails(true);
     try {
@@ -524,6 +526,7 @@ export function DealDetailView({
           ? error.message
           : "Facebook profile URL must be a valid https:// URL."
       );
+      ownerFbUrlInputRef.current?.focus();
       return;
     }
     setOwnerFbUrlError(null);
@@ -1332,6 +1335,7 @@ export function DealDetailView({
                 Holding Bound Email
               </label>
               <input
+                ref={boundEmailInputRef}
                 id="dd-bound-email"
                 type="email"
                 list="fv-bound-email-suggestions"
@@ -1499,6 +1503,7 @@ export function DealDetailView({
           </label>
           <div className="flex items-center gap-2">
             <input
+              ref={driveBackupUrlInputRef}
               id="dd-drive-url"
               type="url"
               value={driveBackupUrl}
@@ -1584,6 +1589,7 @@ export function DealDetailView({
                     </label>
                     <div className="flex items-center gap-2">
                       <input
+                        ref={loginUsernameInputRef}
                         id="dd-login-username"
                         type="text"
                         spellCheck={false}
@@ -2013,6 +2019,7 @@ export function DealDetailView({
               Facebook profile URL
             </label>
             <input
+              ref={ownerFbUrlInputRef}
               id="dd-owner-fb-url"
               type="url"
               required

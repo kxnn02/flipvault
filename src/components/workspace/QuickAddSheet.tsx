@@ -8,6 +8,10 @@ import {
   checkUsernameHistory,
 } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
+import {
+  validateQuickAddForm,
+  type QuickAddInvalidField,
+} from "@/lib/domain/form-validation";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import {
   VALORANT_RANKS,
@@ -58,8 +62,12 @@ export function QuickAddSheet({
   const [skinFile, setSkinFile] = useState<File | null>(null);
   const [showMore, setShowMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<QuickAddInvalidField | null>(
+    null
+  );
   const [submitting, setSubmitting] = useState(false);
   const usernameInputRef = useRef<HTMLInputElement | null>(null);
+  const buyPriceInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -76,6 +84,7 @@ export function QuickAddSheet({
     setSkinFile(null);
     setShowMore(false);
     setErrorMsg(null);
+    setInvalidField(null);
     setSubmitting(false);
   }, [open, settings]);
 
@@ -118,35 +127,41 @@ export function QuickAddSheet({
       fileSizeBytes: file.size,
     });
     if (!validation.ok) {
+      setInvalidField(null);
       setErrorMsg(validation.error);
       setSkinFile(null);
       return;
     }
+    setInvalidField(null);
     setErrorMsg(null);
     setSkinFile(file);
   }
 
   async function handleFormSubmit(event: React.FormEvent) {
     event.preventDefault();
+    const validation = validateQuickAddForm({
+      loginUsername,
+      buyPrice,
+      isDuplicateActive: usernameHistory.status === "duplicate_active",
+      duplicateDealCode:
+        usernameHistory.status === "duplicate_active"
+          ? usernameHistory.dealCode
+          : undefined,
+    });
+    if (validation) {
+      setInvalidField(validation.field);
+      setErrorMsg(validation.error);
+      if (validation.field === "username") {
+        usernameInputRef.current?.focus();
+      } else {
+        buyPriceInputRef.current?.focus();
+      }
+      return;
+    }
     const trimmed = loginUsername.trim();
-    if (!trimmed) {
-      setErrorMsg("Riot login username is required.");
-      usernameInputRef.current?.focus();
-      return;
-    }
-    if (usernameHistory.status === "duplicate_active") {
-      setErrorMsg(
-        `Already in stock as ${usernameHistory.dealCode}. Close it before re-adding.`
-      );
-      usernameInputRef.current?.focus();
-      return;
-    }
-    if (!buyPrice.trim() || !/^\d+$/.test(buyPrice.trim()) || buyNum <= 0) {
-      setErrorMsg("Buy price is required and must be greater than ₱0.");
-      return;
-    }
 
     setSubmitting(true);
+    setInvalidField(null);
     setErrorMsg(null);
     try {
       await onSubmit(
@@ -230,6 +245,7 @@ export function QuickAddSheet({
       <form
         id="fv-quick-add-form"
         onSubmit={handleFormSubmit}
+        noValidate
         className="space-y-4"
       >
         <div className="space-y-1.5">
@@ -245,7 +261,13 @@ export function QuickAddSheet({
             type="text"
             required
             aria-invalid={
-              usernameHistory.status === "duplicate_active" || undefined
+              usernameHistory.status === "duplicate_active" ||
+              invalidField === "username"
+                ? "true"
+                : undefined
+            }
+            aria-describedby={
+              invalidField === "username" && errorMsg ? "qa-form-error" : undefined
             }
             spellCheck={false}
             autoCapitalize="none"
@@ -254,6 +276,7 @@ export function QuickAddSheet({
             value={loginUsername}
             onChange={(e) => {
               setLoginUsername(e.target.value);
+              if (invalidField === "username") setInvalidField(null);
               setErrorMsg(null);
             }}
             placeholder="e.g. val_kuro92"
@@ -275,13 +298,21 @@ export function QuickAddSheet({
               Buy Price (₱)
             </label>
             <input
+              ref={buyPriceInputRef}
               id="qa-buy-price"
               type="text"
               inputMode="numeric"
               aria-required="true"
+              aria-invalid={invalidField === "buyPrice" ? "true" : undefined}
+              aria-describedby={
+                invalidField === "buyPrice" && errorMsg
+                  ? "qa-form-error"
+                  : undefined
+              }
               value={buyPrice}
               onChange={(e) => {
                 setBuyPrice(e.target.value.replace(/[^\d]/g, ""));
+                if (invalidField === "buyPrice") setInvalidField(null);
                 setErrorMsg(null);
               }}
               placeholder="1000"
@@ -490,6 +521,7 @@ export function QuickAddSheet({
 
         {errorMsg && (
           <div
+            id="qa-form-error"
             role="alert"
             className="rounded-xl p-3 text-xs font-semibold"
             style={{
