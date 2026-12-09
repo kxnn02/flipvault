@@ -26,7 +26,7 @@ describe("FlipVault Demo Workspace Repository", () => {
     const snapshot = repo.loadSnapshot();
     const inStock = repo.listInStockSummaries();
 
-    expect(snapshot.deals).toHaveLength(6);
+    expect(snapshot.deals).toHaveLength(13);
     expect(inStock.map((item) => item.deal.dealCode)).toEqual([
       "FV-012",
       "FV-013",
@@ -135,8 +135,8 @@ describe("FlipVault Demo Workspace Repository", () => {
     });
     expect(metrics.attentionItems.map((item) => item.deal.dealCode)).toEqual([
       "FV-012",
-      "FV-013",
       "FV-011",
+      "FV-013",
     ]);
   });
 
@@ -184,6 +184,13 @@ describe("FlipVault Demo Workspace Repository", () => {
       "FV-010",
       "FV-008",
       "FV-004",
+      "FV-009",
+      "FV-007",
+      "FV-006",
+      "FV-005",
+      "FV-003",
+      "FV-002",
+      "FV-001",
     ]);
 
     const fv010 = closed.find((deal) => deal.dealCode === "FV-010");

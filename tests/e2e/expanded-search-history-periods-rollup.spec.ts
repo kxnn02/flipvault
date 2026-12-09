@@ -41,10 +41,10 @@ test.describe("Ticket #01: Expanded account search, History period filters & P&L
     await navScope.getByRole("button", { name: "History" }).click();
     await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
 
-    // Rollup bar is visible with 3 seeded closed deals and refund impact
+    // Rollup bar is visible with 10 seeded closed deals and refund impact
     const rollupBar = page.getByTestId("history-rollup-bar");
     await expect(rollupBar).toBeVisible();
-    await expect(rollupBar).toContainText("3 deals");
+    await expect(rollupBar).toContainText("10 deals");
     await expect(rollupBar).toContainText("Refunds");
     await expect(page.getByTestId("history-rollup-net")).toBeVisible();
 
@@ -71,7 +71,7 @@ test.describe("Ticket #01: Expanded account search, History period filters & P&L
     });
     await historySearch.fill("ken.hold02@gmail.com");
     await expect(page.getByTestId("history-row-FV-010")).toBeVisible();
-    await expect(rollupBar).toContainText("1 deal");
+    await expect(rollupBar).toContainText("4 deals");
     await expect(rollupBar).not.toContainText("Refunds");
 
     await historySearch.fill("Original Owner");
@@ -92,7 +92,7 @@ test.describe("Ticket #01: Expanded account search, History period filters & P&L
       periodGroup.getByRole("button", { name: "All Time" })
     ).toHaveAttribute("aria-pressed", "true");
     await expect(rollupBar).toBeVisible();
-    await expect(rollupBar).toContainText("3 deals");
+    await expect(rollupBar).toContainText("10 deals");
 
     // 8. Check zero horizontal overflow at current viewport (and 320px on mobile)
     const checkNoOverflow = async () => {

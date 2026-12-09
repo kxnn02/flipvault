@@ -152,7 +152,7 @@ describe("FlipVault Workspace Repository Workflows (Tickets 02-08, 10)", () => {
     const after = repo.getOverviewMetrics(clock);
     expect(after.activeCount).toBe(2);
     expect(after.cashTiedUp).toBe(3530 - 1160);
-    expect(after.allTimeNetProfit).toBe(650 + 530);
+    expect(after.allTimeNetProfit).toBe(2670 + 530);
     expect(after.thisMonthNetProfit).toBe(650 + 530);
   });
 

@@ -24,15 +24,122 @@ export function OverviewView({
     <div className="space-y-6">
       <h1 className="fv-h1 font-bold">Overview</h1>
 
-      {/* Wise Capital Summary */}
-      <section className="rounded-2xl fv-surface p-5 space-y-4">
-        <div>
-          <div className="text-xs fv-muted font-medium">
-            Cash tied up across {metrics.activeCount} active{" "}
-            {metrics.activeCount === 1 ? "flip" : "flips"}
+      {/* Earnings Hero Card */}
+      <section
+        aria-label="Earnings summary"
+        className="rounded-2xl fv-surface p-5 space-y-4"
+      >
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="min-w-0">
+            <div className="text-xs fv-muted font-medium">
+              This Month Net Profit
+            </div>
+            <div
+              data-testid="overview-month-profit"
+              className="fv-hero-num font-bold fv-tabular mt-1"
+              style={{
+                color:
+                  metrics.thisMonthNetProfit >= 0
+                    ? "var(--fv-green)"
+                    : "var(--fv-red)",
+              }}
+            >
+              {formatSignedPhp(metrics.thisMonthNetProfit)}
+            </div>
           </div>
-          <div className="fv-hero-num font-bold fv-tabular mt-1">
-            {formatPhp(metrics.cashTiedUp)}
+          <div className="text-left sm:text-right shrink-0">
+            <div className="text-xs fv-muted font-medium">All-Time Net</div>
+            <div
+              data-testid="overview-alltime-profit"
+              className="text-lg font-bold fv-tabular mt-1"
+              style={{
+                color:
+                  metrics.allTimeNetProfit >= 0
+                    ? "var(--fv-green)"
+                    : "var(--fv-red)",
+              }}
+            >
+              {formatSignedPhp(metrics.allTimeNetProfit)}
+            </div>
+          </div>
+        </div>
+
+        {/* 3-Column Capital Cycle Performance Strip */}
+        <div className="pt-3 border-t fv-divider grid grid-cols-3 gap-2 text-xs">
+          <div className="min-w-0">
+            <div className="fv-muted truncate">Completed Cycles</div>
+            <div
+              data-testid="overview-completed-cycles"
+              className="text-sm font-bold fv-tabular mt-0.5"
+            >
+              {metrics.completedCycleCount}
+            </div>
+          </div>
+          <div className="min-w-0">
+            <div className="fv-muted truncate">Avg Net / Cycle</div>
+            <div
+              data-testid="overview-avg-net-cycle"
+              className="text-sm font-bold fv-tabular mt-0.5"
+              style={
+                metrics.avgNetPerCycle === null
+                  ? undefined
+                  : {
+                      color:
+                        metrics.avgNetPerCycle >= 0
+                          ? "var(--fv-green)"
+                          : "var(--fv-red)",
+                    }
+              }
+            >
+              {metrics.avgNetPerCycle === null
+                ? "—"
+                : formatSignedPhp(metrics.avgNetPerCycle)}
+            </div>
+          </div>
+          <div className="min-w-0">
+            <div className="fv-muted truncate">Avg Turn</div>
+            <div
+              data-testid="overview-avg-turn"
+              className="text-sm font-bold fv-tabular mt-0.5"
+            >
+              {metrics.avgTurnDays === null ? "—" : `${metrics.avgTurnDays}d`}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Active Capital Card */}
+      <section
+        aria-label="Active capital"
+        className="rounded-2xl fv-surface p-5 space-y-4"
+      >
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="min-w-0">
+            <div className="text-xs fv-muted font-medium">
+              Cash tied up across {metrics.activeCount} active{" "}
+              {metrics.activeCount === 1 ? "flip" : "flips"}
+            </div>
+            <div
+              data-testid="overview-cash-tied-up"
+              className="text-2xl font-bold tracking-tight fv-tabular mt-1"
+            >
+              {formatPhp(metrics.cashTiedUp)}
+            </div>
+          </div>
+          <div className="text-left sm:text-right shrink-0">
+            <div className="text-xs fv-muted font-medium">Active Pipeline</div>
+            <div
+              data-testid="overview-active-pipeline"
+              className="text-base font-bold fv-tabular mt-1"
+              style={{
+                color:
+                  metrics.activePipelineProfit >= 0
+                    ? "var(--fv-green)"
+                    : "var(--fv-red)",
+              }}
+            >
+              {formatSignedPhp(metrics.activePipelineProfit)}
+            </div>
           </div>
         </div>
 
@@ -71,49 +178,6 @@ export function OverviewView({
           </div>
         </div>
 
-        {/* 3-Column Profit & Turn Strip */}
-        <div className="pt-3 border-t fv-divider grid grid-cols-3 gap-2 text-xs">
-          <div>
-            <div className="fv-muted">This Month</div>
-            <div
-              data-testid="overview-month-profit"
-              className="text-sm font-bold fv-tabular mt-0.5"
-              style={{
-                color:
-                  metrics.thisMonthNetProfit >= 0
-                    ? "var(--fv-green)"
-                    : "var(--fv-red)",
-              }}
-            >
-              {formatSignedPhp(metrics.thisMonthNetProfit)}
-            </div>
-          </div>
-          <div>
-            <div className="fv-muted">All-Time</div>
-            <div
-              data-testid="overview-alltime-profit"
-              className="text-sm font-bold fv-tabular mt-0.5"
-              style={{
-                color:
-                  metrics.allTimeNetProfit >= 0
-                    ? "var(--fv-green)"
-                    : "var(--fv-red)",
-              }}
-            >
-              {formatSignedPhp(metrics.allTimeNetProfit)}
-            </div>
-          </div>
-          <div>
-            <div className="fv-muted">Avg Turn</div>
-            <div
-              data-testid="overview-avg-turn"
-              className="text-sm font-bold fv-tabular mt-0.5"
-            >
-              {metrics.avgTurnDays === null ? "—" : `${metrics.avgTurnDays}d`}
-            </div>
-          </div>
-        </div>
-
         <div className="pt-3 border-t fv-divider flex items-center justify-between gap-3">
           <span className="text-xs fv-muted fv-tabular">
             {metrics.attentionCount} active{" "}
@@ -122,7 +186,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={onGoToStock}
-            className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold"
+            className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold shrink-0"
           >
             View in stock
           </button>
@@ -155,6 +219,8 @@ export function OverviewView({
                   };
 
               const isAging = item.aging.severity !== "fresh";
+              const hasMissingSetup = item.missingSetup.length > 0;
+              const isDualCondition = isAging && hasMissingSetup;
 
               const headline = isAging
                 ? `${item.deal.dealCode} cash locked ${item.aging.cashLockedDays} days`
@@ -164,9 +230,9 @@ export function OverviewView({
 
               const subline = item.deal.tradedFromCode
                 ? `Traded from ${item.deal.tradedFromCode} · ${item.aging.label}`
-                : item.missingSetup.length > 0
-                  ? "Finish proof pack before listing"
-                  : "Approaching turnover target";
+                : isAging
+                  ? "Approaching turnover target"
+                  : "Finish proof pack before listing";
 
               return (
                 <button
@@ -175,7 +241,7 @@ export function OverviewView({
                   onClick={() => onOpenDeal(item.deal.id)}
                   className="w-full min-h-[60px] p-3.5 flex items-center justify-between gap-3 text-left fv-press"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <span
                       role="img"
                       className="min-w-[36px] h-9 px-2 rounded-full shrink-0 inline-flex items-center justify-center gap-1 text-xs font-bold fv-tabular"
@@ -201,11 +267,30 @@ export function OverviewView({
                         </>
                       )}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold truncate">
                         {headline}
                       </div>
                       <div className="text-xs fv-muted truncate">{subline}</div>
+                      {isDualCondition && (
+                        <div
+                          data-testid={`attention-missing-${item.deal.dealCode}`}
+                          className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium max-w-full"
+                          style={{
+                            backgroundColor: "var(--fv-amber-soft)",
+                            color: "var(--fv-amber)",
+                          }}
+                        >
+                          <FileWarning
+                            className="w-3 h-3 shrink-0"
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            Missing: {item.missingSetup.join(", ")}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                   <ChevronRight

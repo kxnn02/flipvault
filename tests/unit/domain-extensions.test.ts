@@ -126,11 +126,15 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
       FIXED_NOW
     );
 
-    // FV-010 (+720) + FV-008 (0) + FV-004 (-70) = 650, all closed in April 2026
+    // This month: FV-010 (+720) + FV-008 (0) + FV-004 (-70) = 650
+    // All-time adds FV-009 (+530), FV-007 (+450), FV-006 (-410), FV-005 (+250), FV-003 (+550), FV-002 (+130), FV-001 (+520) = 2670
     expect(metrics.thisMonthNetProfit).toBe(650);
-    expect(metrics.allTimeNetProfit).toBe(650);
-    // FV-010 acquired 5d ago, closed 3d ago -> 2 turn days
-    expect(metrics.avgTurnDays).toBe(2);
+    expect(metrics.allTimeNetProfit).toBe(2670);
+    expect(metrics.completedCycleCount).toBe(8);
+    expect(metrics.avgNetPerCycle).toBe(334);
+    expect(metrics.activePipelineProfit).toBe(1390);
+    // Sold deals turn days: FV-010 (2d), FV-009 (3d), FV-007 (4d), FV-005 (4d), FV-003 (8d), FV-001 (4d) -> avg 25/6 = 4d
+    expect(metrics.avgTurnDays).toBe(4);
     expect(calculateDealTurnDays(snapshot.deals[3])).toBe(2);
 
     expect(filterInStockSummaries(inStock, "kuronami", "all").map((s) => s.deal.dealCode)).toEqual([
@@ -272,7 +276,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     const jsonText = buildWorkspaceJson(snapshot, FIXED_NOW);
     const parsed = JSON.parse(jsonText) as { exportedAt: string; deals: unknown[] };
     expect(parsed.exportedAt).toBe(FIXED_NOW.toISOString());
-    expect(parsed.deals).toHaveLength(6);
+    expect(parsed.deals).toHaveLength(13);
   });
 
   it("formats minimal MM handover for zero owners, ordinals, flag combinations, and deduplicated seller URLs", () => {

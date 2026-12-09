@@ -354,6 +354,53 @@ export function summarizeDeal(
   };
 }
 
+const ATTENTION_TIER_RANK: Record<AgingSeverity, number> = {
+  urgent: 0,
+  warn: 1,
+  fresh: 2,
+};
+
+function compareAttentionItems(a: DealSummary, b: DealSummary): number {
+  const tierDiff =
+    ATTENTION_TIER_RANK[a.aging.severity] -
+    ATTENTION_TIER_RANK[b.aging.severity];
+  if (tierDiff !== 0) return tierDiff;
+
+  if (a.aging.severity !== "fresh") {
+    const daysDiff = b.aging.cashLockedDays - a.aging.cashLockedDays;
+    if (daysDiff !== 0) return daysDiff;
+  } else {
+    const missingDiff = b.missingSetup.length - a.missingSetup.length;
+    if (missingDiff !== 0) return missingDiff;
+  }
+
+  return (
+    new Date(a.deal.capitalOriginAt).getTime() -
+    new Date(b.deal.capitalOriginAt).getTime()
+  );
+}
+
+function calculateCompletedCycleNet(
+  exitDeal: Deal,
+  dealsByCode: Map<string, Deal>
+): number {
+  let cycleNet = calculateRealizedProfit(exitDeal) ?? 0;
+  const visited = new Set<string>([exitDeal.dealCode]);
+  let parentCode = exitDeal.tradedFromCode;
+
+  while (parentCode && !visited.has(parentCode)) {
+    visited.add(parentCode);
+    const ancestor = dealsByCode.get(parentCode);
+    if (!ancestor) break;
+    if (ancestor.status === "traded") {
+      cycleNet += Math.trunc(ancestor.realizedTradeSurplus);
+    }
+    parentCode = ancestor.tradedFromCode;
+  }
+
+  return cycleNet;
+}
+
 export function calculateOverviewMetrics(
   inStockSummaries: DealSummary[],
   settings: WorkspaceSettings,
@@ -364,20 +411,28 @@ export function calculateOverviewMetrics(
     (sum, item) => sum + item.totalCost,
     0
   );
+  const activePipelineProfit = inStockSummaries.reduce(
+    (sum, item) => sum + item.projectedProfit,
+    0
+  );
   const budgetCap = Math.trunc(settings.budgetCap);
   const budgetRemaining = Math.max(0, budgetCap - cashTiedUp);
   const budgetUsagePercent =
     budgetCap > 0 ? Math.min(100, Math.round((cashTiedUp / budgetCap) * 100)) : 0;
-  const attentionItems = inStockSummaries.filter((item) => item.needsAttention);
+  const attentionItems = inStockSummaries
+    .filter((item) => item.needsAttention)
+    .sort(compareAttentionItems);
 
-  // Philippine Standard Time (UTC+8) month boundary for local reseller rollups
-  const PHT_OFFSET_MS = 8 * 3_600_000;
-  const phtNow = new Date(now.getTime() + PHT_OFFSET_MS);
-  const nowYear = phtNow.getUTCFullYear();
-  const nowMonth = phtNow.getUTCMonth();
+  const nowMonthKey = toPhtMonthKey(now.toISOString());
+  const dealsByCode = new Map<string, Deal>();
+  for (const deal of allDeals) {
+    dealsByCode.set(deal.dealCode, deal);
+  }
 
   let allTimeNetProfit = 0;
   let thisMonthNetProfit = 0;
+  let completedCycleCount = 0;
+  let totalCompletedCycleNet = 0;
   let soldTurnSum = 0;
   let soldTurnCount = 0;
 
@@ -386,17 +441,14 @@ export function calculateOverviewMetrics(
     const realized = calculateRealizedProfit(deal);
     if (realized !== null) {
       allTimeNetProfit += realized;
-      if (deal.closedAt) {
-        const closedDate = new Date(
-          new Date(deal.closedAt).getTime() + PHT_OFFSET_MS
-        );
-        if (
-          closedDate.getUTCFullYear() === nowYear &&
-          closedDate.getUTCMonth() === nowMonth
-        ) {
-          thisMonthNetProfit += realized;
-        }
+      if (deal.closedAt && toPhtMonthKey(deal.closedAt) === nowMonthKey) {
+        thisMonthNetProfit += realized;
       }
+    }
+
+    if (deal.status === "sold" || deal.status === "refunded") {
+      completedCycleCount += 1;
+      totalCompletedCycleNet += calculateCompletedCycleNet(deal, dealsByCode);
     }
 
     if (deal.status === "sold") {
@@ -411,6 +463,7 @@ export function calculateOverviewMetrics(
   return {
     activeCount: inStockSummaries.length,
     cashTiedUp,
+    activePipelineProfit,
     budgetCap,
     budgetRemaining,
     budgetUsagePercent,
@@ -418,6 +471,11 @@ export function calculateOverviewMetrics(
     attentionItems,
     thisMonthNetProfit,
     allTimeNetProfit,
+    completedCycleCount,
+    avgNetPerCycle:
+      completedCycleCount > 0
+        ? Math.round(totalCompletedCycleNet / completedCycleCount)
+        : null,
     avgTurnDays:
       soldTurnCount > 0 ? Math.round(soldTurnSum / soldTurnCount) : null,
   };

@@ -151,7 +151,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await navScope.getByRole("button", { name: "Overview" }).click();
     await expect(page.locator("main")).toContainText("₱4,490");
     await expect(page.getByTestId("overview-alltime-profit")).toContainText(
-      "+₱650"
+      "+₱2,670"
     );
 
     // ------------------------------------------------------------------

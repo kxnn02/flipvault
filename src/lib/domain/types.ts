@@ -216,6 +216,7 @@ export interface DealSummary {
 export interface OverviewMetrics {
   activeCount: number;
   cashTiedUp: number;
+  activePipelineProfit: number;
   budgetCap: number;
   budgetRemaining: number;
   budgetUsagePercent: number;
@@ -223,6 +224,8 @@ export interface OverviewMetrics {
   attentionItems: DealSummary[];
   thisMonthNetProfit: number;
   allTimeNetProfit: number;
+  completedCycleCount: number;
+  avgNetPerCycle: number | null;
   avgTurnDays: number | null;
 }
 
