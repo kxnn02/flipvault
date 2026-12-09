@@ -14,6 +14,14 @@ function formatFlagsLine(deal: Pick<Deal, "flags">): string {
   ].join(" | ");
 }
 
+function formatEmojiFlagsLine(deal: Pick<Deal, "flags">): string {
+  return [
+    `WTR: ${deal.flags.wtr ? "✅" : "❌"}`,
+    `RECEIPTS: ${deal.flags.receipts ? "✅" : "❌"}`,
+    `CLEAN PREMIER: ${deal.flags.cleanPremier ? "✅" : "❌"}`,
+  ].join(" | ");
+}
+
 function formatOwnerChainLines(ownerChain: OwnerChainEntry[]): string[] {
   if (ownerChain.length === 0) {
     return ["(No owner chain entries yet)"];
@@ -28,28 +36,19 @@ function formatOwnerChainLines(ownerChain: OwnerChainEntry[]): string[] {
 }
 
 /**
- * Public-safe Facebook listing caption.
- * Strictly omits Riot username, bound email, buy price, fees, profit, owner chain, Drive URL, and internal notes.
+ * Public-safe minimal Facebook listing caption.
+ * Strictly omits Riot username, bound email, buy price, fees, profit, owner chain, Drive URL, ranks, highlight notes, and internal notes.
  */
 export function buildFbCaption(
-  deal: Pick<
-    Deal,
-    "currentRank" | "peakRank" | "highlightNote" | "flags" | "targetSellPrice"
-  >
+  deal: Pick<Deal, "flags" | "targetSellPrice">
 ): string {
-  const lines = [
-    `VALORANT ACCOUNT FOR SALE`,
-    `Rank: ${deal.currentRank} (Peak: ${deal.peakRank})`,
-  ];
-
-  if (deal.highlightNote.trim()) {
-    lines.push(`Highlights: ${deal.highlightNote.trim()}`);
-  }
-
-  lines.push(formatFlagsLine(deal));
-  lines.push(`Price: ${formatPhp(deal.targetSellPrice)} (Via Admin MM)`);
-  lines.push(`Full proof pack ready on request.`);
-  return lines.join("\n");
+  return [
+    `FS ${formatPhp(deal.targetSellPrice)} / FT`,
+    ``,
+    formatEmojiFlagsLine(deal),
+    ``,
+    `Via Group Admin MIDMAN Only`,
+  ].join("\n");
 }
 
 export const DEFAULT_CURRENT_OWNER_FB_URL =
@@ -103,11 +102,7 @@ const NORMALIZED_CURRENT_OWNER_FB_URL = normalizeFbProfileUrl(
 export function buildMmHandover(
   deal: Pick<Deal, "loginUsername" | "flags" | "ownerChain">
 ): string {
-  const flagsLine = [
-    `WTR: ${deal.flags.wtr ? "✅" : "❌"}`,
-    `RECEIPTS: ${deal.flags.receipts ? "✅" : "❌"}`,
-    `CLEAN PREMIER: ${deal.flags.cleanPremier ? "✅" : "❌"}`,
-  ].join(" | ");
+  const flagsLine = formatEmojiFlagsLine(deal);
 
   const priorOwnerUrls = [...deal.ownerChain]
     .sort((a, b) => a.position - b.position)

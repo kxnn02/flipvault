@@ -107,6 +107,20 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await expect(fv014Card).toContainText("fv••••ld");
     await expect(fv014Card).toContainText("+₱530");
 
+    await fv014Card.getByRole("button", { name: "Copy FB" }).click();
+    const cardFbClip = (
+      await page.evaluate(() => navigator.clipboard.readText())
+    ).replace(/\r\n/g, "\n");
+    expect(cardFbClip).toBe(
+      [
+        "FS ₱1,500 / FT",
+        "",
+        "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
+        "",
+        "Via Group Admin MIDMAN Only",
+      ].join("\n")
+    );
+
     // Zero horizontal overflow on mobile
     const overflowAfterAdd = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -205,10 +219,24 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
 
     // Copy FB Caption & MM Handover and verify field-visibility privacy
     await detail014.getByRole("button", { name: "FB Post" }).click();
-    const fbClip = await page.evaluate(() => navigator.clipboard.readText());
-    expect(fbClip).toContain("₱1,500");
+    const fbClip = (
+      await page.evaluate(() => navigator.clipboard.readText())
+    ).replace(/\r\n/g, "\n");
+    expect(fbClip).toBe(
+      [
+        "FS ₱1,500 / FT",
+        "",
+        "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
+        "",
+        "Via Group Admin MIDMAN Only",
+      ].join("\n")
+    );
     expect(fbClip).not.toContain("fv004_old");
     expect(fbClip).not.toContain("ken.hold03@gmail.com");
+    expect(fbClip).not.toContain("E2E Rebuy Bundle");
+    expect(fbClip).not.toContain("og.seller.e2e");
+    expect(fbClip).not.toContain("₱900");
+    expect(fbClip).not.toContain("₱960");
 
     await detail014.getByRole("button", { name: "MM Text" }).click();
     const mmClip = (

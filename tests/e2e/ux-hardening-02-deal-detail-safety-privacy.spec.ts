@@ -195,8 +195,23 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
 
     // Field-visibility boundary preserved
     await publicGroup.getByRole("button", { name: "FB Post" }).click();
-    const fbClip = await page.evaluate(() => navigator.clipboard.readText());
+    const fbClip = (
+      await page.evaluate(() => navigator.clipboard.readText())
+    ).replace(/\r\n/g, "\n");
+    expect(fbClip).toBe(
+      [
+        "FS ₱2,150 / FT",
+        "",
+        "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅",
+        "",
+        "Via Group Admin MIDMAN Only",
+      ].join("\n")
+    );
     expect(fbClip).not.toContain("val_kuro92");
+    expect(fbClip).not.toContain("ken.hold03@gmail.com");
+    expect(fbClip).not.toContain("₱1,400");
+    expect(fbClip).not.toContain("Ascendant 1");
+    expect(fbClip).not.toContain("Kuronami");
 
     await privateGroup.getByRole("button", { name: "MM Text" }).click();
     const mmClip = (
