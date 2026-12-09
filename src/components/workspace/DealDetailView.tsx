@@ -114,6 +114,57 @@ interface DealDetailViewProps {
   onNotify: (message: string, haptic?: boolean, tone?: ToastTone) => void;
 }
 
+export function ProofPreviewModal({
+  preview,
+  onClose,
+}: {
+  preview: { url: string; displayName: string };
+  onClose: () => void;
+}) {
+  const previewTitleId = useId();
+  const previewDialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogFocus(true, previewDialogRef, onClose);
+
+  return (
+    <div
+      ref={previewDialogRef}
+      tabIndex={-1}
+      data-testid="proof-preview-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={previewTitleId}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 outline-none overscroll-contain"
+      onClick={onClose}
+    >
+      <div
+        className="relative max-w-4xl max-h-[90dvh] w-full flex flex-col items-center gap-3"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="w-full flex items-center justify-between gap-3 text-white">
+          <span id={previewTitleId} className="text-xs font-semibold truncate">
+            {preview.displayName}
+          </span>
+          <button
+            type="button"
+            aria-label="Close proof preview"
+            onClick={onClose}
+            className="min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center shrink-0 fv-press"
+          >
+            <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- untouched original media */}
+        <img
+          src={preview.url}
+          alt={preview.displayName}
+          className="max-h-[80dvh] max-w-full rounded-xl object-contain fv-proof-outline"
+        />
+      </div>
+    </div>
+  );
+}
+
 export function DealDetailView({
   mode,
   deal,
@@ -231,13 +282,6 @@ export function DealDetailView({
       setCanNativeShare(false);
     }
   }, []);
-
-  const previewTitleId = useId();
-  const previewDialogRef = useRef<HTMLDivElement | null>(null);
-
-  useDialogFocus(Boolean(activePreview), previewDialogRef, () =>
-    setActivePreview(null)
-  );
 
   useEffect(() => {
     const target = pendingDetailErrorFocusRef.current;
@@ -829,7 +873,7 @@ export function DealDetailView({
               <img
                 src={heroImageUrl}
                 alt={`${deal.dealCode} skin showcase`}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-cover fv-proof-outline"
               />
               <div
                 className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/35"
@@ -925,7 +969,7 @@ export function DealDetailView({
                     onClick={onClick}
                     disabled={busyHandover !== null}
                     aria-busy={isBusy}
-                    className="min-h-[64px] rounded-2xl fv-press flex flex-col items-center justify-center gap-1.5 p-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="min-h-[64px] rounded-xl fv-press flex flex-col items-center justify-center gap-1.5 p-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <span className="w-11 h-11 rounded-full fv-subtle flex items-center justify-center">
                       {isBusy ? (
@@ -953,7 +997,7 @@ export function DealDetailView({
 
           <div
             data-testid="handover-private-group"
-            className="rounded-2xl p-2.5 flex flex-col justify-between gap-2"
+            className="rounded-xl p-2.5 flex flex-col justify-between gap-2"
             style={{
               backgroundColor: "var(--fv-amber-soft)",
               color: "var(--fv-amber)",
@@ -2205,7 +2249,7 @@ export function DealDetailView({
                       <img
                         src={previewUrls[proof.id]}
                         alt={proof.displayName}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover rounded-lg fv-proof-outline"
                       />
                     </button>
                   ) : previewUrls[proof.id] ? (
@@ -2370,41 +2414,10 @@ export function DealDetailView({
       {activePreview &&
         typeof document !== "undefined" &&
         createPortal(
-          <div
-            ref={previewDialogRef}
-            tabIndex={-1}
-            data-testid="proof-preview-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={previewTitleId}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 outline-none"
-            onClick={() => setActivePreview(null)}
-          >
-            <div
-              className="relative max-w-4xl max-h-[90dvh] w-full flex flex-col items-center gap-3"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="w-full flex items-center justify-between gap-3 text-white">
-                <span id={previewTitleId} className="text-xs font-semibold truncate">
-                  {activePreview.displayName}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Close proof preview"
-                  onClick={() => setActivePreview(null)}
-                  className="min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white inline-flex items-center justify-center shrink-0 fv-press"
-                >
-                  <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-                </button>
-              </div>
-              {/* eslint-disable-next-line @next/next/no-img-element -- untouched original media */}
-              <img
-                src={activePreview.url}
-                alt={activePreview.displayName}
-                className="max-h-[80dvh] max-w-full rounded-xl object-contain"
-              />
-            </div>
-          </div>,
+          <ProofPreviewModal
+            preview={activePreview}
+            onClose={() => setActivePreview(null)}
+          />,
           document.body
         )}
     </div>

@@ -217,7 +217,7 @@ export function QuickAddSheet({
       footer={
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-xs fv-muted">
+            <div className="text-xs fv-muted fv-tabular">
               Projected net (cost {formatPhp(totalCost)})
             </div>
             <div
