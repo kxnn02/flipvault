@@ -199,8 +199,23 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     expect(fbClip).not.toContain("val_kuro92");
 
     await privateGroup.getByRole("button", { name: "MM Text" }).click();
-    const mmClip = await page.evaluate(() => navigator.clipboard.readText());
-    expect(mmClip).toContain("val_kuro92");
+    const mmClip = (
+      await page.evaluate(() => navigator.clipboard.readText())
+    ).replace(/\r\n/g, "\n");
+    expect(mmClip).toBe(
+      [
+        "username: val_kuro92",
+        "",
+        "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅",
+        "",
+        "List of owners",
+        "1st owner: https://fb.com/owner.first.demo",
+        "2nd owner: https://fb.com/seller.second.demo",
+        "3rd owner (current): https://www.facebook.com/KennethClein02",
+      ].join("\n")
+    );
+    expect(mmClip).not.toContain("FV-012");
+    expect(mmClip).not.toContain("ken.hold03@gmail.com");
     expect(mmClip).not.toContain("₱1,400");
   });
 

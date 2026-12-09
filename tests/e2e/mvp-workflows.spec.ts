@@ -211,10 +211,24 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     expect(fbClip).not.toContain("ken.hold03@gmail.com");
 
     await detail014.getByRole("button", { name: "MM Text" }).click();
-    const mmClip = await page.evaluate(() => navigator.clipboard.readText());
-    expect(mmClip).toContain("fv004_old");
-    expect(mmClip).toContain("ken.hold03@gmail.com");
-    expect(mmClip).toContain("https://fb.com/og.seller.e2e");
+    const mmClip = (
+      await page.evaluate(() => navigator.clipboard.readText())
+    ).replace(/\r\n/g, "\n");
+    expect(mmClip).toBe(
+      [
+        "username: fv004_old",
+        "",
+        "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
+        "",
+        "List of owners",
+        "1st owner: https://fb.com/og.seller.e2e",
+        "2nd owner (current): https://www.facebook.com/KennethClein02",
+      ].join("\n")
+    );
+    expect(mmClip).not.toContain("FV-014");
+    expect(mmClip).not.toContain("ken.hold03@gmail.com");
+    expect(mmClip).not.toContain("OG Seller");
+    expect(mmClip).not.toContain("drive.google.com");
     expect(mmClip).not.toContain("₱1,500");
     expect(mmClip).not.toContain("₱900");
 

@@ -21,6 +21,7 @@ import {
   buildProofSummaryTxt,
   buildWorkspaceCsv,
   buildWorkspaceJson,
+  DEFAULT_CURRENT_OWNER_FB_URL,
 } from "@/lib/domain/templates";
 import { createStoreZip } from "@/lib/domain/zip";
 
@@ -169,12 +170,36 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(fbCaption).not.toContain("580");
     expect(fbCaption).not.toContain("drive.google.com");
 
-    const mmHandover = buildMmHandover(dealWithDriveAndNotes);
-    expect(mmHandover).toContain("FV-012");
-    expect(mmHandover).toContain("val_kuro92");
-    expect(mmHandover).toContain("ken.hold03@gmail.com");
-    expect(mmHandover).toContain("1. First Owner (Demo) — https://fb.com/owner.first.demo");
-    expect(mmHandover).toContain("2. Second Seller (Demo) — https://fb.com/seller.second.demo");
+    const dealWithOwnerNotes = {
+      ...dealWithDriveAndNotes,
+      loginUsername: "  val_kuro92  ",
+      ownerChain: dealWithDriveAndNotes.ownerChain.map((entry, idx) => ({
+        ...entry,
+        note: `Secret owner note ${idx + 1}`,
+      })),
+    };
+    const mmHandover = buildMmHandover(dealWithOwnerNotes);
+    expect(mmHandover).toBe(
+      [
+        "username: val_kuro92",
+        "",
+        "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅",
+        "",
+        "List of owners",
+        "1st owner: https://fb.com/owner.first.demo",
+        "2nd owner: https://fb.com/seller.second.demo",
+        `3rd owner (current): ${DEFAULT_CURRENT_OWNER_FB_URL}`,
+      ].join("\n")
+    );
+    expect(mmHandover).not.toContain("FV-012");
+    expect(mmHandover).not.toContain("ken.hold03@gmail.com");
+    expect(mmHandover).not.toContain("Ascendant 1");
+    expect(mmHandover).not.toContain("Immortal 1");
+    expect(mmHandover).not.toContain("First Owner (Demo)");
+    expect(mmHandover).not.toContain("Second Seller (Demo)");
+    expect(mmHandover).not.toContain("Secret owner note");
+    expect(mmHandover).not.toContain("Internal note secret");
+    expect(mmHandover).not.toContain("drive.google.com");
     expect(mmHandover).not.toContain("1,560");
     expect(mmHandover).not.toContain("2,150");
     expect(mmHandover).not.toContain("580");
@@ -237,5 +262,129 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     const parsed = JSON.parse(jsonText) as { exportedAt: string; deals: unknown[] };
     expect(parsed.exportedAt).toBe(FIXED_NOW.toISOString());
     expect(parsed.deals).toHaveLength(6);
+  });
+
+  it("formats minimal MM handover for zero owners, ordinals, flag combinations, and deduplicated seller URLs", () => {
+    expect(DEFAULT_CURRENT_OWNER_FB_URL).toBe(
+      "https://www.facebook.com/KennethClein02"
+    );
+
+    // Zero prior owners (OG seller account)
+    expect(
+      buildMmHandover({
+        loginUsername: "og_seller_main",
+        flags: { wtr: false, receipts: false, cleanPremier: false },
+        ownerChain: [],
+      })
+    ).toBe(
+      [
+        "username: og_seller_main",
+        "",
+        "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
+        "",
+        "List of owners",
+        "1st owner (current): https://www.facebook.com/KennethClein02",
+      ].join("\n")
+    );
+
+    // All 8 WTR / RECEIPTS / CLEAN PREMIER flag combinations
+    const flagCases: Array<[boolean, boolean, boolean, string]> = [
+      [false, false, false, "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌"],
+      [false, false, true, "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ✅"],
+      [false, true, false, "WTR: ❌ | RECEIPTS: ✅ | CLEAN PREMIER: ❌"],
+      [false, true, true, "WTR: ❌ | RECEIPTS: ✅ | CLEAN PREMIER: ✅"],
+      [true, false, false, "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ❌"],
+      [true, false, true, "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ✅"],
+      [true, true, false, "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ❌"],
+      [true, true, true, "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅"],
+    ];
+    for (const [wtr, receipts, cleanPremier, expectedLine] of flagCases) {
+      const output = buildMmHandover({
+        loginUsername: "flag_tester",
+        flags: { wtr, receipts, cleanPremier },
+        ownerChain: [],
+      });
+      expect(output.split("\n")[2]).toBe(expectedLine);
+    }
+
+    // Deduplicates all seller URL variants while preserving ascending position order
+    const sellerVariants = [
+      "https://www.facebook.com/KennethClein02",
+      "http://facebook.com/kennethclein02/",
+      "https://m.facebook.com/KENNETHCLEIN02?mibextid=abc#section",
+      "https://fb.com/KennethClein02///",
+      "https://www.fb.com/kennethclein02?ref=share",
+    ];
+    for (const variant of sellerVariants) {
+      const output = buildMmHandover({
+        loginUsername: "dedup_user",
+        flags: { wtr: true, receipts: false, cleanPremier: true },
+        ownerChain: [
+          {
+            id: "o-2",
+            position: 2,
+            ownerName: "Duplicate Seller",
+            fbProfileUrl: variant,
+          },
+          {
+            id: "o-1",
+            position: 1,
+            ownerName: "Prior Owner",
+            fbProfileUrl: "https://fb.com/prior.owner.one",
+          },
+        ],
+      });
+      expect(output).toBe(
+        [
+          "username: dedup_user",
+          "",
+          "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ✅",
+          "",
+          "List of owners",
+          "1st owner: https://fb.com/prior.owner.one",
+          "2nd owner (current): https://www.facebook.com/KennethClein02",
+        ].join("\n")
+      );
+    }
+
+    // English ordinal edge cases: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd, 23rd
+    const twentyTwoOwners = Array.from({ length: 22 }, (_, i) => ({
+      id: `ord-${i + 1}`,
+      position: i + 1,
+      ownerName: `Owner ${i + 1}`,
+      fbProfileUrl: `https://fb.com/owner.${i + 1}`,
+    }));
+    const ordinalOutput = buildMmHandover({
+      loginUsername: "chain_22",
+      flags: { wtr: true, receipts: true, cleanPremier: false },
+      ownerChain: twentyTwoOwners,
+    });
+    const ordinalLines = ordinalOutput.split("\n").slice(5);
+    expect(ordinalLines[0]).toBe("1st owner: https://fb.com/owner.1");
+    expect(ordinalLines[1]).toBe("2nd owner: https://fb.com/owner.2");
+    expect(ordinalLines[2]).toBe("3rd owner: https://fb.com/owner.3");
+    expect(ordinalLines[3]).toBe("4th owner: https://fb.com/owner.4");
+    expect(ordinalLines[10]).toBe("11th owner: https://fb.com/owner.11");
+    expect(ordinalLines[11]).toBe("12th owner: https://fb.com/owner.12");
+    expect(ordinalLines[12]).toBe("13th owner: https://fb.com/owner.13");
+    expect(ordinalLines[20]).toBe("21st owner: https://fb.com/owner.21");
+    expect(ordinalLines[21]).toBe("22nd owner: https://fb.com/owner.22");
+    expect(ordinalLines[22]).toBe(
+      "23rd owner (current): https://www.facebook.com/KennethClein02"
+    );
+
+    // Public outputs (FB caption & ZIP summary.txt) do NOT auto-append seller or use emoji flags
+    const snapshot = createDemoSeedSnapshot(FIXED_NOW);
+    const fv013 = snapshot.deals.find((d) => d.dealCode === "FV-013")!;
+    const fbCaption = buildFbCaption(fv013);
+    expect(fbCaption).toContain("WTR: Yes | Receipts: Yes | Clean Premier: No");
+    expect(fbCaption).not.toContain("KennethClein02");
+    expect(fbCaption).not.toContain("✅");
+
+    const summaryTxt = buildProofSummaryTxt(fv013);
+    expect(summaryTxt).toContain("WTR: Yes | Receipts: Yes | Clean Premier: No");
+    expect(summaryTxt).toContain("1. OG Owner (Demo) — https://fb.com/og.owner.demo");
+    expect(summaryTxt).not.toContain("KennethClein02");
+    expect(summaryTxt).not.toContain("(current)");
   });
 });
