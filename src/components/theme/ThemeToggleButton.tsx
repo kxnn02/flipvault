@@ -21,7 +21,6 @@ export function ThemeToggleButton({
       type="button"
       onClick={toggleTheme}
       aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
-      aria-pressed={!isLight}
       className={
         compact
           ? `min-h-[44px] min-w-[44px] w-11 h-11 rounded-full fv-btn-secondary inline-flex items-center justify-center ${className}`

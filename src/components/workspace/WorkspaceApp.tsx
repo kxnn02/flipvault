@@ -10,6 +10,7 @@ import {
   summarizeDeal,
 } from "@/lib/domain/calculations";
 import {
+  buildWorkspacePageTitle,
   buildWorkspaceUrl,
   formatSoldToastMessage,
   parseWorkspaceUrlState,
@@ -87,6 +88,9 @@ export function WorkspaceApp({
   const pushedDealDepthRef = useRef<number>(0);
   const stockSearchInputRef = useRef<HTMLInputElement | null>(null);
   const pendingSearchFocusRef = useRef(false);
+  const lastViewKeyRef = useRef<string>("stock:");
+  const allowFocusOnViewChangeRef = useRef(false);
+  const pendingMainFocusRef = useRef(false);
 
   const navigateWorkspace = useCallback(
     (
@@ -94,6 +98,10 @@ export function WorkspaceApp({
       nextDealId: string | null,
       historyMode: "push" | "replace" = "push"
     ) => {
+      const nextViewKey = `${nextTab}:${nextDealId ?? ""}`;
+      if (nextViewKey !== lastViewKeyRef.current) {
+        allowFocusOnViewChangeRef.current = true;
+      }
       setActiveTab(nextTab);
       setSelectedDealId(nextDealId);
       if (typeof window === "undefined") return;
@@ -117,19 +125,23 @@ export function WorkspaceApp({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const syncFromUrl = () => {
+    const syncFromUrl = (fromPopState: boolean) => {
       const parsed = parseWorkspaceUrlState(window.location.search);
       if (!parsed.dealId) {
         pushedDealDepthRef.current = 0;
       } else if (pushedDealDepthRef.current > 0) {
         pushedDealDepthRef.current -= 1;
       }
+      if (fromPopState) {
+        allowFocusOnViewChangeRef.current = true;
+      }
       setActiveTab(parsed.tab);
       setSelectedDealId(parsed.dealId);
     };
-    syncFromUrl();
-    window.addEventListener("popstate", syncFromUrl);
-    return () => window.removeEventListener("popstate", syncFromUrl);
+    syncFromUrl(false);
+    const handlePopState = () => syncFromUrl(true);
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   const hasRevealedUsername = Object.values(revealedIds).some(Boolean);
@@ -325,6 +337,40 @@ export function WorkspaceApp({
       navigateWorkspace(activeTab, null, "replace");
     }
   }, [activeTab, navigateWorkspace]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.title = buildWorkspacePageTitle(
+      activeTab,
+      selectedDeal?.dealCode ?? null
+    );
+    const nextViewKey = `${activeTab}:${selectedDealId ?? ""}`;
+    if (lastViewKeyRef.current !== nextViewKey) {
+      lastViewKeyRef.current = nextViewKey;
+      if (allowFocusOnViewChangeRef.current) {
+        allowFocusOnViewChangeRef.current = false;
+        pendingMainFocusRef.current = true;
+      }
+    }
+    if (!pendingMainFocusRef.current) return;
+    if (pendingSearchFocusRef.current) {
+      pendingMainFocusRef.current = false;
+      return;
+    }
+    if (quickAddOpen || markSoldDeal || tradeDeal || refundDeal) return;
+    const shell = document.getElementById("workspace-shell");
+    if (shell?.inert || document.querySelector('[role="dialog"]')) return;
+    pendingMainFocusRef.current = false;
+    document.getElementById("workspace-main")?.focus();
+  }, [
+    activeTab,
+    selectedDealId,
+    selectedDeal?.dealCode,
+    quickAddOpen,
+    markSoldDeal,
+    tradeDeal,
+    refundDeal,
+  ]);
 
   useEffect(() => {
     if (!pendingSearchFocusRef.current) return;
