@@ -52,33 +52,86 @@ export function buildFbCaption(
   return lines.join("\n");
 }
 
+export const DEFAULT_CURRENT_OWNER_FB_URL =
+  "https://www.facebook.com/KennethClein02";
+
+function formatOrdinal(n: number): string {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) {
+    return `${n}th`;
+  }
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
+}
+
+function normalizeFbProfileUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+    );
+    const host = parsed.hostname
+      .toLowerCase()
+      .replace(/^(www|m)\./, "")
+      .replace(/^fb\.com$/, "facebook.com");
+    const path = parsed.pathname.toLowerCase().replace(/\/+$/, "");
+    return `${host}${path}`;
+  } catch {
+    return trimmed.toLowerCase();
+  }
+}
+
+const NORMALIZED_CURRENT_OWNER_FB_URL = normalizeFbProfileUrl(
+  DEFAULT_CURRENT_OWNER_FB_URL
+);
+
 /**
  * Messenger Middleman GC handover block.
- * Includes username, bound email, ranks, flags, and numbered Owner Chain.
- * Strictly omits buy price, target/sell prices, fees, and profit.
+ * Minimal format: Riot login username, emoji verification flags, and ordinal Facebook-link-only List of owners
+ * with the seller appended as the final (current) owner.
+ * Strictly omits Deal Code, Bound Email, ranks, pricing, fees, profit, Drive links, owner names, and notes.
  */
 export function buildMmHandover(
-  deal: Pick<
-    Deal,
-    | "dealCode"
-    | "loginUsername"
-    | "boundEmail"
-    | "currentRank"
-    | "peakRank"
-    | "flags"
-    | "ownerChain"
-  >
+  deal: Pick<Deal, "loginUsername" | "flags" | "ownerChain">
 ): string {
-  const boundEmail = deal.boundEmail.trim() || "Not bound yet";
+  const flagsLine = [
+    `WTR: ${deal.flags.wtr ? "✅" : "❌"}`,
+    `RECEIPTS: ${deal.flags.receipts ? "✅" : "❌"}`,
+    `CLEAN PREMIER: ${deal.flags.cleanPremier ? "✅" : "❌"}`,
+  ].join(" | ");
+
+  const priorOwnerUrls = [...deal.ownerChain]
+    .sort((a, b) => a.position - b.position)
+    .map((entry) => entry.fbProfileUrl.trim())
+    .filter(
+      (url) =>
+        Boolean(url) &&
+        normalizeFbProfileUrl(url) !== NORMALIZED_CURRENT_OWNER_FB_URL
+    );
+
+  const ownerLines = [
+    ...priorOwnerUrls.map(
+      (url, index) => `${formatOrdinal(index + 1)} owner: ${url}`
+    ),
+    `${formatOrdinal(priorOwnerUrls.length + 1)} owner (current): ${DEFAULT_CURRENT_OWNER_FB_URL}`,
+  ];
+
   return [
-    `FLIPVAULT MM HANDOVER — ${deal.dealCode}`,
-    `Riot Username: ${deal.loginUsername}`,
-    `Bound Email: ${boundEmail}`,
-    `Rank: ${deal.currentRank} (Peak: ${deal.peakRank})`,
-    formatFlagsLine(deal),
+    `username: ${deal.loginUsername.trim()}`,
     ``,
-    `Owner Chain (1st -> Current):`,
-    ...formatOwnerChainLines(deal.ownerChain),
+    flagsLine,
+    ``,
+    `List of owners`,
+    ...ownerLines,
   ].join("\n");
 }
 
