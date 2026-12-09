@@ -43,10 +43,12 @@ import {
   maskUsername,
   parseWholePhp,
   safeExternalHref,
+} from "@/lib/domain/format";
+import {
   validateDealDetailsForm,
   type DealDetailsErrors,
   type DealDetailsField,
-} from "@/lib/domain/format";
+} from "@/lib/domain/form-validation";
 import {
   formatBytes,
   validateProofUpload,

@@ -45,6 +45,10 @@ function isEditableElement(target: EventTarget | null): boolean {
   );
 }
 
+function formatViewKey(tab: ShellTab, dealId: string | null): string {
+  return `${tab}:${dealId ?? ""}`;
+}
+
 interface WorkspaceAppProps {
   controller: WorkspaceController;
   modeLabel: string;
@@ -88,9 +92,11 @@ export function WorkspaceApp({
   const pushedDealDepthRef = useRef<number>(0);
   const stockSearchInputRef = useRef<HTMLInputElement | null>(null);
   const pendingSearchFocusRef = useRef(false);
-  const lastViewKeyRef = useRef<string>("stock:");
-  const allowFocusOnViewChangeRef = useRef(false);
-  const pendingMainFocusRef = useRef(false);
+  const viewFocusRef = useRef({
+    lastKey: formatViewKey("stock", null),
+    armed: false,
+    pending: false,
+  });
 
   const navigateWorkspace = useCallback(
     (
@@ -98,9 +104,8 @@ export function WorkspaceApp({
       nextDealId: string | null,
       historyMode: "push" | "replace" = "push"
     ) => {
-      const nextViewKey = `${nextTab}:${nextDealId ?? ""}`;
-      if (nextViewKey !== lastViewKeyRef.current) {
-        allowFocusOnViewChangeRef.current = true;
+      if (formatViewKey(nextTab, nextDealId) !== viewFocusRef.current.lastKey) {
+        viewFocusRef.current.armed = true;
       }
       setActiveTab(nextTab);
       setSelectedDealId(nextDealId);
@@ -133,7 +138,7 @@ export function WorkspaceApp({
         pushedDealDepthRef.current -= 1;
       }
       if (fromPopState) {
-        allowFocusOnViewChangeRef.current = true;
+        viewFocusRef.current.armed = true;
       }
       setActiveTab(parsed.tab);
       setSelectedDealId(parsed.dealId);
@@ -344,23 +349,24 @@ export function WorkspaceApp({
       activeTab,
       selectedDeal?.dealCode ?? null
     );
-    const nextViewKey = `${activeTab}:${selectedDealId ?? ""}`;
-    if (lastViewKeyRef.current !== nextViewKey) {
-      lastViewKeyRef.current = nextViewKey;
-      if (allowFocusOnViewChangeRef.current) {
-        allowFocusOnViewChangeRef.current = false;
-        pendingMainFocusRef.current = true;
+    const viewFocus = viewFocusRef.current;
+    const nextViewKey = formatViewKey(activeTab, selectedDealId);
+    if (viewFocus.lastKey !== nextViewKey) {
+      viewFocus.lastKey = nextViewKey;
+      if (viewFocus.armed) {
+        viewFocus.armed = false;
+        viewFocus.pending = true;
       }
     }
-    if (!pendingMainFocusRef.current) return;
+    if (!viewFocus.pending) return;
     if (pendingSearchFocusRef.current) {
-      pendingMainFocusRef.current = false;
+      viewFocus.pending = false;
       return;
     }
     if (quickAddOpen || markSoldDeal || tradeDeal || refundDeal) return;
     const shell = document.getElementById("workspace-shell");
     if (shell?.inert || document.querySelector('[role="dialog"]')) return;
-    pendingMainFocusRef.current = false;
+    viewFocus.pending = false;
     document.getElementById("workspace-main")?.focus();
   }, [
     activeTab,

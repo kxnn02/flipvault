@@ -9,12 +9,12 @@ import { DealDetailView } from "@/components/workspace/DealDetailView";
 import { MarkSoldSheet } from "@/components/workspace/MarkSoldSheet";
 import { QuickAddSheet } from "@/components/workspace/QuickAddSheet";
 import { SettingsView } from "@/components/workspace/SettingsView";
+import { buildWorkspacePageTitle } from "@/lib/domain/format";
 import {
-  buildWorkspacePageTitle,
   validateDealDetailsForm,
   validateMarkSoldPrice,
   validateQuickAddForm,
-} from "@/lib/domain/format";
+} from "@/lib/domain/form-validation";
 import { createDemoSeedSnapshot } from "@/lib/domain/seed";
 
 globalThis.React = React;

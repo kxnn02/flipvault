@@ -2,12 +2,8 @@
 
 import { useRef, useState } from "react";
 import { calculateTotalCost } from "@/lib/domain/calculations";
-import {
-  formatPhp,
-  formatSignedPhp,
-  parseWholePhp,
-  validateMarkSoldPrice,
-} from "@/lib/domain/format";
+import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
+import { validateMarkSoldPrice } from "@/lib/domain/form-validation";
 import type { Deal, MarkSoldInput, WorkspaceSettings } from "@/lib/domain/types";
 import { DraggableSheet } from "./DraggableSheet";
 
