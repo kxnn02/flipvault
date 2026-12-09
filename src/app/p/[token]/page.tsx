@@ -214,7 +214,7 @@ export default async function PublicProofPage({
                 <img
                   src={skinProof.url}
                   alt={`${payload.dealCode} skin showcase`}
-                  className="absolute inset-0 w-full h-full object-cover"
+                  className="absolute inset-0 w-full h-full object-cover fv-proof-outline"
                 />
                 <div
                   className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/35"
@@ -348,7 +348,7 @@ export default async function PublicProofPage({
                   <img
                     src={file.url}
                     alt={file.displayName}
-                    className="w-full rounded-xl object-contain max-h-96 fv-subtle"
+                    className="w-full rounded-xl object-contain max-h-96 fv-subtle fv-proof-outline"
                   />
                 )}
               </div>

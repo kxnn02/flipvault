@@ -255,7 +255,9 @@ export function DraggableSheet({
                       {title}
                     </h2>
                     {subtitle && (
-                      <p className="text-xs fv-muted mt-0.5">{subtitle}</p>
+                      <p className="text-xs fv-muted mt-0.5 fv-tabular">
+                        {subtitle}
+                      </p>
                     )}
                   </div>
                   <button

@@ -26,6 +26,7 @@
   --fv-card-border-color: transparent;
   --fv-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
   --fv-focus: #163300;
+  --fv-proof-outline: rgba(0, 0, 0, 0.1);
 }
 
 [data-theme="dark"] {
@@ -53,6 +54,7 @@
   --fv-card-border-color: var(--fv-border);
   --fv-card-shadow: none;
   --fv-focus: #9FE870;
+  --fv-proof-outline: rgba(255, 255, 255, 0.1);
 }
 
 *,
@@ -159,6 +161,11 @@ html[data-theme-switching] *::after {
 
 .fv-tabular {
   font-variant-numeric: tabular-nums;
+}
+
+.fv-proof-outline {
+  outline: 1px solid var(--fv-proof-outline);
+  outline-offset: -1px;
 }
 
 /* Optical size-specific tracking */
