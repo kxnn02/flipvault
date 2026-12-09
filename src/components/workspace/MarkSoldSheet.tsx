@@ -227,7 +227,7 @@ function MarkSoldSheetContent({
                 className="min-h-[44px] px-4 rounded-full text-xs font-bold fv-tabular fv-press disabled:opacity-50"
                 style={{
                   backgroundColor: "var(--fv-red)",
-                  color: "var(--fv-bg)",
+                  color: "var(--fv-danger-fg)",
                 }}
               >
                 {submitting ? "Confirming…" : "Confirm ₱0 sale"}

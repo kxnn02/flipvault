@@ -899,7 +899,7 @@ export function DealDetailView({
                   onClick: () =>
                     void onCopyText(
                       buildFbCaption(deal),
-                      `Copied FB Caption for ${deal.dealCode}`
+                      `Copied FB caption for ${deal.dealCode}`
                     ),
                 },
                 {
@@ -1053,7 +1053,7 @@ export function DealDetailView({
                     className="min-h-[44px] px-3.5 rounded-full text-xs font-bold fv-press"
                     style={{
                       backgroundColor: "var(--fv-red)",
-                      color: "var(--fv-bg)",
+                      color: "var(--fv-danger-fg)",
                     }}
                   >
                     Confirm revoke
@@ -1913,7 +1913,7 @@ export function DealDetailView({
                         className="min-h-[44px] px-3 rounded-full text-xs font-bold fv-press"
                         style={{
                           backgroundColor: "var(--fv-red)",
-                          color: "var(--fv-bg)",
+                          color: "var(--fv-danger-fg)",
                         }}
                       >
                         Confirm remove
@@ -2260,7 +2260,7 @@ export function DealDetailView({
                         className="min-h-[44px] px-3 rounded-full text-xs font-bold fv-press"
                         style={{
                           backgroundColor: "var(--fv-red)",
-                          color: "var(--fv-bg)",
+                          color: "var(--fv-danger-fg)",
                         }}
                       >
                         Confirm delete
@@ -2358,7 +2358,7 @@ export function DealDetailView({
               className="min-h-[44px] px-4 rounded-full text-xs font-bold"
               style={{
                 backgroundColor: "var(--fv-red)",
-                color: "var(--fv-bg)",
+                color: "var(--fv-danger-fg)",
               }}
             >
               Confirm delete

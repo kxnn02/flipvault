@@ -190,7 +190,10 @@ test.describe("Ticket #04: Inert modal sheets, focus/Escape lifecycle, and dupli
     await expect(
       rtSheet
         .getByRole("alert")
-        .filter({ hasText: /^zenith_op07 is already in stock as FV-013\.$/i })
+        .filter({
+          hasText:
+            /^zenith_op07 is already in stock as FV-013\. Close the active deal first or enter a different Riot username\.$/i,
+        })
     ).toBeVisible();
     expect(
       await rtSheet

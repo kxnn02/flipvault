@@ -9,6 +9,7 @@
   --fv-border: rgba(15, 23, 42, 0.08);
   --fv-input-border: #768291;
   --fv-fg: #0F172A;
+  --fv-inverse-fg: #F2F4F7;
   --fv-muted: #526071;
   --fv-accent-bg: #9FE870;
   --fv-accent-hover: #8EDC5E;
@@ -22,6 +23,7 @@
   --fv-amber-soft: #FFEDD5;
   --fv-red: #B91C1C;
   --fv-red-soft: #FEE2E2;
+  --fv-danger-fg: #F2F4F7;
   --fv-card-border-width: 1px;
   --fv-card-border-color: transparent;
   --fv-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
@@ -36,6 +38,7 @@
   --fv-border: rgba(255, 255, 255, 0.09);
   --fv-input-border: #6E7B8F;
   --fv-fg: #F8FAFC;
+  --fv-inverse-fg: #0A0B0E;
   --fv-muted: #9AA6B8;
   --fv-accent-bg: #9FE870;
   --fv-accent-hover: #B1F089;
@@ -49,6 +52,7 @@
   --fv-amber-soft: rgba(251, 191, 36, 0.14);
   --fv-red: #F87171;
   --fv-red-soft: rgba(248, 113, 113, 0.15);
+  --fv-danger-fg: #0A0B0E;
   --fv-card-border-width: 1px;
   --fv-card-border-color: var(--fv-border);
   --fv-card-shadow: none;

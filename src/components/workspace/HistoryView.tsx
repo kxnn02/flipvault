@@ -116,7 +116,17 @@ export function HistoryView({ closedDeals, onOpenDeal }: HistoryViewProps) {
         </div>
       </div>
 
-      {visible.length === 0 ? (
+      {closedDeals.length === 0 ? (
+        <div
+          data-testid="history-empty-state"
+          className="rounded-2xl fv-surface p-8 text-center space-y-2"
+        >
+          <div className="text-sm font-bold">No closed deals yet</div>
+          <p className="text-xs fv-muted">
+            Sold, traded, and refunded deals will appear here once you close an active deal.
+          </p>
+        </div>
+      ) : visible.length === 0 ? (
         <div
           data-testid="history-filter-empty"
           className="rounded-2xl fv-surface p-8 text-center space-y-2"
