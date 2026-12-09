@@ -32,6 +32,7 @@ function getDesktopSnapshot() {
   );
 }
 
+// Propagates open=false immediately during AnimatePresence exit, since exiting children freeze props.
 const SheetOpenContext = createContext(true);
 
 /**

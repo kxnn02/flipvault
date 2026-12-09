@@ -28,6 +28,14 @@ export function MarkSoldSheet(props: MarkSoldSheetProps) {
   );
 }
 
+function getSoldDefaults(deal: Deal, settings: WorkspaceSettings) {
+  return {
+    actualSellPrice: String(deal.targetSellPrice),
+    mmFeeSell: String(deal.mmFeeSell),
+    transferFeeIn: String(deal.transferFeeIn ?? settings.defaultTransferFeeIn),
+  };
+}
+
 function MarkSoldSheetContent({
   deal,
   open,
@@ -40,14 +48,12 @@ function MarkSoldSheetContent({
   open: boolean;
   onExitComplete: () => void;
 }) {
-  const initialTransferFeeIn = String(
-    deal.transferFeeIn ?? settings.defaultTransferFeeIn
-  );
+  const defaults = getSoldDefaults(deal, settings);
   const [actualSellPrice, setActualSellPrice] = useState(
-    String(deal.targetSellPrice)
+    defaults.actualSellPrice
   );
-  const [mmFeeSell, setMmFeeSell] = useState(String(deal.mmFeeSell));
-  const [transferFeeIn, setTransferFeeIn] = useState(initialTransferFeeIn);
+  const [mmFeeSell, setMmFeeSell] = useState(defaults.mmFeeSell);
+  const [transferFeeIn, setTransferFeeIn] = useState(defaults.transferFeeIn);
   const [submitting, setSubmitting] = useState(false);
   const [confirmZeroSale, setConfirmZeroSale] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -56,13 +62,13 @@ function MarkSoldSheetContent({
   );
   const actualSellPriceInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Reset form state if the same deal is re-opened before exit animation unmounts it.
   useEffect(() => {
     if (!open) return;
-    setActualSellPrice(String(deal.targetSellPrice));
-    setMmFeeSell(String(deal.mmFeeSell));
-    setTransferFeeIn(
-      String(deal.transferFeeIn ?? settings.defaultTransferFeeIn)
-    );
+    const next = getSoldDefaults(deal, settings);
+    setActualSellPrice(next.actualSellPrice);
+    setMmFeeSell(next.mmFeeSell);
+    setTransferFeeIn(next.transferFeeIn);
     setSubmitting(false);
     setConfirmZeroSale(false);
     setErrorMsg(null);
@@ -113,9 +119,9 @@ function MarkSoldSheetContent({
   }
 
   const isDirty =
-    actualSellPrice !== String(deal.targetSellPrice) ||
-    mmFeeSell !== String(deal.mmFeeSell) ||
-    transferFeeIn !== String(deal.transferFeeIn ?? settings.defaultTransferFeeIn);
+    actualSellPrice !== defaults.actualSellPrice ||
+    mmFeeSell !== defaults.mmFeeSell ||
+    transferFeeIn !== defaults.transferFeeIn;
 
   return (
     <DraggableSheet
