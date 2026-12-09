@@ -73,21 +73,21 @@ function formatOrdinal(n: number): string {
 }
 
 function normalizeFbProfileUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim().toLowerCase();
+  const trimmed = rawUrl.trim();
   if (!trimmed) return "";
-  const withoutScheme = trimmed.replace(/^https?:\/\//, "");
-  const withoutQueryOrHash = withoutScheme.split(/[?#]/)[0] ?? "";
-  const withoutTrailingSlash = withoutQueryOrHash.replace(/\/+$/, "");
-  const slashIdx = withoutTrailingSlash.indexOf("/");
-  const host =
-    slashIdx === -1
-      ? withoutTrailingSlash
-      : withoutTrailingSlash.slice(0, slashIdx);
-  const path = slashIdx === -1 ? "" : withoutTrailingSlash.slice(slashIdx);
-  const canonicalHost = host
-    .replace(/^(www|m)\./, "")
-    .replace(/^fb\.com$/, "facebook.com");
-  return `${canonicalHost}${path}`;
+  try {
+    const parsed = new URL(
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+    );
+    const host = parsed.hostname
+      .toLowerCase()
+      .replace(/^(www|m)\./, "")
+      .replace(/^fb\.com$/, "facebook.com");
+    const path = parsed.pathname.toLowerCase().replace(/\/+$/, "");
+    return `${host}${path}`;
+  } catch {
+    return trimmed.toLowerCase();
+  }
 }
 
 const NORMALIZED_CURRENT_OWNER_FB_URL = normalizeFbProfileUrl(
