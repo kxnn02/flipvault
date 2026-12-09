@@ -3,6 +3,8 @@ import {
   calculateDealTurnDays,
   calculateRealizedProfit,
   calculateTotalCost,
+  filterClosedDeals,
+  filterInStockSummaries,
 } from "@/lib/domain/calculations";
 import { createDemoWorkspaceRepository } from "@/lib/repository/demo-repository";
 import { createMemoryStorage } from "@/lib/repository/storage-adapter";
@@ -316,5 +318,70 @@ describe("FlipVault Workspace Repository Workflows (Tickets 02-08, 10)", () => {
     expect(summaries.find((s) => s.deal.dealCode === "FV-012")?.aging.severity).toBe(
       "warn"
     );
+  });
+
+  it("persists Unchecked for currentRank and peakRank across quickAdd, update, trade, sell, and search", () => {
+    const storage = createMemoryStorage();
+    const repo = createDemoWorkspaceRepository({
+      storage,
+      now: () => DAY_0,
+    });
+
+    const created = repo.quickAddDeal({
+      loginUsername: "unchecked_acc_01",
+      buyPrice: 900,
+      targetSellPrice: 1400,
+      mmFeeBuy: 50,
+      transferFeeOut: 10,
+      transferFeeIn: 10,
+      currentRank: "Unchecked",
+      peakRank: "Unchecked",
+      highlightNote: "",
+      flags: { wtr: false, receipts: false, cleanPremier: false },
+    });
+    expect(created.currentRank).toBe("Unchecked");
+    expect(created.peakRank).toBe("Unchecked");
+
+    const reloaded = createDemoWorkspaceRepository({
+      storage,
+      now: () => DAY_0,
+    });
+    const inStock = reloaded.listInStockSummaries(DAY_0);
+    expect(filterInStockSummaries(inStock, "unchecked", "all").map((s) => s.deal.id)).toEqual([
+      created.id,
+    ]);
+
+    const updated = reloaded.updateDeal(created.id, {
+      currentRank: "Gold 2",
+      peakRank: "Unchecked",
+    });
+    expect(updated.currentRank).toBe("Gold 2");
+    expect(updated.peakRank).toBe("Unchecked");
+
+    const { outgoingDeal, incomingDeal } = reloaded.recordTrade(created.id, {
+      cashDirection: "straight",
+      cashAmount: 0,
+      tradeMmFee: 50,
+      tradeTransferFee: 10,
+      incomingUsername: "unchecked_trade_02",
+      incomingTargetSellPrice: 1600,
+      incomingCurrentRank: "Unchecked",
+      incomingPeakRank: "Unchecked",
+      incomingHighlightNote: "",
+      incomingFlags: { wtr: false, receipts: false, cleanPremier: false },
+    });
+    expect(outgoingDeal.peakRank).toBe("Unchecked");
+    expect(incomingDeal.currentRank).toBe("Unchecked");
+    expect(incomingDeal.peakRank).toBe("Unchecked");
+
+    const sold = reloaded.markSold(incomingDeal.id, {
+      actualSellPrice: 1600,
+      mmFeeSell: 0,
+      transferFeeIn: 10,
+    });
+    expect(sold.currentRank).toBe("Unchecked");
+    expect(
+      filterClosedDeals(reloaded.listClosedDeals(), "unchecked", "all").map((d) => d.id)
+    ).toEqual([sold.id, outgoingDeal.id]);
   });
 });

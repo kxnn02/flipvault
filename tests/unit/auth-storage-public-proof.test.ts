@@ -203,6 +203,21 @@ describe("Owner Auth, Drizzle Schema, S3 StorageProvider & Public Proof Redactio
       ]);
     }
 
+    const uncheckedProof = await loadPublicProofPack("unchecked-token", {
+      findByToken: async () => ({
+        ...recordWithExtraFields,
+        currentRank: "Unchecked",
+        peakRank: "Unchecked",
+      }),
+      storageProvider: fakeStorage,
+      now: () => BASE_TIME,
+    });
+    expect(uncheckedProof.ok).toBe(true);
+    if (uncheckedProof.ok) {
+      expect(uncheckedProof.payload.currentRank).toBe("Unchecked");
+      expect(uncheckedProof.payload.peakRank).toBe("Unchecked");
+    }
+
     const notFound = await loadPublicProofPack("missing", {
       findByToken: async () => null,
       storageProvider: fakeStorage,
