@@ -159,16 +159,26 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     };
 
     const fbCaption = buildFbCaption(dealWithDriveAndNotes);
-    expect(fbCaption).toContain("Ascendant 1");
-    expect(fbCaption).toContain("Immortal 1");
-    expect(fbCaption).toContain("Kuronami Bundle, Reaver Vandal, 4 knives");
-    expect(fbCaption).toContain("₱2,150");
-    expect(fbCaption).toContain("Via Admin MM");
+    expect(fbCaption).toBe(
+      [
+        "FS ₱2,150 / FT",
+        "",
+        "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅",
+        "",
+        "Via Group Admin MIDMAN Only",
+      ].join("\n")
+    );
     expect(fbCaption).not.toContain("val_kuro92");
     expect(fbCaption).not.toContain("ken.hold03@gmail.com");
     expect(fbCaption).not.toContain("1,560");
     expect(fbCaption).not.toContain("580");
     expect(fbCaption).not.toContain("drive.google.com");
+    expect(fbCaption).not.toContain("Ascendant 1");
+    expect(fbCaption).not.toContain("Immortal 1");
+    expect(fbCaption).not.toContain("Kuronami Bundle");
+    expect(fbCaption).not.toContain("Internal note secret");
+    expect(fbCaption).not.toContain("owner.first.demo");
+    expect(fbCaption).not.toContain("KennethClein02");
 
     const dealWithOwnerNotes = {
       ...dealWithDriveAndNotes,
@@ -373,13 +383,39 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
       "23rd owner (current): https://www.facebook.com/KennethClein02"
     );
 
-    // Public outputs (FB caption & ZIP summary.txt) do NOT auto-append seller or use emoji flags
+    // Minimal FB caption uses emoji flags without seller URL; ZIP summary.txt stays Yes/No
     const snapshot = createDemoSeedSnapshot(FIXED_NOW);
     const fv013 = snapshot.deals.find((d) => d.dealCode === "FV-013")!;
     const fbCaption = buildFbCaption(fv013);
-    expect(fbCaption).toContain("WTR: Yes | Receipts: Yes | Clean Premier: No");
+    expect(fbCaption).toBe(
+      [
+        "FS ₱1,650 / FT",
+        "",
+        "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ❌",
+        "",
+        "Via Group Admin MIDMAN Only",
+      ].join("\n")
+    );
     expect(fbCaption).not.toContain("KennethClein02");
-    expect(fbCaption).not.toContain("✅");
+    expect(fbCaption).not.toContain("Diamond 2");
+    expect(fbCaption).not.toContain("Champions 2023");
+
+    for (const [wtr, receipts, cleanPremier, expectedLine] of flagCases) {
+      expect(
+        buildFbCaption({
+          targetSellPrice: 0,
+          flags: { wtr, receipts, cleanPremier },
+        })
+      ).toBe(
+        [
+          "FS ₱0 / FT",
+          "",
+          expectedLine,
+          "",
+          "Via Group Admin MIDMAN Only",
+        ].join("\n")
+      );
+    }
 
     const summaryTxt = buildProofSummaryTxt(fv013);
     expect(summaryTxt).toContain("WTR: Yes | Receipts: Yes | Clean Premier: No");
