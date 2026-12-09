@@ -1,4 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectNoHorizontalOverflow(page: Page, label: string) {
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth
+  );
+  expect(overflow, `${label} horizontal overflow`).toBe(false);
+}
 
 test.describe("Active Backlog #03: 320px/200% zoom reflow, unwrapped History notes & mobile dock clearance", () => {
   test("grows hero banners for multi-line highlight notes at 200% text zoom and wraps In Stock header & History notes without overflow", async ({
@@ -31,12 +40,17 @@ test.describe("Active Backlog #03: 320px/200% zoom reflow, unwrapped History not
           dealCode: string;
           highlightNote: string;
           tradeNote?: string | null;
+          refundNote?: string | null;
         }>;
       };
       for (const deal of snap.deals) {
         if (deal.dealCode === "FV-012") {
           deal.highlightNote =
             "Kuronami Vandal + Prelude to Chaos Operator + Xenohunter Knife + Champions 2024 Phantom + 6 Battlepasses";
+        }
+        if (deal.dealCode === "FV-004") {
+          deal.refundNote =
+            "Domino refund settled after full prior-owner recovery confirmation (-₱70 non-refundable MM and transfer fees across two prior-owner hops, verified GCash settlement receipt, and original ticket closure confirmation)";
         }
         if (deal.dealCode === "FV-008") {
           deal.tradeNote =
@@ -54,12 +68,16 @@ test.describe("Active Backlog #03: 320px/200% zoom reflow, unwrapped History not
     await expect(card012).toBeVisible();
 
     const checkInStockLayout = async (label: string) => {
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth
+      await expectNoHorizontalOverflow(page, label);
+
+      const headerGroupBox = await page
+        .getByRole("group", { name: "Inventory view layout" })
+        .boundingBox();
+      expect(headerGroupBox, `${label} view toggle box`).not.toBeNull();
+      const viewportWidth = page.viewportSize()?.width ?? 1440;
+      expect(headerGroupBox!.x + headerGroupBox!.width).toBeLessThanOrEqual(
+        viewportWidth + 1
       );
-      expect(overflow, `${label} horizontal overflow`).toBe(false);
 
       const heroBtn = card012.getByRole("button", { name: "Open FV-012" });
       const metrics = await heroBtn.evaluate((btn) => {
@@ -101,12 +119,7 @@ test.describe("Active Backlog #03: 320px/200% zoom reflow, unwrapped History not
     await expect(detail012).toBeVisible();
 
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-    const detailOverflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-    );
-    expect(detailOverflow, "Deal Detail 200% overflow").toBe(false);
+    await expectNoHorizontalOverflow(page, "Deal Detail 200%");
 
     const detailHeroCheck = await detail012.locator("section").first().evaluate((sec) => {
       const hero = sec.firstElementChild as HTMLElement;
@@ -128,16 +141,18 @@ test.describe("Active Backlog #03: 320px/200% zoom reflow, unwrapped History not
 
     await page.reload();
 
-    // 3. History tradeNote wraps cleanly across lines on mobile & desktop
+    // 3. History tradeNote & refundNote wrap cleanly across lines on mobile & desktop
     const navScope = isMobile
       ? page.getByTestId("mobile-dock")
       : page.getByTestId("desktop-sidebar");
     await navScope.getByRole("button", { name: "History" }).click();
-    const row008 = page.getByTestId("history-row-FV-008");
-    await expect(row008).toBeVisible();
-    const noteCheck = await row008
-      .getByText(/Traded for FV-012 \+ ₱400 cash top-up/)
-      .evaluate((el) => {
+    for (const [dealCode, noteRegex] of [
+      ["FV-008", /Traded for FV-012 \+ ₱400 cash top-up/],
+      ["FV-004", /Domino refund settled after full prior-owner recovery/],
+    ] as const) {
+      const row = page.getByTestId(`history-row-${dealCode}`);
+      await expect(row).toBeVisible();
+      const noteCheck = await row.getByText(noteRegex).evaluate((el) => {
         const style = getComputedStyle(el);
         return {
           textOverflow: style.textOverflow,
@@ -147,11 +162,12 @@ test.describe("Active Backlog #03: 320px/200% zoom reflow, unwrapped History not
           height: el.getBoundingClientRect().height,
         };
       });
-    expect(noteCheck.textOverflow).not.toBe("ellipsis");
-    expect(noteCheck.whiteSpace).not.toBe("nowrap");
-    expect(noteCheck.overflowWrap).toBe("break-word");
-    expect(noteCheck.clippedH).toBe(false);
-    expect(noteCheck.height).toBeGreaterThan(20);
+      expect(noteCheck.textOverflow).not.toBe("ellipsis");
+      expect(noteCheck.whiteSpace).not.toBe("nowrap");
+      expect(noteCheck.overflowWrap).toBe("break-word");
+      expect(noteCheck.clippedH).toBe(false);
+      expect(noteCheck.height).toBeGreaterThan(20);
+    }
 
     // 4. Quick Add expanded extra-fee inputs stack 1-col at 320px and 3-col on desktop (>= sm)
     if (isMobile) {
@@ -210,12 +226,29 @@ test.describe("Active Backlog #03: 320px/200% zoom reflow, unwrapped History not
       }
     });
 
-    const proofOverflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
+    await expectNoHorizontalOverflow(page, "Public Proof 100%");
+
+    // Also verify Public Proof hero & attached rows at 200% text scaling
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await expectNoHorizontalOverflow(page, "Public Proof 200%");
+
+    const proofHeroCheck = await proofPage.locator("section").first().evaluate((sec) => {
+      const hero = sec.firstElementChild as HTMLElement;
+      const kids = Array.from(hero.children).filter(
+        (el) => getComputedStyle(el).position !== "absolute"
+      );
+      const topRect = kids[0]?.getBoundingClientRect();
+      const bottomRect = kids[1]?.getBoundingClientRect();
+      return {
+        topBottom: topRect?.bottom ?? 0,
+        bottomTop: bottomRect?.top ?? 0,
+        clippedV: hero.scrollHeight > hero.clientHeight + 1,
+      };
+    });
+    expect(proofHeroCheck.topBottom).toBeLessThanOrEqual(
+      proofHeroCheck.bottomTop + 1
     );
-    expect(proofOverflow, "Public Proof overflow").toBe(false);
+    expect(proofHeroCheck.clippedV).toBe(false);
 
     const openOriginalBtn = proofPage
       .getByRole("link", { name: "Open original" })
