@@ -9,6 +9,7 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Copy,
   Download,
@@ -60,7 +61,10 @@ import {
 } from "@/lib/domain/templates";
 import {
   VALORANT_RANKS,
+  type CapitalCycleLineage,
+  type CapitalCycleTradeTransition,
   type Deal,
+  type DealStatus,
   type OwnerChainEntry,
   type ProofCategory,
   type ProofFileRecord,
@@ -89,6 +93,7 @@ import {
 interface DealDetailViewProps {
   mode: "demo" | "live";
   deal: Deal;
+  lineage?: CapitalCycleLineage;
   settings: WorkspaceSettings;
   now?: Date;
   boundEmailSuggestions: string[];
@@ -112,6 +117,64 @@ interface DealDetailViewProps {
   onDeleteDeal: () => Promise<void>;
   onCopyText: (text: string, label: string) => void | Promise<void>;
   onNotify: (message: string, haptic?: boolean, tone?: ToastTone) => void;
+}
+
+const LINEAGE_STATUS_META: Record<
+  DealStatus,
+  { label: string; bg: string; color: string }
+> = {
+  in_stock: {
+    label: "In Stock",
+    bg: "var(--fv-green-soft)",
+    color: "var(--fv-green)",
+  },
+  sold: {
+    label: "Sold",
+    bg: "var(--fv-green-soft)",
+    color: "var(--fv-green)",
+  },
+  traded: {
+    label: "Traded",
+    bg: "var(--fv-amber-soft)",
+    color: "var(--fv-amber)",
+  },
+  refunded: {
+    label: "Refunded",
+    bg: "var(--fv-red-soft)",
+    color: "var(--fv-red)",
+  },
+};
+
+function formatTradeTransitionSummary(
+  transition: CapitalCycleTradeTransition
+): string {
+  const parts: string[] = [];
+  if (
+    transition.cashDirection === "you_added" &&
+    transition.cashAmount !== null
+  ) {
+    parts.push(`You added ${formatPhp(transition.cashAmount)}`);
+  } else if (
+    transition.cashDirection === "they_added" &&
+    transition.cashAmount !== null
+  ) {
+    parts.push(`They added ${formatPhp(transition.cashAmount)}`);
+  } else if (transition.cashDirection === "straight") {
+    parts.push("Straight trade");
+  }
+
+  if (transition.tradeFees !== null && transition.tradeFees > 0) {
+    parts.push(`Fees ${formatPhp(transition.tradeFees)}`);
+  }
+
+  if (transition.realizedSurplus > 0) {
+    parts.push(`Surplus ${formatSignedPhp(transition.realizedSurplus)}`);
+  }
+
+  if (parts.length > 0) {
+    return parts.join(" · ");
+  }
+  return transition.tradeNote?.trim() || "Traded";
 }
 
 export function ProofPreviewModal({
@@ -168,6 +231,7 @@ export function ProofPreviewModal({
 export function DealDetailView({
   mode,
   deal,
+  lineage,
   settings,
   now: sharedNow,
   boundEmailSuggestions,
@@ -1178,27 +1242,142 @@ export function DealDetailView({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {deal.tradedFromCode && (
-            <button
-              type="button"
-              onClick={() => onOpenDealByCode(deal.tradedFromCode!)}
-              className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold"
-            >
-              From {deal.tradedFromCode}
-            </button>
+        {(!lineage || lineage.hops.length <= 1) &&
+          (deal.tradedFromCode || deal.tradedToCode) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {deal.tradedFromCode && (
+                <button
+                  type="button"
+                  onClick={() => onOpenDealByCode(deal.tradedFromCode!)}
+                  className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold"
+                >
+                  From {deal.tradedFromCode}
+                </button>
+              )}
+              {deal.tradedToCode && (
+                <button
+                  type="button"
+                  onClick={() => onOpenDealByCode(deal.tradedToCode!)}
+                  className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold"
+                >
+                  To {deal.tradedToCode}
+                </button>
+              )}
+            </div>
           )}
-          {deal.tradedToCode && (
-            <button
-              type="button"
-              onClick={() => onOpenDealByCode(deal.tradedToCode!)}
-              className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold"
-            >
-              To {deal.tradedToCode}
-            </button>
-          )}
-        </div>
       </section>
+
+      {lineage && lineage.hops.length > 1 && (
+        <section
+          data-testid="capital-cycle-lineage"
+          aria-label="Capital Cycle Lineage"
+          className="rounded-2xl fv-surface fv-divide-y overflow-hidden"
+        >
+          <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold tracking-tight">
+              Capital Cycle Lineage
+            </h2>
+            <span className="text-xs font-semibold fv-muted fv-num">
+              {lineage.hops.length} hops
+            </span>
+          </div>
+          <ol className="fv-divide-y">
+            {lineage.hops.map((hop) => {
+              const statusMeta = LINEAGE_STATUS_META[hop.deal.status];
+              const transitionSummary = hop.outgoingTrade
+                ? formatTradeTransitionSummary(hop.outgoingTrade)
+                : null;
+              const hopContent = (
+                <>
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                      <span
+                        className="w-5 h-5 rounded-full text-xs font-bold fv-num inline-flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: hop.isCurrent
+                            ? "var(--fv-accent)"
+                            : "var(--fv-surface-subtle)",
+                          color: hop.isCurrent
+                            ? "var(--fv-accent-ink)"
+                            : "var(--fv-text-muted)",
+                        }}
+                      >
+                        {hop.index + 1}
+                      </span>
+                      <span className="text-sm font-bold tracking-tight fv-num">
+                        {hop.deal.dealCode}
+                      </span>
+                      <span className="text-xs fv-muted truncate">
+                        {hop.deal.currentRank}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {hop.isCurrent && (
+                        <span
+                          className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                          style={{
+                            backgroundColor: "var(--fv-accent)",
+                            color: "var(--fv-accent-ink)",
+                          }}
+                        >
+                          Current
+                        </span>
+                      )}
+                      <span
+                        className="text-xs font-semibold px-2 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor: statusMeta.bg,
+                          color: statusMeta.color,
+                        }}
+                      >
+                        {statusMeta.label}
+                      </span>
+                      {!hop.isCurrent && (
+                        <ChevronRight
+                          className="w-4 h-4 fv-muted shrink-0"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                  </div>
+                  {transitionSummary && hop.outgoingTrade && (
+                    <div className="mt-1 pl-7 text-xs fv-muted fv-num break-words">
+                      → {hop.outgoingTrade.toDealCode}: {transitionSummary}
+                    </div>
+                  )}
+                </>
+              );
+
+              return (
+                <li key={hop.deal.id}>
+                  {hop.isCurrent ? (
+                    <button
+                      type="button"
+                      disabled
+                      aria-current="step"
+                      data-testid={`lineage-hop-${hop.deal.dealCode}`}
+                      className="w-full min-h-[44px] px-4 py-3 text-left cursor-default"
+                      style={{ backgroundColor: "var(--fv-surface-subtle)" }}
+                    >
+                      {hopContent}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenDealByCode(hop.deal.dealCode)}
+                      data-testid={`lineage-hop-${hop.deal.dealCode}`}
+                      className="w-full min-h-[44px] px-4 py-3 text-left transition-colors hover:bg-[var(--fv-surface-subtle)] fv-press"
+                    >
+                      {hopContent}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       {/* Unified Hairline Fee & Profit Breakdown Ladder */}
       <section

@@ -1,6 +1,9 @@
 import type {
   AgingInfo,
   AgingSeverity,
+  CapitalCycleLineage,
+  CapitalCycleLineageHop,
+  CapitalCycleTradeTransition,
   ClosedDeal,
   Deal,
   DealSummary,
@@ -13,6 +16,7 @@ import type {
   StockFilter,
   StockSort,
   TradeCashDirection,
+  TradeRecord,
   UsernameCheckResult,
   WorkspaceSettings,
 } from "./types";
@@ -649,4 +653,110 @@ export function calculateStorageUsedBytes(deals: Deal[]): number {
     }
   }
   return total;
+}
+
+function findTradeBetweenDeals(
+  trades: TradeRecord[],
+  fromDeal: Deal,
+  toDeal: Deal
+): TradeRecord | null {
+  for (const trade of trades) {
+    const hasOut = trade.legs.some(
+      (leg) =>
+        leg.direction === "out" &&
+        (leg.dealId === fromDeal.id || leg.dealCode === fromDeal.dealCode)
+    );
+    const hasIn = trade.legs.some(
+      (leg) =>
+        leg.direction === "in" &&
+        (leg.dealId === toDeal.id || leg.dealCode === toDeal.dealCode)
+    );
+    if (hasOut && hasIn) {
+      return trade;
+    }
+  }
+  return null;
+}
+
+export function resolveCapitalCycleLineage(
+  allDeals: Deal[],
+  targetDealId: string,
+  trades: TradeRecord[] = []
+): CapitalCycleLineage {
+  const targetDeal = allDeals.find((deal) => deal.id === targetDealId);
+  if (!targetDeal) {
+    return { hops: [], currentIndex: -1 };
+  }
+
+  const dealsByCode = new Map<string, Deal>();
+  const childByParentCode = new Map<string, Deal>();
+  for (const deal of allDeals) {
+    dealsByCode.set(deal.dealCode, deal);
+    if (deal.tradedFromCode && !childByParentCode.has(deal.tradedFromCode)) {
+      childByParentCode.set(deal.tradedFromCode, deal);
+    }
+  }
+
+  const visited = new Set<string>([targetDeal.dealCode]);
+  const ancestors: Deal[] = [];
+  let prevCode = targetDeal.tradedFromCode ?? null;
+  while (prevCode && !visited.has(prevCode)) {
+    visited.add(prevCode);
+    const prevDeal = dealsByCode.get(prevCode);
+    if (!prevDeal) break;
+    ancestors.push(prevDeal);
+    prevCode = prevDeal.tradedFromCode ?? null;
+  }
+  ancestors.reverse();
+
+  const descendants: Deal[] = [];
+  let nextCode =
+    targetDeal.tradedToCode ??
+    childByParentCode.get(targetDeal.dealCode)?.dealCode ??
+    null;
+  while (nextCode && !visited.has(nextCode)) {
+    visited.add(nextCode);
+    const nextDeal = dealsByCode.get(nextCode);
+    if (!nextDeal) break;
+    descendants.push(nextDeal);
+    nextCode =
+      nextDeal.tradedToCode ??
+      childByParentCode.get(nextDeal.dealCode)?.dealCode ??
+      null;
+  }
+
+  const orderedDeals = [...ancestors, targetDeal, ...descendants];
+  const currentIndex = ancestors.length;
+
+  const hops: CapitalCycleLineageHop[] = orderedDeals.map((deal, index) => {
+    const nextDeal = orderedDeals[index + 1];
+    let outgoingTrade: CapitalCycleTradeTransition | null = null;
+
+    if (nextDeal) {
+      const matchedTrade = findTradeBetweenDeals(trades, deal, nextDeal);
+      outgoingTrade = {
+        fromDealCode: deal.dealCode,
+        toDealCode: nextDeal.dealCode,
+        cashDirection: matchedTrade ? matchedTrade.cashDirection : null,
+        cashAmount: matchedTrade ? Math.trunc(matchedTrade.cashAmount) : null,
+        tradeFees: matchedTrade
+          ? Math.trunc(matchedTrade.tradeMmFee) +
+            Math.trunc(matchedTrade.tradeTransferFee)
+          : null,
+        realizedSurplus: matchedTrade
+          ? Math.trunc(matchedTrade.realizedSurplus)
+          : Math.trunc(deal.realizedTradeSurplus),
+        tradeNote: deal.tradeNote ?? null,
+      };
+    }
+
+    return {
+      deal,
+      index,
+      isCurrent: index === currentIndex,
+      outgoingTrade,
+    };
+  });
+
+  return { hops, currentIndex };
 }

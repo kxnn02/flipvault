@@ -161,6 +161,28 @@ export interface TradeRecord {
   legs: TradeLegRecord[];
 }
 
+export interface CapitalCycleTradeTransition {
+  fromDealCode: string;
+  toDealCode: string;
+  cashDirection: TradeCashDirection | null;
+  cashAmount: number | null;
+  tradeFees: number | null;
+  realizedSurplus: number;
+  tradeNote: string | null;
+}
+
+export interface CapitalCycleLineageHop {
+  deal: Deal;
+  index: number;
+  isCurrent: boolean;
+  outgoingTrade: CapitalCycleTradeTransition | null;
+}
+
+export interface CapitalCycleLineage {
+  hops: CapitalCycleLineageHop[];
+  currentIndex: number;
+}
+
 export interface ShareLinkRecord {
   id: string;
   dealId: string;

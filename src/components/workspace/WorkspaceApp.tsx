@@ -7,6 +7,7 @@ import {
   calculateStorageUsedBytes,
   collectBoundEmailSuggestions,
   isClosedDeal,
+  resolveCapitalCycleLineage,
   summarizeDeal,
 } from "@/lib/domain/calculations";
 import {
@@ -481,6 +482,11 @@ export function WorkspaceApp({
         <DealDetailView
           mode={controller.mode}
           deal={selectedDeal}
+          lineage={resolveCapitalCycleLineage(
+            snapshot.deals,
+            selectedDeal.id,
+            snapshot.trades ?? []
+          )}
           settings={snapshot.settings}
           now={now}
           boundEmailSuggestions={boundEmailSuggestions}

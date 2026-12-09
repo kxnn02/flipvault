@@ -135,8 +135,8 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     await expect(detail).not.toContainText("Draft Guard Owner");
     await expect(highlightInput).toHaveValue("Unsaved Prime + Reaver Draft");
 
-    // 6. Switching to a different deal in-place (via trade provenance link) cleanly resets the form
-    await detail.getByRole("button", { name: "From FV-008" }).click();
+    // 6. Switching to a different deal in-place (via Capital Cycle Lineage) cleanly resets the form
+    await detail.getByTestId("lineage-hop-FV-008").click();
     const detail008 = page.getByTestId("deal-detail-FV-008");
     await expect(detail008).toBeVisible();
     await detail008
