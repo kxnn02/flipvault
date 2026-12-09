@@ -166,7 +166,7 @@ describe("Ticket #01: Filter pill counts & Overview motion-safe styling", () => 
     expect(historyHtml).not.toContain("opacity-80");
   });
 
-  it("animates Overview budget cap fill width only behind motion-safe", () => {
+  it("animates Overview budget cap fill transform only behind motion-safe", () => {
     const metrics = calculateOverviewMetrics(
       summaries,
       seed.settings,
@@ -181,6 +181,6 @@ describe("Ticket #01: Filter pill counts & Overview motion-safe styling", () => 
       })
     );
     expect(html).not.toContain("transition-all");
-    expect(html).toContain("motion-safe:transition-[width]");
+    expect(html).toContain("motion-safe:transition-transform");
   });
 });

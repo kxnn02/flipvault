@@ -2,7 +2,6 @@
 
 import { type RefObject, useState } from "react";
 import { Check, Copy, LayoutGrid, List, Plus, Search, X } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 import {
   filterInStockSummaries,
   sortInStockSummaries,
@@ -33,12 +32,6 @@ interface InStockViewProps {
   onQuickAddClick?: () => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
 }
-
-const SPRING_TRANSITION = {
-  type: "spring" as const,
-  bounce: 0,
-  duration: 0.32,
-};
 
 function findSkinPreviewUrl(
   deal: Deal,
@@ -71,7 +64,6 @@ export function InStockView({
   onQuickAddClick,
   searchInputRef,
 }: InStockViewProps) {
-  const prefersReducedMotion = useReducedMotion();
   const [focusedViewAnnouncement, setFocusedViewAnnouncement] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StockFilter>("all");
@@ -182,7 +174,7 @@ export function InStockView({
               type="button"
               aria-label="Clear search"
               onClick={() => setQuery("")}
-              className="min-w-[44px] min-h-[44px] absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center fv-muted"
+              className="min-w-[44px] min-h-[44px] absolute right-0 top-1/2 -translate-y-1/2 inline-flex items-center justify-center fv-muted fv-press"
             >
               <X className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
             </button>
@@ -285,12 +277,8 @@ export function InStockView({
           </button>
         </div>
       ) : viewMode === "cards" ? (
-        <motion.div
-          key="cards-view"
+        <div
           data-testid="stock-cards-grid"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : SPRING_TRANSITION}
           className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
         >
           {filteredSummaries.map((item) => {
@@ -474,14 +462,10 @@ export function InStockView({
               </article>
             );
           })}
-        </motion.div>
+        </div>
       ) : (
-        <motion.div
-          key="compact-view"
+        <div
           data-testid="stock-compact-list"
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={prefersReducedMotion ? { duration: 0 } : SPRING_TRANSITION}
           className="space-y-2.5"
         >
           {filteredSummaries.map((item) => {
@@ -582,7 +566,7 @@ export function InStockView({
               </article>
             );
           })}
-        </motion.div>
+        </div>
       )}
     </div>
   );

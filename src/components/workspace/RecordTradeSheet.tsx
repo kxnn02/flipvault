@@ -17,7 +17,7 @@ import {
   type VerificationFlags,
   type WorkspaceSettings,
 } from "@/lib/domain/types";
-import { DraggableSheet } from "./DraggableSheet";
+import { DraggableSheet, useRetainedValue } from "./DraggableSheet";
 import { FlagToggleStrip, UsernameHistoryBanner } from "./shared";
 
 interface RecordTradeSheetProps {
@@ -64,6 +64,7 @@ export function RecordTradeSheet({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const incomingUsernameInputRef = useRef<HTMLInputElement | null>(null);
+  const [activeDeal, handleExitComplete] = useRetainedValue(outgoingDeal);
 
   useEffect(() => {
     if (!outgoingDeal) return;
@@ -83,9 +84,9 @@ export function RecordTradeSheet({
     setSubmitting(false);
   }, [outgoingDeal, settings]);
 
-  if (!outgoingDeal) return null;
+  if (!activeDeal) return null;
 
-  const outgoingTotalCost = calculateTotalCost(outgoingDeal);
+  const outgoingTotalCost = calculateTotalCost(activeDeal);
   const cashNum = cashDirection === "straight" ? 0 : parseWholePhp(cashAmount);
   const mmNum = parseWholePhp(tradeMmFee);
   const txNum = parseWholePhp(tradeTransferFee);
@@ -123,7 +124,7 @@ export function RecordTradeSheet({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!outgoingDeal) return;
+    if (!outgoingDeal || !activeDeal) return;
     const trimmed = incomingUsername.trim();
     if (!trimmed) {
       setErrorMsg("Incoming Riot username is required.");
@@ -174,7 +175,7 @@ export function RecordTradeSheet({
     tradeMmFee !== String(settings.defaultMmFeeBuy) ||
     tradeTransferFee !== String(settings.defaultTransferFeeOut) ||
     incomingUsername.trim() !== "" ||
-    incomingTargetSellPrice !== String(outgoingDeal.targetSellPrice) ||
+    incomingTargetSellPrice !== String(activeDeal.targetSellPrice) ||
     incomingCurrentRank !== "Ascendant 1" ||
     incomingPeakRank !== "Immortal 1" ||
     incomingHighlightNote.trim() !== "" ||
@@ -187,7 +188,8 @@ export function RecordTradeSheet({
     <DraggableSheet
       open={Boolean(outgoingDeal)}
       onClose={onClose}
-      title={`Record Trade (${outgoingDeal.dealCode})`}
+      onExitComplete={handleExitComplete}
+      title={`Record Trade (${activeDeal.dealCode})`}
       subtitle={`Outgoing cost: ${formatPhp(outgoingTotalCost)} · capital start date carries over`}
       testId="record-trade-sheet"
       isDirty={isDirty}

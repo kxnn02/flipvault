@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { calculateTotalCost } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
 import { validateMarkSoldPrice } from "@/lib/domain/form-validation";
 import type { Deal, MarkSoldInput, WorkspaceSettings } from "@/lib/domain/types";
-import { DraggableSheet } from "./DraggableSheet";
+import { DraggableSheet, useRetainedValue } from "./DraggableSheet";
 
 interface MarkSoldSheetProps {
   deal: Deal | null;
@@ -15,16 +15,31 @@ interface MarkSoldSheetProps {
 }
 
 export function MarkSoldSheet(props: MarkSoldSheetProps) {
-  if (!props.deal) return null;
-  return <MarkSoldSheetContent key={props.deal.id} {...props} deal={props.deal} />;
+  const [activeDeal, handleExitComplete] = useRetainedValue(props.deal);
+  if (!activeDeal) return null;
+  return (
+    <MarkSoldSheetContent
+      key={activeDeal.id}
+      {...props}
+      deal={activeDeal}
+      open={Boolean(props.deal)}
+      onExitComplete={handleExitComplete}
+    />
+  );
 }
 
 function MarkSoldSheetContent({
   deal,
+  open,
+  onExitComplete,
   settings,
   onClose,
   onSubmit,
-}: Omit<MarkSoldSheetProps, "deal"> & { deal: Deal }) {
+}: Omit<MarkSoldSheetProps, "deal"> & {
+  deal: Deal;
+  open: boolean;
+  onExitComplete: () => void;
+}) {
   const initialTransferFeeIn = String(
     deal.transferFeeIn ?? settings.defaultTransferFeeIn
   );
@@ -40,6 +55,19 @@ function MarkSoldSheetContent({
     null
   );
   const actualSellPriceInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setActualSellPrice(String(deal.targetSellPrice));
+    setMmFeeSell(String(deal.mmFeeSell));
+    setTransferFeeIn(
+      String(deal.transferFeeIn ?? settings.defaultTransferFeeIn)
+    );
+    setSubmitting(false);
+    setConfirmZeroSale(false);
+    setErrorMsg(null);
+    setInvalidField(null);
+  }, [open, deal, settings]);
 
   const totalCost = calculateTotalCost(deal);
   const sellNum = parseWholePhp(actualSellPrice);
@@ -91,8 +119,9 @@ function MarkSoldSheetContent({
 
   return (
     <DraggableSheet
-      open
+      open={open}
       onClose={onClose}
+      onExitComplete={onExitComplete}
       title={`Mark ${deal.dealCode} Sold`}
       subtitle={`Cost tied up: ${formatPhp(totalCost)}`}
       testId="mark-sold-sheet"

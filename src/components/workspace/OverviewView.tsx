@@ -15,6 +15,10 @@ export function OverviewView({
 }: OverviewViewProps) {
   const { attentionItems } = metrics;
   const isOverCap = metrics.budgetCap > 0 && metrics.cashTiedUp > metrics.budgetCap;
+  const clampedBudgetPercent = Math.min(
+    100,
+    Math.max(0, metrics.budgetUsagePercent)
+  );
 
   return (
     <div className="space-y-6">
@@ -50,15 +54,15 @@ export function OverviewView({
             className="h-2 rounded-full fv-subtle overflow-hidden"
             role="progressbar"
             aria-label="Budget cap utilization"
-            aria-valuenow={metrics.budgetUsagePercent}
+            aria-valuenow={clampedBudgetPercent}
             aria-valuemin={0}
             aria-valuemax={100}
           >
             <div
               data-testid="overview-budget-fill"
-              className="h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300"
+              className="h-full w-full rounded-full origin-left rtl:origin-right motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out"
               style={{
-                width: `${metrics.budgetUsagePercent}%`,
+                transform: `scaleX(${clampedBudgetPercent / 100})`,
                 backgroundColor: isOverCap
                   ? "var(--fv-red)"
                   : "var(--fv-green)",

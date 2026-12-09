@@ -183,7 +183,7 @@ html[data-theme-switching] *::after {
 .fv-btn-primary {
   background-color: var(--fv-accent-bg);
   color: var(--fv-accent-fg);
-  transition: transform 100ms ease-out, background-color 150ms ease;
+  transition: transform 100ms ease-out, background-color 150ms ease-out;
 }
 
 .fv-btn-primary:not(:disabled):active {
@@ -193,7 +193,7 @@ html[data-theme-switching] *::after {
 .fv-btn-secondary {
   background-color: var(--fv-subtle);
   color: var(--fv-fg);
-  transition: transform 100ms ease-out, opacity 150ms ease;
+  transition: transform 100ms ease-out, opacity 150ms ease-out;
 }
 
 .fv-btn-secondary:not(:disabled):active {
@@ -211,7 +211,7 @@ html[data-theme-switching] *::after {
 }
 
 .fv-press {
-  transition: transform 100ms ease-out, background-color 150ms ease, color 150ms ease;
+  transition: transform 100ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
 }
 
 .fv-press:not(:disabled):active {
@@ -269,7 +269,7 @@ html[data-theme-switching] *::after {
   .fv-btn-primary,
   .fv-btn-secondary,
   .fv-press {
-    transition: opacity 150ms ease !important;
+    transition: opacity 150ms ease-out !important;
   }
   .fv-btn-primary:not(:disabled):active,
   .fv-btn-secondary:not(:disabled):active,
