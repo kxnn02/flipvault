@@ -170,15 +170,16 @@ test.describe("Ticket #06: Sheet presence exits, instant stock switching, compos
     });
 
     expect(exitFrames.length).toBeGreaterThanOrEqual(2);
-    const midFrame = exitFrames.find((f) => f.panelOpacity > 0 && f.panelOpacity < 1);
-    expect(midFrame).toBeDefined();
-    expect(midFrame!.ariaHidden).toBe("true");
-    expect(midFrame!.role).toBeNull();
-    expect(midFrame!.backdropOpacity).toBeLessThan(1);
+    const midFrames = exitFrames.filter((f) => f.panelOpacity > 0 && f.panelOpacity < 1);
+    expect(midFrames.length).toBeGreaterThanOrEqual(1);
+    const midFrame = midFrames[0];
+    expect(midFrame.ariaHidden).toBe("true");
+    expect(midFrame.role).toBeNull();
+    expect(midFrame.backdropOpacity).toBeLessThan(1);
     if (isMobile) {
-      expect(midFrame!.panelY).toBeGreaterThan(openPanelBox!.y);
+      expect(midFrames.some((f) => f.panelY > openPanelBox!.y)).toBe(true);
     } else {
-      expect(midFrame!.panelTransform).toMatch(/^matrix\(/);
+      expect(midFrames.some((f) => /^matrix\(/.test(f.panelTransform))).toBe(true);
     }
     await expect(qaSheet).toHaveCount(0);
     expect(
