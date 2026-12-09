@@ -14,13 +14,13 @@ const DOT_COLORS = {
 export function AgingPill({ aging, onArtwork = false }: AgingPillProps) {
   if (onArtwork) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full fv-glass-pill fv-tabular shrink-0">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full fv-glass-pill fv-tabular max-w-full min-w-0 break-words">
         <span
           className="w-1.5 h-1.5 rounded-full shrink-0"
           aria-hidden="true"
           style={{ backgroundColor: DOT_COLORS[aging.severity] }}
         />
-        <span>{aging.label}</span>
+        <span className="min-w-0">{aging.label}</span>
       </span>
     );
   }
@@ -37,7 +37,7 @@ export function AgingPill({ aging, onArtwork = false }: AgingPillProps) {
 
   return (
     <span
-      className="inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full fv-tabular shrink-0"
+      className="inline-flex items-center text-xs font-semibold px-2.5 py-0.5 rounded-full fv-tabular max-w-full min-w-0 break-words"
       style={style}
     >
       {aging.label}

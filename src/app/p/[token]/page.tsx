@@ -206,7 +206,7 @@ export default async function PublicProofPage({
         {/* DICE Full-Bleed Showcase */}
         <section className="rounded-2xl fv-surface overflow-hidden">
           <div
-            className={`relative h-56 sm:h-64 w-full ${BANNER_CLASS[payload.bannerVariant]} p-5 flex flex-col justify-between overflow-hidden`}
+            className={`relative min-h-56 sm:min-h-64 w-full ${BANNER_CLASS[payload.bannerVariant]} p-5 flex flex-col justify-between gap-4 overflow-hidden`}
           >
             {skinProof?.url && (
               <>
@@ -223,8 +223,8 @@ export default async function PublicProofPage({
               </>
             )}
 
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="text-xs font-bold px-3 py-1 rounded-full fv-rank-pill">
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold px-3 py-1 rounded-full fv-rank-pill max-w-full break-words">
                 {payload.currentRank}
               </span>
               <span className="text-xs font-semibold px-3 py-1 rounded-full fv-glass-pill fv-mono">
@@ -232,11 +232,11 @@ export default async function PublicProofPage({
               </span>
             </div>
 
-            <div className="relative z-10">
+            <div className="relative z-10 min-w-0">
               <div className="text-xs text-white/80 font-medium">
                 Peak {payload.peakRank}
               </div>
-              <h1 className="text-xl font-bold text-white tracking-tight mt-0.5">
+              <h1 className="text-xl font-bold text-white tracking-tight mt-0.5 break-words">
                 {payload.highlightNote || "Valorant Account Showcase"}
               </h1>
             </div>
@@ -290,7 +290,7 @@ export default async function PublicProofPage({
               const safeHref = safeExternalHref(entry.fbProfileUrl);
               return (
                 <div key={entry.id} className="px-4 py-3 text-xs space-y-0.5">
-                  <div className="font-bold">
+                  <div className="font-bold break-words">
                     {idx + 1}. {entry.ownerName || `Owner ${idx + 1}`}
                   </div>
                   {safeHref ? (
@@ -298,16 +298,16 @@ export default async function PublicProofPage({
                       href={safeHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="fv-muted underline underline-offset-2 break-all inline-block hover:opacity-80"
+                      className="fv-muted underline underline-offset-2 break-words max-w-full inline-block hover:opacity-80"
                     >
                       {entry.fbProfileUrl}
                     </a>
                   ) : (
-                    <div className="fv-muted break-all">
+                    <div className="fv-muted break-words">
                       {entry.fbProfileUrl}
                     </div>
                   )}
-                  {entry.note && <div className="fv-muted">{entry.note}</div>}
+                  {entry.note && <div className="fv-muted break-words">{entry.note}</div>}
                 </div>
               );
             })
@@ -327,8 +327,8 @@ export default async function PublicProofPage({
             payload.proofFiles.map((file) => (
               <div key={file.id} className="p-4 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="font-bold">{file.displayName}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold break-words">{file.displayName}</div>
                     <div className="fv-muted">
                       {CATEGORY_LABELS[file.category]} ·{" "}
                       {formatBytes(file.fileSizeBytes)}
@@ -338,7 +338,7 @@ export default async function PublicProofPage({
                     href={file.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary font-semibold inline-flex items-center"
+                    className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary font-semibold inline-flex items-center shrink-0 whitespace-nowrap"
                   >
                     Open original
                   </a>

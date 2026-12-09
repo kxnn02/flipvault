@@ -818,7 +818,7 @@ export function DealDetailView({
       {/* DICE Full-Bleed Skin Hero */}
       <section className="rounded-2xl fv-surface overflow-hidden">
         <div
-          className={`relative h-56 sm:h-64 w-full ${BANNER_CLASS[deal.bannerVariant]} p-5 flex flex-col justify-between overflow-hidden`}
+          className={`relative min-h-56 sm:min-h-64 w-full ${BANNER_CLASS[deal.bannerVariant]} p-5 flex flex-col justify-between gap-4 overflow-hidden`}
         >
           {heroImageUrl && (
             <>
@@ -835,11 +835,11 @@ export function DealDetailView({
             </>
           )}
 
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold px-3 py-1 rounded-full fv-rank-pill">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold px-3 py-1 rounded-full fv-rank-pill max-w-full break-words">
               {deal.currentRank}
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {deal.status === "in_stock" && <AgingPill aging={aging} onArtwork />}
               <button
                 type="button"
@@ -872,7 +872,7 @@ export function DealDetailView({
               {deal.tradedFromCode && ` · Traded from ${deal.tradedFromCode}`}
               {deal.tradedToCode && ` · Traded into ${deal.tradedToCode}`}
             </div>
-            <h1 className="text-xl font-bold text-white tracking-tight mt-0.5">
+            <h1 className="text-xl font-bold text-white tracking-tight mt-0.5 break-words">
               {deal.highlightNote.trim() || `${deal.dealCode} · ${deal.currentRank}`}
             </h1>
           </div>

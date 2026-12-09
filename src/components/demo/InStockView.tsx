@@ -114,13 +114,13 @@ export function InStockView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="fv-h1 font-bold">In Stock</h1>
 
         <div
           role="group"
           aria-label="Inventory view layout"
-          className="inline-flex rounded-full p-1 fv-subtle text-xs shrink-0"
+          className="inline-flex flex-wrap max-w-full rounded-full p-1 fv-subtle text-xs shrink-0"
         >
           <button
             type="button"
@@ -227,7 +227,7 @@ export function InStockView({
             aria-label="Sort active stock"
             value={sort}
             onChange={(e) => setSort(e.target.value as StockSort)}
-            className="min-h-[44px] px-3.5 rounded-full fv-surface text-xs font-semibold shrink-0"
+            className="min-h-[44px] px-3.5 rounded-full fv-surface text-xs font-semibold shrink-0 max-w-full"
             style={{ color: "var(--fv-fg)" }}
           >
             <option value="default">Sort: Default</option>
@@ -309,7 +309,7 @@ export function InStockView({
                   type="button"
                   onClick={() => onOpenDeal?.(deal.id)}
                   aria-label={`Open ${deal.dealCode}`}
-                  className={`relative h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between overflow-hidden text-left fv-press cursor-pointer`}
+                  className={`relative min-h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between gap-3 overflow-hidden text-left fv-press cursor-pointer`}
                 >
                   {skinDataUrl && (
                     <>
@@ -325,8 +325,8 @@ export function InStockView({
                       />
                     </>
                   )}
-                  <span className="relative z-10 flex items-center justify-between gap-2 w-full">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill">
+                  <span className="relative z-10 flex flex-wrap items-center justify-between gap-2 w-full">
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill max-w-full break-words">
                       {deal.currentRank}
                     </span>
                     <AgingPill aging={item.aging} onArtwork />
@@ -345,7 +345,7 @@ export function InStockView({
                         </span>
                       )}
                     </span>
-                    <span className="block text-base font-bold text-white tracking-tight truncate mt-0.5">
+                    <span className="block text-base font-bold text-white tracking-tight break-words mt-0.5">
                       {deal.highlightNote || `${deal.dealCode} · ${deal.currentRank}`}
                     </span>
                   </span>
