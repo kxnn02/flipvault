@@ -15,6 +15,7 @@ export type HistoryFilter = "all" | "sold" | "traded" | "refunded";
 export type ThemeMode = "light" | "dark";
 
 export const VALORANT_RANKS = [
+  "Unchecked",
   "Unranked",
   "Iron 1",
   "Iron 2",

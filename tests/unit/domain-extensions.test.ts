@@ -23,6 +23,7 @@ import {
   buildWorkspaceJson,
   DEFAULT_CURRENT_OWNER_FB_URL,
 } from "@/lib/domain/templates";
+import { VALORANT_RANKS } from "@/lib/domain/types";
 import { createStoreZip } from "@/lib/domain/zip";
 
 function readStoreZipEntries(
@@ -422,5 +423,12 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(summaryTxt).toContain("1. OG Owner (Demo) — https://fb.com/og.owner.demo");
     expect(summaryTxt).not.toContain("KennethClein02");
     expect(summaryTxt).not.toContain("(current)");
+  });
+
+  it("includes Unchecked in VALORANT_RANKS while preserving Unranked and ranked tiers", () => {
+    expect(VALORANT_RANKS).toContain("Unchecked");
+    expect(VALORANT_RANKS).toContain("Unranked");
+    expect(VALORANT_RANKS).toContain("Iron 1");
+    expect(VALORANT_RANKS).toContain("Radiant");
   });
 });

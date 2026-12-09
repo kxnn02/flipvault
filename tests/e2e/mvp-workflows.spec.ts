@@ -404,4 +404,117 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     await expect(page.getByTestId("public-proof-unavailable")).toBeVisible();
     await expect(page.locator("main")).toContainText(/expired/i);
   });
+
+  test("Ticket #02: supports Unchecked rank across Quick Add, Record Trade, Deal Detail, Stock views, History, and reload", async ({
+    page,
+  }, testInfo) => {
+    const isMobile = testInfo.project.name.includes("mobile");
+
+    await page.goto("/demo");
+    await page.locator("header").getByRole("button", { name: "Reset Demo" }).click();
+    await page.locator("header").getByRole("button", { name: "Confirm Reset" }).click();
+    await expect(page.getByTestId("deal-card-FV-012")).toBeVisible();
+
+    const navScope = isMobile
+      ? page.getByTestId("mobile-dock")
+      : page.getByTestId("desktop-sidebar");
+    const addBtn = isMobile
+      ? navScope.getByRole("button", { name: "Add new deal" })
+      : navScope.getByRole("button", { name: "Add Deal" });
+    await addBtn.click();
+
+    const quickAdd = page.getByTestId("quick-add-sheet");
+    await expect(quickAdd).toBeVisible();
+
+    const qaCurrentRank = quickAdd.getByLabel("Current Rank");
+    await expect(qaCurrentRank.locator('option[value="Unchecked"]')).toHaveCount(1);
+    await qaCurrentRank.selectOption("Unchecked");
+
+    await quickAdd.getByTestId("quick-add-more-toggle").click();
+    const qaPeakRank = quickAdd.getByLabel("Peak Rank");
+    await expect(qaPeakRank.locator('option[value="Unchecked"]')).toHaveCount(1);
+    await qaPeakRank.selectOption("Unchecked");
+
+    await quickAdd.getByLabel(/Riot Login Username/i).fill("unchecked_e2e_01");
+    await quickAdd.getByLabel(/Buy Price/i).fill("900");
+    await quickAdd.getByLabel(/Target Sell/i).fill("1400");
+    await quickAdd.getByRole("button", { name: "Save Deal" }).click();
+    await expect(quickAdd).toBeHidden();
+
+    // Card view displays Unchecked for both Current Rank and Peak Rank
+    const card014 = page.getByTestId("deal-card-FV-014");
+    await expect(card014).toBeVisible();
+    await expect(card014).toContainText("Unchecked");
+    await expect(card014).toContainText("Peak Unchecked");
+    await expect(card014).toContainText("FV-014 · Unchecked");
+
+    // Compact row displays Unchecked cleanly
+    await page.getByRole("button", { name: "Compact" }).click();
+    const compact014 = page.getByTestId("deal-compact-FV-014");
+    await expect(compact014).toBeVisible();
+    await expect(compact014).toContainText("Unchecked");
+    await expect(compact014).toContainText("FV-014 · Unchecked");
+
+    // Persists across reload
+    await page.reload();
+    await page.getByRole("button", { name: "Cards" }).click();
+    await expect(page.getByTestId("deal-card-FV-014")).toContainText("Peak Unchecked");
+
+    // Deal Detail hero & editors support Unchecked
+    await page.getByRole("button", { name: "Open FV-014" }).click();
+    const detail014 = page.getByTestId("deal-detail-FV-014");
+    await expect(detail014).toBeVisible();
+    await expect(detail014).toContainText("Unchecked");
+    await expect(detail014).toContainText("Peak Unchecked");
+
+    await detail014
+      .getByRole("button", { name: /Credentials & Listing Details/i })
+      .click();
+    const ddCurrentRank = detail014.getByLabel("Current Rank");
+    const ddPeakRank = detail014.getByLabel("Peak Rank");
+    await expect(ddCurrentRank).toHaveValue("Unchecked");
+    await expect(ddPeakRank).toHaveValue("Unchecked");
+
+    await ddCurrentRank.selectOption("Gold 2");
+    await detail014.getByRole("button", { name: "Save Details" }).click();
+    await expect(page.getByRole("status")).toContainText("Deal details saved");
+    await expect(detail014).toContainText("Gold 2");
+    await expect(detail014).toContainText("Peak Unchecked");
+
+    await ddCurrentRank.selectOption("Unchecked");
+    await detail014.getByRole("button", { name: "Save Details" }).click();
+    await expect(page.getByRole("status")).toContainText("Deal details saved");
+    await expect(detail014).toContainText("Unchecked");
+
+    // Record Trade dropdowns support Unchecked for both incoming Current & Peak Rank
+    await detail014.getByRole("button", { name: "Record Trade" }).click();
+    const tradeSheet = page.getByTestId("record-trade-sheet");
+    await expect(tradeSheet).toBeVisible();
+
+    const rtCurrentRank = tradeSheet.getByLabel("Current Rank");
+    await expect(rtCurrentRank.locator('option[value="Unchecked"]')).toHaveCount(1);
+    await rtCurrentRank.selectOption("Unchecked");
+
+    await tradeSheet.getByTestId("record-trade-more-toggle").click();
+    const rtPeakRank = tradeSheet.getByLabel("Peak Rank");
+    await expect(rtPeakRank.locator('option[value="Unchecked"]')).toHaveCount(1);
+    await rtPeakRank.selectOption("Unchecked");
+
+    await tradeSheet
+      .getByLabel(/Incoming Riot Username/i)
+      .fill("unchecked_trade_02");
+    await tradeSheet.getByRole("button", { name: "Confirm Trade" }).click();
+
+    const detail015 = page.getByTestId("deal-detail-FV-015");
+    await expect(detail015).toBeVisible();
+    await expect(detail015).toContainText("Unchecked");
+    await expect(detail015).toContainText("Peak Unchecked");
+
+    // History row displays Unchecked cleanly for traded-out FV-014
+    await detail015.getByRole("button", { name: "Back" }).click();
+    await navScope.getByRole("button", { name: "History" }).click();
+    await expect(page.getByTestId("history-row-FV-014")).toContainText(
+      "FV-014 — Unchecked"
+    );
+  });
 });
