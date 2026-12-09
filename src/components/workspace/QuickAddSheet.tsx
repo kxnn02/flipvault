@@ -362,7 +362,7 @@ export function QuickAddSheet({
 
           {showMore && (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <label
                     htmlFor="qa-mm-buy"

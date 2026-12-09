@@ -75,6 +75,13 @@ body {
   overflow-x: clip;
 }
 
+/* Clear the fixed floating mobile bottom dock (< lg) when keyboard tabbing downward */
+@media (max-width: 1023.98px) {
+  html {
+    scroll-padding-block-end: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 h1,
 h2,
 h3 {
