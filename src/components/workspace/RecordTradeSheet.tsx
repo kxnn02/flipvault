@@ -8,6 +8,7 @@ import {
   checkUsernameHistory,
 } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
+import { validateRecordTradeUsername } from "@/lib/domain/form-validation";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import {
   VALORANT_RANKS,
@@ -126,15 +127,16 @@ export function RecordTradeSheet({
     event.preventDefault();
     if (!outgoingDeal || !activeDeal) return;
     const trimmed = incomingUsername.trim();
-    if (!trimmed) {
-      setErrorMsg("Incoming Riot username is required.");
-      incomingUsernameInputRef.current?.focus();
-      return;
-    }
-    if (usernameHistory.status === "duplicate_active") {
-      setErrorMsg(
-        `${trimmed} is already in stock as ${usernameHistory.dealCode}.`
-      );
+    const usernameError = validateRecordTradeUsername({
+      incomingUsername,
+      isDuplicateActive: usernameHistory.status === "duplicate_active",
+      duplicateDealCode:
+        usernameHistory.status === "duplicate_active"
+          ? usernameHistory.dealCode
+          : undefined,
+    });
+    if (usernameError) {
+      setErrorMsg(usernameError);
       incomingUsernameInputRef.current?.focus();
       return;
     }

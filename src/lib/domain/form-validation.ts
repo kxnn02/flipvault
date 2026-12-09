@@ -35,6 +35,24 @@ export function validateMarkSoldPrice(rawActualSellPrice: string): string | null
   return null;
 }
 
+export const DUPLICATE_ACTIVE_RECOVERY_GUIDANCE =
+  "Close the active deal first or enter a different Riot username.";
+
+export function validateRecordTradeUsername(input: {
+  incomingUsername: string;
+  isDuplicateActive: boolean;
+  duplicateDealCode?: string;
+}): string | null {
+  const trimmed = input.incomingUsername.trim();
+  if (!trimmed) {
+    return "Incoming Riot username is required.";
+  }
+  if (input.isDuplicateActive) {
+    return `${trimmed} is already in stock as ${input.duplicateDealCode ?? "another deal"}. ${DUPLICATE_ACTIVE_RECOVERY_GUIDANCE}`;
+  }
+  return null;
+}
+
 export type DealDetailsField = "boundEmail" | "driveBackupUrl" | "loginUsername";
 
 export interface DealDetailsErrors {

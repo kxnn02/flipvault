@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type MutableRefObject, type RefObject } from "react";
 import { AlertTriangle, Check, Info } from "lucide-react";
+import { DUPLICATE_ACTIVE_RECOVERY_GUIDANCE } from "@/lib/domain/form-validation";
 import type {
   ProofCategory,
   ProofFileRecord,
@@ -130,7 +131,8 @@ export function UsernameHistoryBanner({
           aria-hidden="true"
         />
         <span>
-          Blocked: {username.trim()} is already In Stock as {history.dealCode}.
+          Blocked: {username.trim()} is already In Stock as {history.dealCode}.{" "}
+          {DUPLICATE_ACTIVE_RECOVERY_GUIDANCE}
         </span>
       </div>
     );

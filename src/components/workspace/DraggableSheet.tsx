@@ -302,7 +302,7 @@ export function DraggableSheet({
                       className="min-h-[44px] px-3.5 rounded-full text-xs font-bold fv-press"
                       style={{
                         backgroundColor: "var(--fv-red)",
-                        color: "var(--fv-bg)",
+                        color: "var(--fv-danger-fg)",
                       }}
                     >
                       Discard

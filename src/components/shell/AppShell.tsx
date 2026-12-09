@@ -358,7 +358,7 @@ export function AppShell({
                 className="px-4 py-2 rounded-2xl text-xs font-semibold shadow-lg text-center break-words max-w-full"
                 style={{
                   backgroundColor: "var(--fv-fg)",
-                  color: "var(--fv-bg)",
+                  color: "var(--fv-inverse-fg)",
                 }}
               >
                 <span className="break-words text-center">{toastMessage}</span>
@@ -379,7 +379,7 @@ export function AppShell({
                 className="pointer-events-auto pl-4 pr-1.5 py-1.5 rounded-2xl text-xs font-semibold shadow-lg flex items-center gap-2 max-w-full"
                 style={{
                   backgroundColor: "var(--fv-red)",
-                  color: "var(--fv-bg)",
+                  color: "var(--fv-danger-fg)",
                 }}
               >
                 <span className="break-words text-left">{toastMessage}</span>

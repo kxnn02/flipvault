@@ -152,7 +152,7 @@ export function MarkRefundedSheet({
                 ? undefined
                 : {
                     backgroundColor: "var(--fv-red)",
-                    color: "var(--fv-bg)",
+                    color: "var(--fv-danger-fg)",
                   }
             }
           >
