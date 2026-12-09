@@ -8,7 +8,7 @@ import {
 } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
 import type { Deal, MarkRefundedInput } from "@/lib/domain/types";
-import { DraggableSheet } from "./DraggableSheet";
+import { DraggableSheet, useRetainedValue } from "./DraggableSheet";
 
 interface MarkRefundedSheetProps {
   deal: Deal | null;
@@ -27,6 +27,7 @@ export function MarkRefundedSheet({
   const [refundNote, setRefundNote] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [activeDeal, handleExitComplete] = useRetainedValue(deal);
 
   useEffect(() => {
     if (!deal) return;
@@ -49,16 +50,16 @@ export function MarkRefundedSheet({
     setSubmitting(false);
   }, [deal]);
 
-  if (!deal) return null;
+  if (!activeDeal) return null;
 
   const effectivePriorStatus =
-    deal.status === "refunded" ? deal.priorStatus : deal.status;
+    activeDeal.status === "refunded" ? activeDeal.priorStatus : activeDeal.status;
   const paidNum = parseWholePhp(refundPaidBack);
   const recNum = parseWholePhp(refundRecovered);
   const txNum = parseWholePhp(refundTransferFee);
 
   const previewNet = calculateRealizedProfit({
-    ...deal,
+    ...activeDeal,
     status: "refunded",
     priorStatus: effectivePriorStatus,
     refundPaidBack: paidNum,
@@ -66,16 +67,16 @@ export function MarkRefundedSheet({
     refundTransferFee: txNum,
   }) ?? 0;
 
-  const totalCost = calculateTotalCost(deal);
-  const sellFees = calculateSellFees(deal);
+  const totalCost = calculateTotalCost(activeDeal);
+  const sellFees = calculateSellFees(activeDeal);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!deal) return;
+    if (!deal || !activeDeal) return;
     setSubmitting(true);
     setErrorMsg(null);
     try {
-      await onSubmit(deal.id, {
+      await onSubmit(activeDeal.id, {
         refundPaidBack: paidNum,
         refundRecovered: recNum,
         refundTransferFee: txNum,
@@ -94,16 +95,16 @@ export function MarkRefundedSheet({
   }
 
   const initialPaidBack =
-    deal.status === "refunded"
-      ? String(deal.refundPaidBack)
-      : deal.status === "sold" && deal.actualSellPrice !== null
-        ? String(deal.actualSellPrice)
+    activeDeal.status === "refunded"
+      ? String(activeDeal.refundPaidBack)
+      : activeDeal.status === "sold" && activeDeal.actualSellPrice !== null
+        ? String(activeDeal.actualSellPrice)
         : "0";
   const initialRecovered =
-    deal.status === "refunded" ? String(deal.refundRecovered) : "0";
+    activeDeal.status === "refunded" ? String(activeDeal.refundRecovered) : "0";
   const initialTransferFee =
-    deal.status === "refunded" ? String(deal.refundTransferFee) : "0";
-  const initialNote = deal.status === "refunded" ? deal.refundNote ?? "" : "";
+    activeDeal.status === "refunded" ? String(activeDeal.refundTransferFee) : "0";
+  const initialNote = activeDeal.status === "refunded" ? activeDeal.refundNote ?? "" : "";
   const isDirty =
     refundPaidBack !== initialPaidBack ||
     refundRecovered !== initialRecovered ||
@@ -114,12 +115,13 @@ export function MarkRefundedSheet({
     <DraggableSheet
       open={Boolean(deal)}
       onClose={onClose}
+      onExitComplete={handleExitComplete}
       title={
-        deal.status === "refunded"
-          ? `Edit Refund (${deal.dealCode})`
-          : `Mark ${deal.dealCode} Refunded`
+        activeDeal.status === "refunded"
+          ? `Edit Refund (${activeDeal.dealCode})`
+          : `Mark ${activeDeal.dealCode} Refunded`
       }
-      subtitle={`Preserves original cost (${formatPhp(totalCost)}) & sale (${deal.actualSellPrice !== null ? formatPhp(deal.actualSellPrice) : "—"}, fees ${formatPhp(sellFees)})`}
+      subtitle={`Preserves original cost (${formatPhp(totalCost)}) & sale (${activeDeal.actualSellPrice !== null ? formatPhp(activeDeal.actualSellPrice) : "—"}, fees ${formatPhp(sellFees)})`}
       testId="mark-refunded-sheet"
       isDirty={isDirty}
       footer={
@@ -141,12 +143,12 @@ export function MarkRefundedSheet({
             form="fv-mark-refunded-form"
             disabled={submitting}
             className={
-              deal.status === "refunded"
+              activeDeal.status === "refunded"
                 ? "min-h-[48px] px-5 rounded-full fv-btn-primary text-sm font-bold disabled:opacity-50"
                 : "min-h-[48px] px-5 rounded-full text-sm font-bold fv-press disabled:opacity-50"
             }
             style={
-              deal.status === "refunded"
+              activeDeal.status === "refunded"
                 ? undefined
                 : {
                     backgroundColor: "var(--fv-red)",
@@ -156,7 +158,7 @@ export function MarkRefundedSheet({
           >
             {submitting
               ? "Saving…"
-              : deal.status === "refunded"
+              : activeDeal.status === "refunded"
                 ? "Save recovery"
                 : "Confirm refund"}
           </button>

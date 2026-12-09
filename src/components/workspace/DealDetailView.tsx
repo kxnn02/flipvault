@@ -1117,7 +1117,7 @@ export function DealDetailView({
           <button
             type="button"
             onClick={onOpenMarkRefunded}
-            className="min-h-[44px] px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5"
+            className="min-h-[44px] px-4 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
             style={{
               backgroundColor: "var(--fv-red-soft)",
               color: "var(--fv-red)",
@@ -1969,7 +1969,7 @@ export function DealDetailView({
                         type="button"
                         aria-label={`Remove owner ${idx + 1}`}
                         onClick={() => setConfirmRemoveOwnerId(entry.id)}
-                        className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center"
+                        className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center fv-press"
                         style={{
                           backgroundColor: "var(--fv-red-soft)",
                           color: "var(--fv-red)",
@@ -2303,7 +2303,7 @@ export function DealDetailView({
                         type="button"
                         aria-label={`Delete ${proof.displayName}`}
                         onClick={() => setConfirmRemoveProofId(proof.id)}
-                        className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center"
+                        className="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center fv-press"
                         style={{
                           backgroundColor: "var(--fv-red-soft)",
                           color: "var(--fv-red)",
@@ -2335,7 +2335,7 @@ export function DealDetailView({
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="min-h-[44px] px-4 rounded-full text-xs font-semibold"
+            className="min-h-[44px] px-4 rounded-full text-xs font-semibold fv-press"
             style={{
               backgroundColor: "var(--fv-red-soft)",
               color: "var(--fv-red)",
@@ -2355,7 +2355,7 @@ export function DealDetailView({
             <button
               type="button"
               onClick={() => void onDeleteDeal()}
-              className="min-h-[44px] px-4 rounded-full text-xs font-bold"
+              className="min-h-[44px] px-4 rounded-full text-xs font-bold fv-press"
               style={{
                 backgroundColor: "var(--fv-red)",
                 color: "var(--fv-bg)",

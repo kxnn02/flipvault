@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { calculateTotalCost } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp, parseWholePhp } from "@/lib/domain/format";
 import { validateMarkSoldPrice } from "@/lib/domain/form-validation";
 import type { Deal, MarkSoldInput, WorkspaceSettings } from "@/lib/domain/types";
-import { DraggableSheet } from "./DraggableSheet";
+import { DraggableSheet, useRetainedValue } from "./DraggableSheet";
 
 interface MarkSoldSheetProps {
   deal: Deal | null;
@@ -15,24 +15,45 @@ interface MarkSoldSheetProps {
 }
 
 export function MarkSoldSheet(props: MarkSoldSheetProps) {
-  if (!props.deal) return null;
-  return <MarkSoldSheetContent key={props.deal.id} {...props} deal={props.deal} />;
+  const [activeDeal, handleExitComplete] = useRetainedValue(props.deal);
+  if (!activeDeal) return null;
+  return (
+    <MarkSoldSheetContent
+      key={activeDeal.id}
+      {...props}
+      deal={activeDeal}
+      open={Boolean(props.deal)}
+      onExitComplete={handleExitComplete}
+    />
+  );
+}
+
+function getSoldDefaults(deal: Deal, settings: WorkspaceSettings) {
+  return {
+    actualSellPrice: String(deal.targetSellPrice),
+    mmFeeSell: String(deal.mmFeeSell),
+    transferFeeIn: String(deal.transferFeeIn ?? settings.defaultTransferFeeIn),
+  };
 }
 
 function MarkSoldSheetContent({
   deal,
+  open,
+  onExitComplete,
   settings,
   onClose,
   onSubmit,
-}: Omit<MarkSoldSheetProps, "deal"> & { deal: Deal }) {
-  const initialTransferFeeIn = String(
-    deal.transferFeeIn ?? settings.defaultTransferFeeIn
-  );
+}: Omit<MarkSoldSheetProps, "deal"> & {
+  deal: Deal;
+  open: boolean;
+  onExitComplete: () => void;
+}) {
+  const defaults = getSoldDefaults(deal, settings);
   const [actualSellPrice, setActualSellPrice] = useState(
-    String(deal.targetSellPrice)
+    defaults.actualSellPrice
   );
-  const [mmFeeSell, setMmFeeSell] = useState(String(deal.mmFeeSell));
-  const [transferFeeIn, setTransferFeeIn] = useState(initialTransferFeeIn);
+  const [mmFeeSell, setMmFeeSell] = useState(defaults.mmFeeSell);
+  const [transferFeeIn, setTransferFeeIn] = useState(defaults.transferFeeIn);
   const [submitting, setSubmitting] = useState(false);
   const [confirmZeroSale, setConfirmZeroSale] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -40,6 +61,19 @@ function MarkSoldSheetContent({
     null
   );
   const actualSellPriceInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Reset form state if the same deal is re-opened before exit animation unmounts it.
+  useEffect(() => {
+    if (!open) return;
+    const next = getSoldDefaults(deal, settings);
+    setActualSellPrice(next.actualSellPrice);
+    setMmFeeSell(next.mmFeeSell);
+    setTransferFeeIn(next.transferFeeIn);
+    setSubmitting(false);
+    setConfirmZeroSale(false);
+    setErrorMsg(null);
+    setInvalidField(null);
+  }, [open, deal, settings]);
 
   const totalCost = calculateTotalCost(deal);
   const sellNum = parseWholePhp(actualSellPrice);
@@ -85,14 +119,15 @@ function MarkSoldSheetContent({
   }
 
   const isDirty =
-    actualSellPrice !== String(deal.targetSellPrice) ||
-    mmFeeSell !== String(deal.mmFeeSell) ||
-    transferFeeIn !== String(deal.transferFeeIn ?? settings.defaultTransferFeeIn);
+    actualSellPrice !== defaults.actualSellPrice ||
+    mmFeeSell !== defaults.mmFeeSell ||
+    transferFeeIn !== defaults.transferFeeIn;
 
   return (
     <DraggableSheet
-      open
+      open={open}
       onClose={onClose}
+      onExitComplete={onExitComplete}
       title={`Mark ${deal.dealCode} Sold`}
       subtitle={`Cost tied up: ${formatPhp(totalCost)}`}
       testId="mark-sold-sheet"
