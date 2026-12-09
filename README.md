@@ -1,49 +1,92 @@
 # FlipVault
 
-A mobile-first gaming asset reselling inventory, P&L ledger, and proof-pack manager — designed with an Apple Light/Dark hybrid aesthetic (Wise × DICE × Tiimo) and backed by a zero-cost serverless Postgres stack.
+A mobile-first inventory, P&L ledger, and proof-pack manager for high-turnover gaming asset reselling.
 
-**Live App:** [flipvault-beta.vercel.app](https://flipvault-beta.vercel.app) · **Interactive Demo Sandbox:** [flipvault-beta.vercel.app/demo](https://flipvault-beta.vercel.app/demo)
-
-> **Portfolio & Security Note:** Live deployments include an interactive browser-only **Demo Sandbox** with synthetic sample listings so anyone can explore Quick-Add, Trades, Refunds, and Exports safely. Real workspace data is locked behind single-owner authentication, login handles are masked by default, and **zero account passwords are ever stored**.
+**[Try the Interactive Demo](https://flipvault-beta.vercel.app/demo)** · **[Live App](https://flipvault-beta.vercel.app)** · **[Figma Design System](https://www.figma.com/design/TxUhJqNO9hx5TBUiz3IIbB)** · **[PRD](docs/PRD.md)**
 
 ---
 
-## Product Docs & Design System
+## Product Preview
 
-- **Product Requirements Document (PRD):** [docs/PRD.md](docs/PRD.md)
-- **Figma Design System & Screens (Light + Dark Variable Modes):** [View on Figma](https://www.figma.com/design/TxUhJqNO9hx5TBUiz3IIbB)
-- **Design Rules & Tokens:** [.agents/skills/flipvault-design/SKILL.md](.agents/skills/flipvault-design/SKILL.md)
+![FlipVault Desktop In Stock View (Light Mode)](docs/images/desktop-stock-light.png)
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/images/mobile-stock-dark.png" alt="FlipVault Mobile Stock View (OLED Dark Mode)" width="260" /><br />
+      <sub><strong>Mobile Stock (OLED Dark)</strong><br />Masked handles, aging clocks &amp; 1-tap copy</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/mobile-detail-light.png" alt="FlipVault Deal Detail and Privacy Boundary (Light Mode)" width="260" /><br />
+      <sub><strong>Deal Detail &amp; Privacy Boundary</strong><br />Public-safe exports separated from private credentials</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/mobile-overview-light.png" alt="FlipVault Capital Overview Dashboard (Light Mode)" width="260" /><br />
+      <sub><strong>Capital Overview</strong><br />Cash tied up, budget cap, realized P&amp;L &amp; attention queue</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Core Features (Phase 1 MVP)
+## Why I Built This
 
-- **15-Second Mobile Quick-Add:** Custom draggable Apple-style bottom sheet (`DraggableSheet` with `motion` springs and 1:1 pointer drag-to-dismiss), live projected net profit calculation, editable per-deal middleman & bank transfer fees, and automatic duplicate / prior-refund history warnings.
-- **Inventory Views (`Cards` & `Compact`):** Switch between full-bleed skin showcase cards and dense scannable rows, with `Aging 3d+` and `Missing Proof` filters.
-- **Multi-Hop Trade Cost Carryover:** Links traded-out deals to incoming deals (straight trade or cash added in either direction), preserves exact cost basis across trade chains, and tracks both **Held Days** and **Total Cash Locked Days**.
-- **Post-Sale & Domino Refund Accounting:** Marks any deal (`In Stock`, `Sold`, or `Traded`) as `Refunded` while preserving original pricing/fees and recording paid-back & recovered amounts for exact net P&L.
-- **1-Tap Handover & Proof Packs:**
-  - **Copy FB Caption** (public-safe listing copy — zero username or buy price)
-  - **Copy MM Handover** (structured middleman text with numbered owner chain)
-  - **Download Proof Pack ZIP** (untouched original PNGs + receipts + `summary.txt`)
-  - **24h Read-Only HD Proof Link** (expiring web link stripping all private/financial fields)
-- **Zero-Bookkeeping Capital Dashboard:** Tracks cash tied up in active inventory, optional budget cap progress bar, monthly & all-time net profit, and average turn time.
+Flipping gaming assets in fast-moving buy/sell groups has a messy operational bottleneck. Most resellers try to track deals in Google Sheets, store proof screenshots in Messenger threads, and draft handover messages in a notepad app—and that setup breaks down quickly:
+
+- **Mobile spreadsheets get abandoned.** Logging buy price, middleman fees, bank transfer fees, ranks, and owner history mid-negotiation on a phone takes too long, so records fall behind and real profit becomes guesswork.
+- **Trades and refunds break simple ledgers.** When slow-moving stock gets traded (straight or with cash added) or pulled back after a sale, flat spreadsheets lose track of true cost basis, how long cash has actually been locked up, and net recovery.
+- **Proof gets compressed and private data risks leaking.** Re-sending showcase PNGs and receipts through chat apps degrades image quality, while manually copying handover text makes it easy to accidentally paste a login handle or buy price into a public listing.
+
+I built **FlipVault** as an installable mobile-first PWA running on `$0/mo` free-tier infrastructure to fix my own workflow: log an acquisition in under 20 seconds, keep exact P&L across flips, trades, and refunds, monitor working capital at a glance, and share clean, public-safe proof packs in one tap—without ever storing a single password.
+
+---
+
+## Key Features
+
+- **15-Second Mobile Quick-Add:** Draggable bottom sheet with live projected net profit, pre-filled editable middleman/transfer fees, and automatic duplicate or prior-refund history warnings.
+- **Inventory & Aging Clocks:** Switch between visual `Cards` and dense `Compact` rows, filter by `Aging 3d+` or `Missing Proof`, and track both **Held Days** and **Total Capital Locked Days**.
+- **Multi-Hop Trades & Refund Accounting:** Carries exact cost basis across trade chains (with cash added in either direction) and records post-sale/domino refunds without erasing original pricing or fee history.
+- **1-Tap Handover & Lossless Proof Packs:** Separate public-safe exports (**Copy FB Caption**, untouched-PNG **ZIP Pack**, and revocable **24h Proof Links**) from private credentials (**Copy MM Handover** with ordered owner chain).
+- **Capital Overview:** Tracks cash tied up in active inventory, optional budget cap progress, monthly/all-time realized profit, and average turn time.
+- **Privacy by Default:** Zero passwords stored, login handles masked until revealed, single-owner authentication for `/app`, and an open browser-only `/demo` sandbox with synthetic data.
 
 ---
 
 ## Tech Stack
 
-- **Framework:** Next.js (App Router), React, TypeScript, Tailwind CSS
-- **UI & Motion:** `motion` (Apple critically damped springs & custom `DraggableSheet` bottom drawers), `lucide-react`
-- **Database, Auth & Storage:** Neon Serverless Postgres + Drizzle ORM + Neon Auth + Neon Object Storage (abstracted behind a `StorageProvider` interface)
-- **Deployment:** Vercel (Installable Android PWA)
+- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, `motion`, `lucide-react`
+- **Backend & Storage:** Neon Serverless Postgres, Drizzle ORM, Neon Auth (Google OAuth), Neon Object Storage (S3 presigned URLs)
+- **Testing & Hosting:** Vitest, Playwright (mobile `393×852` + desktop `1440×900`), Vercel (PWA)
 
 ---
 
-## Roadmap
+## Running Locally
 
-- [x] Product discovery, edge-case audit (`/grill-me`), and data model specification
-- [x] Interactive UI/UX prototype & custom design system skill (`flipvault-design`)
-- [x] Figma Design System (Light/Dark variable modes) & Mobile/Desktop screens
-- [x] Phase 1 MVP: Next.js + Demo Sandbox + Drizzle ORM + Neon Auth & Object Storage
-- [ ] Phase 2: Offline entry queue & Android aging push notifications
+### Instant Demo Mode (No Setup Required)
+
+```bash
+git clone https://github.com/kxnn02/flipvault.git
+cd flipvault
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000/demo](http://localhost:3000/demo) to use the full app with local browser storage.
+
+### Live Workspace (Optional)
+
+1. Copy `.env.example` to `.env.local` and fill in your Neon Postgres, Neon Auth, `OWNER_EMAIL`, and S3 credentials.
+2. Push the schema with `DATABASE_URL` set in your shell:
+   ```bash
+   npx drizzle-kit push
+   ```
+3. Run `npm run dev` and open [http://localhost:3000/app](http://localhost:3000/app).
+
+### Checks & Tests
+
+```bash
+npm run typecheck
+npm run lint
+npm run test
+npm run test:e2e
+```
