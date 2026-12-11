@@ -11,7 +11,10 @@ import {
   formatDealCode,
   sanitizeInt,
 } from "@/lib/domain/format";
-import { createDemoSeedSnapshot } from "@/lib/domain/seed";
+import {
+  createDemoSeedSnapshot,
+  DEMO_DEFAULT_CURRENT_OWNER_FB_URL,
+} from "@/lib/domain/seed";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import type {
   ClosedDeal,
@@ -124,6 +127,13 @@ export function createDemoWorkspaceRepository(
         if (isValidSnapshot(parsed)) {
           return {
             ...parsed,
+            settings: {
+              ...parsed.settings,
+              currentOwnerFbUrl:
+                typeof parsed.settings.currentOwnerFbUrl === "string"
+                  ? parsed.settings.currentOwnerFbUrl
+                  : DEMO_DEFAULT_CURRENT_OWNER_FB_URL,
+            },
             trades: parsed.trades ?? [],
             shareLinks: parsed.shareLinks ?? [],
           };
@@ -680,6 +690,13 @@ export function createDemoWorkspaceRepository(
         : snapshot.settings.agingUrgentDays;
     const urgentDays = Math.max(warnDays, rawUrgent);
 
+    const validatedCurrentOwnerFbUrl =
+      patch.currentOwnerFbUrl !== undefined
+        ? assertHttpsUrl(patch.currentOwnerFbUrl, "Current Owner FB URL", {
+            allowEmpty: true,
+          })
+        : snapshot.settings.currentOwnerFbUrl;
+
     return saveSnapshot({
       ...snapshot,
       settings: {
@@ -702,6 +719,7 @@ export function createDemoWorkspaceRepository(
             : snapshot.settings.defaultTransferFeeIn,
         agingWarnDays: warnDays,
         agingUrgentDays: urgentDays,
+        currentOwnerFbUrl: validatedCurrentOwnerFbUrl,
       },
     });
   }

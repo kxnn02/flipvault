@@ -226,7 +226,7 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
         "List of owners",
         "1st owner: https://fb.com/owner.first.demo",
         "2nd owner: https://fb.com/seller.second.demo",
-        "3rd owner (current): https://www.facebook.com/KennethClein02",
+        "3rd owner (current): https://fb.com/seller.demo",
       ].join("\n")
     );
     expect(mmClip).not.toContain("FV-012");

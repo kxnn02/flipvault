@@ -8,7 +8,11 @@ import {
   filterInStockSummaries,
   summarizeDeal,
 } from "@/lib/domain/calculations";
-import { createDemoSeedSnapshot } from "@/lib/domain/seed";
+import { assertHttpsUrl } from "@/lib/domain/format";
+import {
+  createDemoSeedSnapshot,
+  DEMO_DEFAULT_CURRENT_OWNER_FB_URL,
+} from "@/lib/domain/seed";
 import {
   ALLOWED_PROOF_MIME_TYPES,
   formatBytes,
@@ -21,10 +25,13 @@ import {
   buildProofSummaryTxt,
   buildWorkspaceCsv,
   buildWorkspaceJson,
-  DEFAULT_CURRENT_OWNER_FB_URL,
 } from "@/lib/domain/templates";
 import { VALORANT_RANKS } from "@/lib/domain/types";
 import { createStoreZip } from "@/lib/domain/zip";
+import {
+  createDemoWorkspaceRepository,
+  DEMO_WORKSPACE_STORAGE_KEY,
+} from "@/lib/repository/demo-repository";
 
 function readStoreZipEntries(
   zipBytes: Uint8Array
@@ -183,7 +190,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(fbCaption).not.toContain("Kuronami Bundle");
     expect(fbCaption).not.toContain("Internal note secret");
     expect(fbCaption).not.toContain("owner.first.demo");
-    expect(fbCaption).not.toContain("KennethClein02");
+    expect(fbCaption).not.toContain("seller.demo");
 
     const dealWithOwnerNotes = {
       ...dealWithDriveAndNotes,
@@ -193,7 +200,10 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
         note: `Secret owner note ${idx + 1}`,
       })),
     };
-    const mmHandover = buildMmHandover(dealWithOwnerNotes);
+    const mmHandover = buildMmHandover(
+      dealWithOwnerNotes,
+      DEMO_DEFAULT_CURRENT_OWNER_FB_URL
+    );
     expect(mmHandover).toBe(
       [
         "username: val_kuro92",
@@ -203,7 +213,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
         "List of owners",
         "1st owner: https://fb.com/owner.first.demo",
         "2nd owner: https://fb.com/seller.second.demo",
-        `3rd owner (current): ${DEFAULT_CURRENT_OWNER_FB_URL}`,
+        `3rd owner (current): ${DEMO_DEFAULT_CURRENT_OWNER_FB_URL}`,
       ].join("\n")
     );
     expect(mmHandover).not.toContain("FV-012");
@@ -279,18 +289,19 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(parsed.deals).toHaveLength(13);
   });
 
-  it("formats minimal MM handover for zero owners, ordinals, flag combinations, and deduplicated seller URLs", () => {
-    expect(DEFAULT_CURRENT_OWNER_FB_URL).toBe(
-      "https://www.facebook.com/KennethClein02"
-    );
+  it("formats minimal MM handover for zero owners, ordinals, flag combinations, deduplicated seller URLs, and blank owner URL", () => {
+    const configuredUrl = "https://www.facebook.com/configured.seller";
 
-    // Zero prior owners (OG seller account)
+    // Zero prior owners with configured current owner URL (OG seller account)
     expect(
-      buildMmHandover({
-        loginUsername: "og_seller_main",
-        flags: { wtr: false, receipts: false, cleanPremier: false },
-        ownerChain: [],
-      })
+      buildMmHandover(
+        {
+          loginUsername: "og_seller_main",
+          flags: { wtr: false, receipts: false, cleanPremier: false },
+          ownerChain: [],
+        },
+        configuredUrl
+      )
     ).toBe(
       [
         "username: og_seller_main",
@@ -298,7 +309,55 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
         "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
         "",
         "List of owners",
-        "1st owner (current): https://www.facebook.com/KennethClein02",
+        `1st owner (current): ${configuredUrl}`,
+      ].join("\n")
+    );
+
+    // Blank current owner URL omits (current) line cleanly
+    expect(
+      buildMmHandover(
+        {
+          loginUsername: "blank_owner_with_prior",
+          flags: { wtr: true, receipts: false, cleanPremier: true },
+          ownerChain: [
+            {
+              id: "o-1",
+              position: 1,
+              ownerName: "Prior Owner",
+              fbProfileUrl: "https://fb.com/prior.owner.one",
+            },
+          ],
+        },
+        ""
+      )
+    ).toBe(
+      [
+        "username: blank_owner_with_prior",
+        "",
+        "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ✅",
+        "",
+        "List of owners",
+        "1st owner: https://fb.com/prior.owner.one",
+      ].join("\n")
+    );
+
+    expect(
+      buildMmHandover(
+        {
+          loginUsername: "blank_owner_no_prior",
+          flags: { wtr: false, receipts: false, cleanPremier: false },
+          ownerChain: [],
+        },
+        "   "
+      )
+    ).toBe(
+      [
+        "username: blank_owner_no_prior",
+        "",
+        "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
+        "",
+        "List of owners",
+        "(No owners recorded yet)",
       ].join("\n")
     );
 
@@ -314,41 +373,47 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
       [true, true, true, "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅"],
     ];
     for (const [wtr, receipts, cleanPremier, expectedLine] of flagCases) {
-      const output = buildMmHandover({
-        loginUsername: "flag_tester",
-        flags: { wtr, receipts, cleanPremier },
-        ownerChain: [],
-      });
+      const output = buildMmHandover(
+        {
+          loginUsername: "flag_tester",
+          flags: { wtr, receipts, cleanPremier },
+          ownerChain: [],
+        },
+        configuredUrl
+      );
       expect(output.split("\n")[2]).toBe(expectedLine);
     }
 
     // Deduplicates all seller URL variants while preserving ascending position order
     const sellerVariants = [
-      "https://www.facebook.com/KennethClein02",
-      "http://facebook.com/kennethclein02/",
-      "https://m.facebook.com/KENNETHCLEIN02?mibextid=abc#section",
-      "https://fb.com/KennethClein02///",
-      "https://www.fb.com/kennethclein02?ref=share",
+      "https://www.facebook.com/configured.seller",
+      "http://facebook.com/configured.seller/",
+      "https://m.facebook.com/CONFIGURED.SELLER?mibextid=abc#section",
+      "https://fb.com/configured.seller///",
+      "https://www.fb.com/configured.seller?ref=share",
     ];
     for (const variant of sellerVariants) {
-      const output = buildMmHandover({
-        loginUsername: "dedup_user",
-        flags: { wtr: true, receipts: false, cleanPremier: true },
-        ownerChain: [
-          {
-            id: "o-2",
-            position: 2,
-            ownerName: "Duplicate Seller",
-            fbProfileUrl: variant,
-          },
-          {
-            id: "o-1",
-            position: 1,
-            ownerName: "Prior Owner",
-            fbProfileUrl: "https://fb.com/prior.owner.one",
-          },
-        ],
-      });
+      const output = buildMmHandover(
+        {
+          loginUsername: "dedup_user",
+          flags: { wtr: true, receipts: false, cleanPremier: true },
+          ownerChain: [
+            {
+              id: "o-2",
+              position: 2,
+              ownerName: "Duplicate Seller",
+              fbProfileUrl: variant,
+            },
+            {
+              id: "o-1",
+              position: 1,
+              ownerName: "Prior Owner",
+              fbProfileUrl: "https://fb.com/prior.owner.one",
+            },
+          ],
+        },
+        configuredUrl
+      );
       expect(output).toBe(
         [
           "username: dedup_user",
@@ -357,7 +422,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
           "",
           "List of owners",
           "1st owner: https://fb.com/prior.owner.one",
-          "2nd owner (current): https://www.facebook.com/KennethClein02",
+          `2nd owner (current): ${configuredUrl}`,
         ].join("\n")
       );
     }
@@ -369,11 +434,14 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
       ownerName: `Owner ${i + 1}`,
       fbProfileUrl: `https://fb.com/owner.${i + 1}`,
     }));
-    const ordinalOutput = buildMmHandover({
-      loginUsername: "chain_22",
-      flags: { wtr: true, receipts: true, cleanPremier: false },
-      ownerChain: twentyTwoOwners,
-    });
+    const ordinalOutput = buildMmHandover(
+      {
+        loginUsername: "chain_22",
+        flags: { wtr: true, receipts: true, cleanPremier: false },
+        ownerChain: twentyTwoOwners,
+      },
+      configuredUrl
+    );
     const ordinalLines = ordinalOutput.split("\n").slice(5);
     expect(ordinalLines[0]).toBe("1st owner: https://fb.com/owner.1");
     expect(ordinalLines[1]).toBe("2nd owner: https://fb.com/owner.2");
@@ -384,9 +452,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(ordinalLines[12]).toBe("13th owner: https://fb.com/owner.13");
     expect(ordinalLines[20]).toBe("21st owner: https://fb.com/owner.21");
     expect(ordinalLines[21]).toBe("22nd owner: https://fb.com/owner.22");
-    expect(ordinalLines[22]).toBe(
-      "23rd owner (current): https://www.facebook.com/KennethClein02"
-    );
+    expect(ordinalLines[22]).toBe(`23rd owner (current): ${configuredUrl}`);
 
     // Minimal FB caption uses emoji flags without seller URL; ZIP summary.txt stays Yes/No
     const snapshot = createDemoSeedSnapshot(FIXED_NOW);
@@ -401,7 +467,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
         "Via Group Admin MIDMAN Only",
       ].join("\n")
     );
-    expect(fbCaption).not.toContain("KennethClein02");
+    expect(fbCaption).not.toContain("seller.demo");
     expect(fbCaption).not.toContain("Diamond 2");
     expect(fbCaption).not.toContain("Champions 2023");
 
@@ -425,8 +491,84 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     const summaryTxt = buildProofSummaryTxt(fv013);
     expect(summaryTxt).toContain("WTR: Yes | Receipts: Yes | Clean Premier: No");
     expect(summaryTxt).toContain("1. OG Owner (Demo) — https://fb.com/og.owner.demo");
-    expect(summaryTxt).not.toContain("KennethClein02");
+    expect(summaryTxt).not.toContain("seller.demo");
     expect(summaryTxt).not.toContain("(current)");
+  });
+
+  it("validates Current Owner FB URL with https:// guard and supports backward-compatible demo snapshots", () => {
+    expect(
+      assertHttpsUrl("", "Current Owner FB URL", { allowEmpty: true })
+    ).toBe("");
+    expect(
+      assertHttpsUrl("   ", "Current Owner FB URL", { allowEmpty: true })
+    ).toBe("");
+    expect(
+      assertHttpsUrl("  https://fb.com/my.profile  ", "Current Owner FB URL", {
+        allowEmpty: true,
+      })
+    ).toBe("https://fb.com/my.profile");
+
+    for (const invalid of [
+      "http://fb.com/my.profile",
+      "javascript:alert(1)",
+      "not-a-url",
+    ]) {
+      expect(() =>
+        assertHttpsUrl(invalid, "Current Owner FB URL", { allowEmpty: true })
+      ).toThrow("Current Owner FB URL must be a valid https:// URL.");
+    }
+
+    const store = new Map<string, string>();
+    const memoryStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    };
+
+    // Simulate an older localStorage snapshot missing currentOwnerFbUrl
+    const legacySnapshot = createDemoSeedSnapshot(FIXED_NOW);
+    const legacySettings = { ...legacySnapshot.settings } as Record<
+      string,
+      unknown
+    >;
+    delete legacySettings.currentOwnerFbUrl;
+    store.set(
+      DEMO_WORKSPACE_STORAGE_KEY,
+      JSON.stringify({ ...legacySnapshot, settings: legacySettings })
+    );
+
+    const repo = createDemoWorkspaceRepository({
+      storage: memoryStorage,
+      now: () => FIXED_NOW,
+    });
+    expect(repo.loadSnapshot().settings.currentOwnerFbUrl).toBe(
+      DEMO_DEFAULT_CURRENT_OWNER_FB_URL
+    );
+
+    // Updating with valid HTTPS URL persists; clearing to "" persists; invalid URL throws
+    repo.updateSettings({
+      currentOwnerFbUrl: "  https://www.facebook.com/updated.seller  ",
+    });
+    expect(repo.loadSnapshot().settings.currentOwnerFbUrl).toBe(
+      "https://www.facebook.com/updated.seller"
+    );
+
+    repo.updateSettings({ currentOwnerFbUrl: "" });
+    expect(repo.loadSnapshot().settings.currentOwnerFbUrl).toBe("");
+
+    expect(() =>
+      repo.updateSettings({ currentOwnerFbUrl: "http://fb.com/insecure" })
+    ).toThrow("Current Owner FB URL must be a valid https:// URL.");
+
+    // Reset demo restores synthetic default
+    repo.resetDemo();
+    expect(repo.loadSnapshot().settings.currentOwnerFbUrl).toBe(
+      DEMO_DEFAULT_CURRENT_OWNER_FB_URL
+    );
   });
 
   it("includes Unchecked in VALORANT_RANKS while preserving Unranked and ranked tiers", () => {

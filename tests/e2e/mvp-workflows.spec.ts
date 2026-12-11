@@ -250,7 +250,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
         "",
         "List of owners",
         "1st owner: https://fb.com/og.seller.e2e",
-        "2nd owner (current): https://www.facebook.com/KennethClein02",
+        "2nd owner (current): https://fb.com/seller.demo",
       ].join("\n")
     );
     expect(mmClip).not.toContain("FV-014");

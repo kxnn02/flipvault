@@ -1077,12 +1077,15 @@ export function DealDetailView({
             </div>
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                const configuredOwnerUrl = settings.currentOwnerFbUrl.trim();
                 void onCopyText(
-                  buildMmHandover(deal),
-                  `Copied MM Handover for ${deal.dealCode}`
-                )
-              }
+                  buildMmHandover(deal, configuredOwnerUrl),
+                  configuredOwnerUrl
+                    ? `Copied MM Handover for ${deal.dealCode}`
+                    : `Copied MM Handover for ${deal.dealCode} — set Current Owner FB URL in Settings to auto-append your profile link`
+                );
+              }}
               disabled={busyHandover !== null}
               className="w-full min-h-[56px] sm:min-h-[64px] rounded-xl fv-press flex sm:flex-col items-center justify-center gap-2 sm:gap-1.5 p-2 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{

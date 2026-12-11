@@ -21,6 +21,7 @@ export const workspaceSettings = pgTable("workspace_settings", {
   agingUrgentDays: integer("aging_urgent_days").notNull().default(5),
   nextDealSeq: integer("next_deal_seq").notNull().default(1),
   stockViewMode: text("stock_view_mode").notNull().default("cards"),
+  currentOwnerFbUrl: text("current_owner_fb_url").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

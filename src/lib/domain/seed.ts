@@ -6,6 +6,8 @@ function daysAgoIso(now: Date, days: number): string {
   return new Date(now.getTime() - days * MS_PER_DAY).toISOString();
 }
 
+export const DEMO_DEFAULT_CURRENT_OWNER_FB_URL = "https://fb.com/seller.demo";
+
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   budgetCap: 5000,
   defaultMmFeeBuy: 50,
@@ -14,12 +16,16 @@ export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   agingWarnDays: 3,
   agingUrgentDays: 5,
   nextDealSeq: 14,
+  currentOwnerFbUrl: "",
 };
 
 export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
   return {
     version: 1,
-    settings: { ...DEFAULT_WORKSPACE_SETTINGS },
+    settings: {
+      ...DEFAULT_WORKSPACE_SETTINGS,
+      currentOwnerFbUrl: DEMO_DEFAULT_CURRENT_OWNER_FB_URL,
+    },
     preferences: {
       stockViewMode: "cards",
     },

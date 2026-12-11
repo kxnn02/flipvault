@@ -200,6 +200,7 @@ export interface WorkspaceSettings {
   agingWarnDays: number;
   agingUrgentDays: number;
   nextDealSeq: number;
+  currentOwnerFbUrl: string;
 }
 
 export interface WorkspaceUiPreferences {

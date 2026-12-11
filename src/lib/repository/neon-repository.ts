@@ -84,6 +84,7 @@ async function lockOrCreateSettingsInTx(
         agingUrgentDays: DEFAULT_WORKSPACE_SETTINGS.agingUrgentDays,
         nextDealSeq: 1,
         stockViewMode: "cards",
+        currentOwnerFbUrl: DEFAULT_WORKSPACE_SETTINGS.currentOwnerFbUrl,
       })
       .onConflictDoNothing();
 
@@ -119,6 +120,7 @@ async function ensureSettingsRow(db: FlipVaultDb, ownerEmail: string) {
       agingUrgentDays: DEFAULT_WORKSPACE_SETTINGS.agingUrgentDays,
       nextDealSeq: 1,
       stockViewMode: "cards",
+      currentOwnerFbUrl: DEFAULT_WORKSPACE_SETTINGS.currentOwnerFbUrl,
     })
     .returning();
 
@@ -282,6 +284,7 @@ export async function loadNeonSnapshot(
       agingWarnDays: settingsRow.agingWarnDays,
       agingUrgentDays: settingsRow.agingUrgentDays,
       nextDealSeq: settingsRow.nextDealSeq,
+      currentOwnerFbUrl: settingsRow.currentOwnerFbUrl ?? "",
     },
     preferences: {
       stockViewMode:
@@ -320,6 +323,13 @@ export async function updateNeonSettings(
       ? sanitizeInt(patch.agingUrgentDays, 1)
       : settingsRow.agingUrgentDays;
 
+  const validatedCurrentOwnerFbUrl =
+    patch.currentOwnerFbUrl !== undefined
+      ? assertHttpsUrl(patch.currentOwnerFbUrl, "Current Owner FB URL", {
+          allowEmpty: true,
+        })
+      : settingsRow.currentOwnerFbUrl;
+
   await db
     .update(workspaceSettings)
     .set({
@@ -341,6 +351,7 @@ export async function updateNeonSettings(
           : settingsRow.defaultTransferFeeIn,
       agingWarnDays: warnDays,
       agingUrgentDays: Math.max(warnDays, rawUrgent),
+      currentOwnerFbUrl: validatedCurrentOwnerFbUrl,
       updatedAt: new Date(),
     })
     .where(eq(workspaceSettings.id, settingsRow.id));

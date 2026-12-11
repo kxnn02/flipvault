@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Download, LogOut, RotateCcw, Save } from "lucide-react";
-import { parseWholePhp } from "@/lib/domain/format";
+import { assertHttpsUrl, parseWholePhp } from "@/lib/domain/format";
 import {
   formatBytes,
   STORAGE_QUOTA_BYTES,
@@ -52,6 +52,12 @@ export function SettingsView({
   const [agingUrgentDays, setAgingUrgentDays] = useState(
     String(settings.agingUrgentDays)
   );
+  const [currentOwnerFbUrl, setCurrentOwnerFbUrl] = useState(
+    settings.currentOwnerFbUrl
+  );
+  const [currentOwnerFbUrlError, setCurrentOwnerFbUrlError] = useState<
+    string | null
+  >(null);
   const [saving, setSaving] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
 
@@ -62,6 +68,8 @@ export function SettingsView({
     setDefaultTransferFeeIn(String(settings.defaultTransferFeeIn));
     setAgingWarnDays(String(settings.agingWarnDays));
     setAgingUrgentDays(String(settings.agingUrgentDays));
+    setCurrentOwnerFbUrl(settings.currentOwnerFbUrl);
+    setCurrentOwnerFbUrlError(null);
   }, [settings]);
 
   const storagePercent = Math.min(
@@ -74,6 +82,23 @@ export function SettingsView({
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    let validatedCurrentOwnerFbUrl = "";
+    try {
+      validatedCurrentOwnerFbUrl = assertHttpsUrl(
+        currentOwnerFbUrl,
+        "Current Owner FB URL",
+        { allowEmpty: true }
+      );
+      setCurrentOwnerFbUrlError(null);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Current Owner FB URL must be a valid https:// URL.";
+      setCurrentOwnerFbUrlError(message);
+      return;
+    }
+
     setSaving(true);
     try {
       const warn = Math.max(1, parseWholePhp(agingWarnDays));
@@ -85,6 +110,7 @@ export function SettingsView({
         defaultTransferFeeIn: parseWholePhp(defaultTransferFeeIn),
         agingWarnDays: warn,
         agingUrgentDays: urgent,
+        currentOwnerFbUrl: validatedCurrentOwnerFbUrl,
       });
       onNotify("Settings saved", true);
     } catch (error) {
@@ -243,6 +269,53 @@ export function SettingsView({
               }
               className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm font-semibold fv-tabular"
             />
+          </div>
+
+          <div className="space-y-1 sm:col-span-2">
+            <label
+              htmlFor="set-current-owner-fb-url"
+              className="block text-xs font-semibold fv-muted"
+            >
+              Current Owner FB URL
+            </label>
+            <input
+              id="set-current-owner-fb-url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              placeholder="https://www.facebook.com/your.profile"
+              value={currentOwnerFbUrl}
+              onChange={(e) => {
+                setCurrentOwnerFbUrl(e.target.value);
+                if (currentOwnerFbUrlError) {
+                  setCurrentOwnerFbUrlError(null);
+                }
+              }}
+              aria-invalid={Boolean(currentOwnerFbUrlError)}
+              aria-describedby={
+                currentOwnerFbUrlError
+                  ? "set-current-owner-fb-url-error set-current-owner-fb-url-hint"
+                  : "set-current-owner-fb-url-hint"
+              }
+              className="w-full min-h-[44px] px-3.5 rounded-xl fv-subtle text-sm font-medium"
+            />
+            {currentOwnerFbUrlError && (
+              <p
+                id="set-current-owner-fb-url-error"
+                role="alert"
+                className="text-xs font-semibold"
+                style={{ color: "var(--fv-red)" }}
+              >
+                {currentOwnerFbUrlError}
+              </p>
+            )}
+            <p
+              id="set-current-owner-fb-url-hint"
+              className="text-xs fv-muted"
+            >
+              Auto-appended as (current) in MM text handover. Leave blank to
+              omit.
+            </p>
           </div>
         </div>
 

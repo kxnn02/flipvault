@@ -51,9 +51,6 @@ export function buildFbCaption(
   ].join("\n");
 }
 
-export const DEFAULT_CURRENT_OWNER_FB_URL =
-  "https://www.facebook.com/KennethClein02";
-
 function formatOrdinal(n: number): string {
   const mod100 = n % 100;
   if (mod100 >= 11 && mod100 <= 13) {
@@ -89,20 +86,21 @@ function normalizeFbProfileUrl(rawUrl: string): string {
   }
 }
 
-const NORMALIZED_CURRENT_OWNER_FB_URL = normalizeFbProfileUrl(
-  DEFAULT_CURRENT_OWNER_FB_URL
-);
-
 /**
  * Messenger Middleman GC handover block.
  * Minimal format: Riot login username, emoji verification flags, and ordinal Facebook-link-only List of owners
- * with the seller appended as the final (current) owner.
+ * with the configured seller profile URL appended as the final (current) owner when set.
  * Strictly omits Deal Code, Bound Email, ranks, pricing, fees, profit, Drive links, owner names, and notes.
  */
 export function buildMmHandover(
-  deal: Pick<Deal, "loginUsername" | "flags" | "ownerChain">
+  deal: Pick<Deal, "loginUsername" | "flags" | "ownerChain">,
+  currentOwnerFbUrl?: string
 ): string {
   const flagsLine = formatEmojiFlagsLine(deal);
+  const trimmedCurrentOwner = (currentOwnerFbUrl ?? "").trim();
+  const normalizedCurrentOwner = trimmedCurrentOwner
+    ? normalizeFbProfileUrl(trimmedCurrentOwner)
+    : "";
 
   const priorOwnerUrls = [...deal.ownerChain]
     .sort((a, b) => a.position - b.position)
@@ -110,15 +108,22 @@ export function buildMmHandover(
     .filter(
       (url) =>
         Boolean(url) &&
-        normalizeFbProfileUrl(url) !== NORMALIZED_CURRENT_OWNER_FB_URL
+        (!normalizedCurrentOwner ||
+          normalizeFbProfileUrl(url) !== normalizedCurrentOwner)
     );
 
-  const ownerLines = [
-    ...priorOwnerUrls.map(
-      (url, index) => `${formatOrdinal(index + 1)} owner: ${url}`
-    ),
-    `${formatOrdinal(priorOwnerUrls.length + 1)} owner (current): ${DEFAULT_CURRENT_OWNER_FB_URL}`,
-  ];
+  const ownerLines = trimmedCurrentOwner
+    ? [
+        ...priorOwnerUrls.map(
+          (url, index) => `${formatOrdinal(index + 1)} owner: ${url}`
+        ),
+        `${formatOrdinal(priorOwnerUrls.length + 1)} owner (current): ${trimmedCurrentOwner}`,
+      ]
+    : priorOwnerUrls.length > 0
+      ? priorOwnerUrls.map(
+          (url, index) => `${formatOrdinal(index + 1)} owner: ${url}`
+        )
+      : ["(No owners recorded yet)"];
 
   return [
     `username: ${deal.loginUsername.trim()}`,
