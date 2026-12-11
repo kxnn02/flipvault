@@ -123,5 +123,9 @@ test.describe("Capital Cycle Lineage in Deal Detail", () => {
         document.documentElement.clientWidth
     );
     expect(darkOverflow).toBe(false);
+    const darkRowBg = await page
+      .getByTestId("lineage-hop-FV-012")
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(darkRowBg).not.toBe("rgba(0, 0, 0, 0)");
   });
 });

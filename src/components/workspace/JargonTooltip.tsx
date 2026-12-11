@@ -144,7 +144,7 @@ export function JargonTooltip({
           id={tooltipId}
           role="tooltip"
           data-testid={`jargon-tooltip-content-${term}`}
-          className={`absolute bottom-full mb-1 z-40 ${positionClass} w-max max-w-[230px] rounded-xl fv-surface px-3 py-2 text-xs font-normal leading-relaxed shadow-sm whitespace-normal pointer-events-auto`}
+          className={`absolute bottom-full mb-1 z-40 ${positionClass} w-max max-w-[230px] rounded-xl fv-surface px-3 py-2 text-xs font-normal leading-relaxed whitespace-normal pointer-events-auto`}
           style={{
             border: "1px solid var(--fv-border)",
             color: "var(--fv-fg)",
