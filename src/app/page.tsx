@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, Calculator, Layers, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Calculator, ExternalLink, Layers, Lock, ShieldCheck } from "lucide-react";
 import { FlipVaultMark } from "@/components/brand/FlipVaultMark";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 import { redirectIfAuthenticatedOwner } from "@/lib/auth/server";
+
+const GITHUB_REPO_URL = "https://github.com/kxnn02/flipvault";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +44,7 @@ export default async function EntryPage() {
             skin showcases.
           </p>
 
-          <div className="pt-2 flex flex-col sm:flex-row gap-3">
+          <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-3">
             <Link
               href="/demo"
               className="min-h-[48px] px-6 rounded-full fv-btn-primary text-sm font-bold inline-flex items-center justify-center gap-2"
@@ -66,6 +68,21 @@ export default async function EntryPage() {
               />
               <span>Owner sign in</span>
             </Link>
+
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="entry-github-link"
+              className="min-h-[48px] px-5 rounded-full fv-btn-secondary text-sm font-semibold inline-flex items-center justify-center gap-2"
+            >
+              <span>GitHub</span>
+              <ExternalLink
+                className="w-4 h-4 shrink-0"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </a>
           </div>
         </section>
 

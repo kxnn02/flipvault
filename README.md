@@ -52,6 +52,46 @@ I built **FlipVault** as an installable mobile-first PWA running on `$0/mo` free
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart TB
+  UI["Next.js App Router UI (WorkspaceApp)"]
+  Domain["Shared Pure Domain Layer (src/lib/domain/) — Integer PHP Math, Aging Clocks, Trade Carryover, Privacy Redaction"]
+
+  UI --> Domain
+
+  subgraph DemoMode["/demo Sandbox (Zero Setup)"]
+    DemoRepo["DemoWorkspaceRepository"]
+    LocalStore["Browser localStorage + Generated SVG/PNG Proofs"]
+    DemoRepo --> LocalStore
+  end
+
+  subgraph LiveMode["/app Owner Workspace"]
+    AuthGuard["requireOwnerSession() — Neon Auth Google OAuth + OWNER_EMAIL"]
+    NeonRepo["NeonWorkspaceRepository (Drizzle ORM)"]
+    Postgres["Neon Serverless Postgres"]
+    S3["Neon Object Storage (Direct Presigned S3 URLs)"]
+    AuthGuard --> NeonRepo
+    NeonRepo --> Postgres
+    NeonRepo --> S3
+  end
+
+  subgraph PublicProof["/p/[token] Redacted 24h Proof Link"]
+    ProofLoader["loadPublicProofPack() — Explicit Public Column Projection + TTL/Revocation Check"]
+    ProofLoader --> Postgres
+    ProofLoader --> S3
+  end
+
+  UI --> DemoRepo
+  UI --> AuthGuard
+  Domain --> DemoRepo
+  Domain --> NeonRepo
+  Domain --> ProofLoader
+```
+
+---
+
 ## Tech Stack
 
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, `motion`, `lucide-react`

@@ -44,6 +44,8 @@ import {
 } from "./storage-adapter";
 
 export const DEMO_WORKSPACE_STORAGE_KEY = "flipvault:demo:workspace:v1";
+export const DEMO_WALKTHROUGH_DISMISSED_STORAGE_KEY =
+  "flipvault:demo:walkthrough-dismissed:v1";
 const DAY_MS = 86_400_000;
 
 export interface DemoWorkspaceRepositoryOptions {
@@ -778,6 +780,7 @@ export function createDemoWorkspaceRepository(
 
   function resetDemo(): WorkspaceSnapshot {
     storage.removeItem(DEMO_WORKSPACE_STORAGE_KEY);
+    storage.removeItem(DEMO_WALKTHROUGH_DISMISSED_STORAGE_KEY);
     const seeded = createDemoSeedSnapshot(now());
     return saveSnapshot(seeded);
   }

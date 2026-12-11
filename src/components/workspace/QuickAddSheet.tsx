@@ -21,6 +21,7 @@ import {
   type WorkspaceSettings,
 } from "@/lib/domain/types";
 import { DraggableSheet } from "./DraggableSheet";
+import { JargonTooltip } from "./JargonTooltip";
 import { FlagToggleStrip, UsernameHistoryBanner } from "./shared";
 
 interface QuickAddSheetProps {
@@ -28,6 +29,7 @@ interface QuickAddSheetProps {
   onClose: () => void;
   deals: Deal[];
   settings: WorkspaceSettings;
+  guidedHint?: string | null;
   onSubmit: (
     input: Omit<QuickAddDealInput, "initialSkinProof">,
     skinFile?: File | null
@@ -39,6 +41,7 @@ export function QuickAddSheet({
   onClose,
   deals,
   settings,
+  guidedHint,
   onSubmit,
 }: QuickAddSheetProps) {
   const [loginUsername, setLoginUsername] = useState("");
@@ -248,6 +251,19 @@ export function QuickAddSheet({
         noValidate
         className="space-y-4"
       >
+        {guidedHint && (
+          <div
+            data-testid="quick-add-guided-hint"
+            className="rounded-xl px-3 py-2.5 text-xs font-medium leading-relaxed"
+            style={{
+              backgroundColor: "var(--fv-amber-soft)",
+              color: "var(--fv-fg)",
+            }}
+          >
+            {guidedHint}
+          </div>
+        )}
+
         <div className="space-y-1.5">
           <label
             htmlFor="qa-username"
@@ -393,14 +409,17 @@ export function QuickAddSheet({
 
           {showMore && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div className="space-y-1">
-                  <label
-                    htmlFor="qa-mm-buy"
-                    className="block text-xs font-semibold fv-muted"
-                  >
-                    MM Buy (₱)
-                  </label>
+                  <div className="flex items-center gap-1">
+                    <label
+                      htmlFor="qa-mm-buy"
+                      className="block text-xs font-semibold fv-muted"
+                    >
+                      MM Buy (₱)
+                    </label>
+                    <JargonTooltip term="mm" />
+                  </div>
                   <input
                     id="qa-mm-buy"
                     type="text"

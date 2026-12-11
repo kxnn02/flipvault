@@ -14,6 +14,7 @@ import {
   PRESIGN_REFRESH_MS,
   resolveProofPreviewMap,
 } from "@/lib/repository/workspace-adapter";
+import { JargonTooltip, type JargonTerm } from "./JargonTooltip";
 
 export const BANNER_CLASS: Record<SkinBannerVariant, string> = {
   "skin-1": "fv-skin-1",
@@ -59,40 +60,47 @@ export function FlagToggleStrip({
       <div className="flex flex-wrap gap-2">
         {(
           [
-            { key: "wtr", label: "WTR" },
-            { key: "receipts", label: "Receipts" },
-            { key: "cleanPremier", label: "Clean Premier" },
+            { key: "wtr", label: "WTR", tooltip: "wtr" as JargonTerm, align: "left" as const },
+            { key: "receipts", label: "Receipts", tooltip: null, align: "left" as const },
+            {
+              key: "cleanPremier",
+              label: "Clean Premier",
+              tooltip: "cleanPremier" as JargonTerm,
+              align: "right" as const,
+            },
           ] as const
-        ).map(({ key, label }) => {
+        ).map(({ key, label, tooltip, align }) => {
           const active = flags[key];
           return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange({ ...flags, [key]: !flags[key] })}
-              className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
-              style={
-                active
-                  ? {
-                      backgroundColor: "var(--fv-accent-bg)",
-                      color: "var(--fv-accent-fg)",
-                    }
-                  : {
-                      backgroundColor: "var(--fv-subtle)",
-                      color: "var(--fv-muted)",
-                    }
-              }
-            >
-              {active && (
-                <Check
-                  className="w-3.5 h-3.5"
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{label}</span>
-            </button>
+            <div key={key} className="inline-flex items-center gap-0.5">
+              <button
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange({ ...flags, [key]: !flags[key] })}
+                className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press"
+                style={
+                  active
+                    ? {
+                        backgroundColor: "var(--fv-accent-bg)",
+                        color: "var(--fv-accent-fg)",
+                      }
+                    : {
+                        backgroundColor: "var(--fv-subtle)",
+                        color: "var(--fv-muted)",
+                      }
+                }
+              >
+                {active && (
+                  <Check
+                    className="w-3.5 h-3.5"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{label}</span>
+              </button>
+              {tooltip && <JargonTooltip term={tooltip} align={align} />}
+            </div>
           );
         })}
       </div>

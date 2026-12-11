@@ -22,6 +22,11 @@ import {
   type WorkspaceController,
 } from "@/lib/repository/workspace-adapter";
 import { AppShell, type ShellTab, type ToastTone } from "@/components/shell/AppShell";
+import {
+  DemoWalkthroughStrip,
+  isDemoWalkthroughDismissed,
+  setDemoWalkthroughDismissed,
+} from "@/components/demo/DemoWalkthroughStrip";
 import { InStockView } from "@/components/demo/InStockView";
 import { DealDetailView } from "./DealDetailView";
 import { HistoryView } from "./HistoryView";
@@ -76,6 +81,10 @@ export function WorkspaceApp({
     useState<HistoryMonthKey | null>(null);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickAddGuidedHint, setQuickAddGuidedHint] = useState<string | null>(
+    null
+  );
+  const [walkthroughDismissed, setWalkthroughDismissed] = useState(false);
   const [markSoldDeal, setMarkSoldDeal] = useState<Deal | null>(null);
   const [tradeDeal, setTradeDeal] = useState<Deal | null>(null);
   const [refundDeal, setRefundDeal] = useState<Deal | null>(null);
@@ -193,6 +202,11 @@ export function WorkspaceApp({
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, [clock]);
+
+  useEffect(() => {
+    if (controller.mode !== "demo") return;
+    setWalkthroughDismissed(isDemoWalkthroughDismissed());
+  }, [controller.mode]);
 
   const inStockSkinEntries = useMemo(
     () =>
@@ -470,6 +484,9 @@ export function WorkspaceApp({
         controller.resetDemo
           ? () => {
               void controller.resetDemo?.().then(() => {
+                setDemoWalkthroughDismissed(false);
+                setWalkthroughDismissed(false);
+                setActiveHistoryMonth(null);
                 navigateWorkspace("stock", null, "replace");
                 setRevealedIds({});
                 showToast("Demo sandbox reset", true);
@@ -539,6 +556,37 @@ export function WorkspaceApp({
         />
       ) : (
         <>
+          {controller.mode === "demo" && !walkthroughDismissed && (
+            <div className="mb-4">
+              <DemoWalkthroughStrip
+                onTryPrivacyBoundary={() => {
+                  handleOpenDealByCode("FV-012");
+                  showToast(
+                    "FV-012: Compare FB Caption, MM Handover & 24h Proof Link",
+                    true
+                  );
+                }}
+                onTryTradeCarryover={() => {
+                  handleOpenDealByCode("FV-012");
+                  showToast(
+                    "FV-012: Inspect Held 2d, locked 6d & FV-008 → FV-012 Capital Cycle",
+                    true
+                  );
+                }}
+                onTryPriorRefundGuard={() => {
+                  setQuickAddGuidedHint(
+                    "Enter fv004_old as the Riot login username to trigger the red prior-refund pullback warning."
+                  );
+                  setQuickAddOpen(true);
+                }}
+                onDismiss={() => {
+                  setDemoWalkthroughDismissed(true);
+                  setWalkthroughDismissed(true);
+                }}
+              />
+            </div>
+          )}
+
           {activeTab === "stock" && (
             <InStockView
               mode={controller.mode}
@@ -589,6 +637,8 @@ export function WorkspaceApp({
                 controller.resetDemo
                   ? async () => {
                       await controller.resetDemo?.();
+                      setDemoWalkthroughDismissed(false);
+                      setWalkthroughDismissed(false);
                       setActiveHistoryMonth(null);
                       navigateWorkspace("stock", null, "replace");
                       setRevealedIds({});
@@ -604,11 +654,16 @@ export function WorkspaceApp({
 
       <QuickAddSheet
         open={quickAddOpen}
-        onClose={() => setQuickAddOpen(false)}
+        onClose={() => {
+          setQuickAddOpen(false);
+          setQuickAddGuidedHint(null);
+        }}
         deals={snapshot.deals}
         settings={snapshot.settings}
+        guidedHint={quickAddGuidedHint}
         onSubmit={async (input, skinFile) => {
           const created = await controller.quickAddDeal(input, skinFile);
+          setQuickAddGuidedHint(null);
           navigateWorkspace("stock", null, "push");
           showToast(`Added ${created.dealCode}`, true);
         }}

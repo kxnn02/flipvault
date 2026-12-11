@@ -89,6 +89,7 @@ import {
   useDialogFocus,
   useVisibilityPreviewRefresh,
 } from "./shared";
+import { JargonTooltip } from "./JargonTooltip";
 
 interface DealDetailViewProps {
   mode: "demo" | "live";
@@ -1430,7 +1431,11 @@ export function DealDetailView({
 
         {[
           { label: "Buy price", value: formatPhp(previewDeal.buyPrice) },
-          { label: "MM fee (buy)", value: formatPhp(previewDeal.mmFeeBuy) },
+          {
+            label: "MM fee (buy)",
+            value: formatPhp(previewDeal.mmFeeBuy),
+            tooltip: "mm" as const,
+          },
           {
             label: "Outgoing transfer fee",
             value: formatPhp(previewDeal.transferFeeOut),
@@ -1455,8 +1460,13 @@ export function DealDetailView({
             key={row.label}
             className="px-4 py-3 flex items-center justify-between text-xs"
           >
-            <span className={row.bold ? "font-bold" : "fv-muted"}>
-              {row.label}
+            <span
+              className={`inline-flex items-center gap-1 ${row.bold ? "font-bold" : "fv-muted"}`}
+            >
+              <span>{row.label}</span>
+              {"tooltip" in row && row.tooltip && (
+                <JargonTooltip term={row.tooltip} />
+              )}
             </span>
             <span className={`${row.bold ? "font-bold" : "font-semibold"} fv-tabular`}>
               {row.value}
