@@ -7,7 +7,10 @@ import {
   setDemoWalkthroughDismissed,
 } from "@/components/demo/DemoWalkthroughStrip";
 import { JARGON_DEFINITIONS } from "@/components/workspace/JargonTooltip";
-import { createDemoWorkspaceRepository } from "@/lib/repository/demo-repository";
+import {
+  createDemoWorkspaceRepository,
+  DEMO_WALKTHROUGH_DISMISSED_STORAGE_KEY,
+} from "@/lib/repository/demo-repository";
 import { createMemoryStorage } from "@/lib/repository/storage-adapter";
 
 const ROOT = process.cwd();
@@ -61,6 +64,49 @@ describe("Ticket 07: /demo walkthrough, jargon tooltips, / GitHub link & README 
     expect(tooltipSource).toContain("aria-expanded={open}");
     expect(tooltipSource).toContain('event.key === "Escape"');
     expect(tooltipSource).toContain("pointerdown");
+  });
+
+  it("consolidates shared walkthrough key, verification flag metadata, and defined design tokens", () => {
+    expect(DEMO_WALKTHROUGH_DISMISSED_KEY).toBe(
+      DEMO_WALKTHROUGH_DISMISSED_STORAGE_KEY
+    );
+    const stripSource = readRepoFile(
+      "src/components/demo/DemoWalkthroughStrip.tsx"
+    );
+    expect(stripSource).toContain("DEMO_WALKTHROUGH_DISMISSED_STORAGE_KEY");
+    expect(stripSource).not.toContain(
+      '"flipvault:demo:walkthrough-dismissed:v1"'
+    );
+
+    const sharedSource = readRepoFile("src/components/workspace/shared.tsx");
+    const publicProofSource = readRepoFile("src/app/p/[token]/page.tsx");
+    expect(sharedSource).toContain("VERIFICATION_FLAG_ITEMS");
+    expect(publicProofSource).toContain("VERIFICATION_FLAG_ITEMS");
+
+    const tooltipSource = readRepoFile(
+      "src/components/workspace/JargonTooltip.tsx"
+    );
+    expect(tooltipSource).toContain("min-w-[44px] min-h-[44px]");
+    expect(tooltipSource).toContain("var(--fv-border)");
+    expect(tooltipSource).not.toContain("--fv-border-strong");
+    expect(tooltipSource).toContain("onPointerEnter");
+    expect(tooltipSource).toContain("onPointerLeave");
+
+    const dealDetailSource = readRepoFile(
+      "src/components/workspace/DealDetailView.tsx"
+    );
+    expect(dealDetailSource).not.toContain("var(--fv-accent)");
+    expect(dealDetailSource).not.toContain("var(--fv-accent-ink)");
+    expect(dealDetailSource).not.toContain("var(--fv-surface-subtle)");
+    expect(dealDetailSource).not.toContain("var(--fv-text-muted)");
+    expect(dealDetailSource).not.toContain("fv-num");
+
+    const historySource = readRepoFile(
+      "src/components/workspace/HistoryView.tsx"
+    );
+    expect(historySource).not.toMatch(/(?<!--)fv-fg\b/);
+    expect(historySource).toContain('color: "var(--fv-fg)"');
+    expect(historySource).toContain("history-rollup-fees");
   });
 
   it("wires JargonTooltip into Quick Add, Deal Detail, and /p/[token]", () => {

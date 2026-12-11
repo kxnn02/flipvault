@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Info } from "lucide-react";
+import type { JargonTerm } from "./flag-meta";
 
-export type JargonTerm = "wtr" | "mm" | "cleanPremier";
+export type { JargonTerm };
 
 export const JARGON_DEFINITIONS: Record<
   JargonTerm,
@@ -37,6 +38,7 @@ export function JargonTooltip({
   const tooltipId = useId();
   const wrapperRef = useRef<HTMLSpanElement | null>(null);
   const pointerDownRef = useRef(false);
+  const openedByHoverRef = useRef(false);
   const def = JARGON_DEFINITIONS[term];
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export function JargonTooltip({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
+        openedByHoverRef.current = false;
         setOpen(false);
       }
     };
@@ -55,6 +58,7 @@ export function JargonTooltip({
         event.target instanceof Node &&
         !wrapperRef.current.contains(event.target)
       ) {
+        openedByHoverRef.current = false;
         setOpen(false);
       }
     };
@@ -78,10 +82,23 @@ export function JargonTooltip({
     <span
       ref={wrapperRef}
       className="relative inline-flex items-center align-middle"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse" && !open) {
+          openedByHoverRef.current = true;
+          setOpen(true);
+        }
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse" && openedByHoverRef.current) {
+          openedByHoverRef.current = false;
+          setOpen(false);
+        }
+      }}
       onBlur={(event) => {
         if (
           !event.currentTarget.contains(event.relatedTarget as Node | null)
         ) {
+          openedByHoverRef.current = false;
           setOpen(false);
         }
       }}
@@ -98,18 +115,28 @@ export function JargonTooltip({
         onClick={(event) => {
           event.stopPropagation();
           pointerDownRef.current = false;
+          if (openedByHoverRef.current) {
+            openedByHoverRef.current = false;
+            setOpen(true);
+            return;
+          }
           setOpen((prev) => !prev);
         }}
         onFocus={() => {
           if (pointerDownRef.current) return;
+          openedByHoverRef.current = false;
           setOpen(true);
         }}
-        className="inline-flex items-center justify-center w-4 h-4 rounded-full fv-muted hover:opacity-100 focus-visible:outline-none focus-visible:ring-2"
-        style={{
-          backgroundColor: open ? "var(--fv-subtle)" : "transparent",
-        }}
+        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full fv-muted hover:opacity-100 focus-visible:outline-none focus-visible:ring-2"
       >
-        <Info className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+        <span
+          className="w-5 h-5 rounded-full inline-flex items-center justify-center"
+          style={{
+            backgroundColor: open ? "var(--fv-subtle)" : "transparent",
+          }}
+        >
+          <Info className="w-3.5 h-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+        </span>
       </button>
 
       {open && (
@@ -117,9 +144,9 @@ export function JargonTooltip({
           id={tooltipId}
           role="tooltip"
           data-testid={`jargon-tooltip-content-${term}`}
-          className={`absolute bottom-full mb-2 z-40 ${positionClass} w-max max-w-[230px] rounded-xl fv-surface px-3 py-2 text-xs font-normal leading-relaxed shadow-sm whitespace-normal pointer-events-auto`}
+          className={`absolute bottom-full mb-1 z-40 ${positionClass} w-max max-w-[230px] rounded-xl fv-surface px-3 py-2 text-xs font-normal leading-relaxed shadow-sm whitespace-normal pointer-events-auto`}
           style={{
-            border: "1px solid var(--fv-border-strong)",
+            border: "1px solid var(--fv-border)",
             color: "var(--fv-fg)",
           }}
         >

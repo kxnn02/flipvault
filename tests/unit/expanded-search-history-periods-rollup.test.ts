@@ -235,6 +235,7 @@ describe("History P&L rollup calculation", () => {
     });
 
     const rollup = calculateHistoryRollup([sold, tradedSurplus, refunded]);
+    // Fees: sold (50+15+0+50+15 = 130) + traded (50+15+0 = 65) + refunded (0+0+0+15 = 15) = 210
     expect(rollup).toEqual({
       count: 3,
       totalRealizedProfit: 570 + 250 - 115,
@@ -242,6 +243,7 @@ describe("History P&L rollup calculation", () => {
       tradedCount: 1,
       refundedCount: 1,
       totalRefundImpact: -115,
+      totalFees: 210,
     });
   });
 
@@ -253,6 +255,7 @@ describe("History P&L rollup calculation", () => {
       tradedCount: 0,
       refundedCount: 0,
       totalRefundImpact: 0,
+      totalFees: 0,
     });
   });
 });

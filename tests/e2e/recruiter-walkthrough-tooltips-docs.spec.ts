@@ -61,20 +61,36 @@ test.describe("Ticket 07: /demo walkthrough, jargon tooltips & / GitHub link", (
     await expect(page.getByTestId("demo-walkthrough-strip")).toBeVisible();
   });
 
-  test("jargon tooltips work via click and Escape across Quick Add, Deal Detail, and /p/[token]", async ({
+  test("jargon tooltips meet >= 44px tap targets, render visible border, and work via hover, click, and Escape", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const isDesktop = testInfo.project.name.includes("desktop");
     await page.goto("/demo");
 
     // Quick Add: WTR, Clean Premier, MM
     await page.getByTestId("walkthrough-prior-refund").click();
     const wtrTrigger = page.getByTestId("jargon-tooltip-trigger-wtr").first();
+    await expect.poll(async () => (await wtrTrigger.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(44);
+    await expect.poll(async () => (await wtrTrigger.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    if (isDesktop) {
+      await wtrTrigger.hover();
+      await expect(
+        page.getByTestId("jargon-tooltip-content-wtr")
+      ).toContainText(/Welcome to Riot/i);
+      await page.mouse.move(0, 0);
+      await expect(page.getByTestId("jargon-tooltip-content-wtr")).toBeHidden();
+    }
+
     await wtrTrigger.click();
-    await expect(
-      page.getByTestId("jargon-tooltip-content-wtr")
-    ).toContainText(/Welcome to Riot/i);
+    const wtrPopover = page.getByTestId("jargon-tooltip-content-wtr");
+    await expect(wtrPopover).toContainText(/Welcome to Riot/i);
+    const popoverBorderWidth = await wtrPopover.evaluate(
+      (el) => parseFloat(getComputedStyle(el).borderTopWidth) || 0
+    );
+    expect(popoverBorderWidth).toBeGreaterThanOrEqual(1);
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("jargon-tooltip-content-wtr")).toBeHidden();
+    await expect(wtrPopover).toBeHidden();
 
     // Expand Fees section to check MM tooltip in Quick Add
     await page.getByRole("button", { name: /Fees:/i }).first().click();

@@ -27,6 +27,7 @@ export interface HistoryRollup {
   tradedCount: number;
   refundedCount: number;
   totalRefundImpact: number;
+  totalFees: number;
 }
 
 export type ThemeMode = "light" | "dark";

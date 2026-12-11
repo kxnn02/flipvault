@@ -14,7 +14,8 @@ import {
   PRESIGN_REFRESH_MS,
   resolveProofPreviewMap,
 } from "@/lib/repository/workspace-adapter";
-import { JargonTooltip, type JargonTerm } from "./JargonTooltip";
+import { VERIFICATION_FLAG_ITEMS } from "./flag-meta";
+import { JargonTooltip } from "./JargonTooltip";
 
 export const BANNER_CLASS: Record<SkinBannerVariant, string> = {
   "skin-1": "fv-skin-1",
@@ -58,18 +59,7 @@ export function FlagToggleStrip({
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {(
-          [
-            { key: "wtr", label: "WTR", tooltip: "wtr" as JargonTerm, align: "left" as const },
-            { key: "receipts", label: "Receipts", tooltip: null, align: "left" as const },
-            {
-              key: "cleanPremier",
-              label: "Clean Premier",
-              tooltip: "cleanPremier" as JargonTerm,
-              align: "right" as const,
-            },
-          ] as const
-        ).map(({ key, label, tooltip, align }) => {
+        {VERIFICATION_FLAG_ITEMS.map(({ key, label, tooltip, align }) => {
           const active = flags[key];
           return (
             <div key={key} className="inline-flex items-center gap-0.5">

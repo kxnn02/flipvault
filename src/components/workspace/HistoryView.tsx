@@ -237,9 +237,17 @@ export function HistoryView({
             className="rounded-2xl fv-surface px-4 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
           >
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs fv-muted min-w-0">
-              <span className="font-semibold fv-fg fv-tabular">
+              <span
+                className="font-semibold fv-tabular"
+                style={{ color: "var(--fv-fg)" }}
+              >
                 {rollup.count} {rollup.count === 1 ? "deal" : "deals"}
               </span>
+              {rollup.totalFees > 0 && (
+                <span data-testid="history-rollup-fees" className="fv-tabular">
+                  · Fees {formatPhp(rollup.totalFees)}
+                </span>
+              )}
               {rollup.refundedCount > 0 && (
                 <span className="fv-tabular">
                   · Refunds{" "}

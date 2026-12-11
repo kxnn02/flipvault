@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Check, Clock, ShieldOff } from "lucide-react";
 import { FlipVaultMark } from "@/components/brand/FlipVaultMark";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
-import { JargonTooltip, type JargonTerm } from "@/components/workspace/JargonTooltip";
+import { VERIFICATION_FLAG_ITEMS } from "@/components/workspace/flag-meta";
+import { JargonTooltip } from "@/components/workspace/JargonTooltip";
 import { isDatabaseConfigured } from "@/lib/db";
 import {
   formatProofRemainingTime,
@@ -244,49 +245,43 @@ export default async function PublicProofPage({
             </div>
           </div>
 
-          <div className="p-4 flex flex-wrap gap-2 text-xs">
-            {[
-              { label: "WTR", active: payload.flags.wtr, tooltip: "wtr" as JargonTerm, align: "left" as const },
-              { label: "Receipts", active: payload.flags.receipts, tooltip: null, align: "left" as const },
-              {
-                label: "Clean Premier",
-                active: payload.flags.cleanPremier,
-                tooltip: "cleanPremier" as JargonTerm,
-                align: "right" as const,
-              },
-            ].map((flag) => (
-              <span
-                key={flag.label}
-                className="inline-flex items-center gap-1"
-              >
+          <div className="p-4 flex flex-wrap items-center gap-2 text-xs">
+            {VERIFICATION_FLAG_ITEMS.map((flag) => {
+              const active = payload.flags[flag.key];
+              return (
                 <span
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full font-semibold"
-                  style={
-                    flag.active
-                      ? {
-                          backgroundColor: "var(--fv-green-soft)",
-                          color: "var(--fv-green)",
-                        }
-                      : {
-                          backgroundColor: "var(--fv-subtle)",
-                          color: "var(--fv-muted)",
-                        }
-                  }
+                  key={flag.key}
+                  className="inline-flex items-center gap-0.5"
                 >
-                  {flag.active && (
-                    <Check
-                      className="w-3.5 h-3.5"
-                      strokeWidth={1.8}
-                      aria-hidden="true"
-                    />
+                  <span
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full font-semibold"
+                    style={
+                      active
+                        ? {
+                            backgroundColor: "var(--fv-green-soft)",
+                            color: "var(--fv-green)",
+                          }
+                        : {
+                            backgroundColor: "var(--fv-subtle)",
+                            color: "var(--fv-muted)",
+                          }
+                    }
+                  >
+                    {active && (
+                      <Check
+                        className="w-3.5 h-3.5"
+                        strokeWidth={1.8}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{flag.label}</span>
+                  </span>
+                  {flag.tooltip && (
+                    <JargonTooltip term={flag.tooltip} align={flag.align} />
                   )}
-                  <span>{flag.label}</span>
                 </span>
-                {flag.tooltip && (
-                  <JargonTooltip term={flag.tooltip} align={flag.align} />
-                )}
-              </span>
-            ))}
+              );
+            })}
           </div>
         </section>
 

@@ -1281,7 +1281,7 @@ export function DealDetailView({
             <h2 className="text-sm font-bold tracking-tight">
               Capital Cycle Lineage
             </h2>
-            <span className="text-xs font-semibold fv-muted fv-num">
+            <span className="text-xs font-semibold fv-muted fv-tabular">
               {lineage.hops.length} hops
             </span>
           </div>
@@ -1296,19 +1296,19 @@ export function DealDetailView({
                   <div className="flex items-start justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-2 min-w-0 flex-wrap">
                       <span
-                        className="w-5 h-5 rounded-full text-xs font-bold fv-num inline-flex items-center justify-center shrink-0"
+                        className="w-5 h-5 rounded-full text-xs font-bold fv-tabular inline-flex items-center justify-center shrink-0"
                         style={{
                           backgroundColor: hop.isCurrent
-                            ? "var(--fv-accent)"
-                            : "var(--fv-surface-subtle)",
+                            ? "var(--fv-accent-bg)"
+                            : "var(--fv-subtle)",
                           color: hop.isCurrent
-                            ? "var(--fv-accent-ink)"
-                            : "var(--fv-text-muted)",
+                            ? "var(--fv-accent-fg)"
+                            : "var(--fv-muted)",
                         }}
                       >
                         {hop.index + 1}
                       </span>
-                      <span className="text-sm font-bold tracking-tight fv-num">
+                      <span className="text-sm font-bold tracking-tight fv-tabular">
                         {hop.deal.dealCode}
                       </span>
                       <span className="text-xs fv-muted truncate">
@@ -1320,8 +1320,8 @@ export function DealDetailView({
                         <span
                           className="text-xs font-semibold px-2 py-0.5 rounded-full"
                           style={{
-                            backgroundColor: "var(--fv-accent)",
-                            color: "var(--fv-accent-ink)",
+                            backgroundColor: "var(--fv-accent-bg)",
+                            color: "var(--fv-accent-fg)",
                           }}
                         >
                           Current
@@ -1346,7 +1346,7 @@ export function DealDetailView({
                     </div>
                   </div>
                   {transitionSummary && hop.outgoingTrade && (
-                    <div className="mt-1 pl-7 text-xs fv-muted fv-num break-words">
+                    <div className="mt-1 pl-7 text-xs fv-muted fv-tabular break-words">
                       → {hop.outgoingTrade.toDealCode}: {transitionSummary}
                     </div>
                   )}
@@ -1362,7 +1362,7 @@ export function DealDetailView({
                       aria-current="step"
                       data-testid={`lineage-hop-${hop.deal.dealCode}`}
                       className="w-full min-h-[44px] px-4 py-3 text-left cursor-default"
-                      style={{ backgroundColor: "var(--fv-surface-subtle)" }}
+                      style={{ backgroundColor: "var(--fv-subtle)" }}
                     >
                       {hopContent}
                     </button>
@@ -1371,7 +1371,7 @@ export function DealDetailView({
                       type="button"
                       onClick={() => onOpenDealByCode(hop.deal.dealCode)}
                       data-testid={`lineage-hop-${hop.deal.dealCode}`}
-                      className="w-full min-h-[44px] px-4 py-3 text-left transition-colors hover:bg-[var(--fv-surface-subtle)] fv-press"
+                      className="w-full min-h-[44px] px-4 py-3 text-left transition-colors hover:bg-[var(--fv-subtle)] fv-press"
                     >
                       {hopContent}
                     </button>
@@ -1458,7 +1458,7 @@ export function DealDetailView({
         ].map((row) => (
           <div
             key={row.label}
-            className="px-4 py-3 flex items-center justify-between text-xs"
+            className={`px-4 ${"tooltip" in row && row.tooltip ? "py-1" : "py-3"} flex items-center justify-between text-xs`}
           >
             <span
               className={`inline-flex items-center gap-1 ${row.bold ? "font-bold" : "fv-muted"}`}

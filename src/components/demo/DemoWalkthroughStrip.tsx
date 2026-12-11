@@ -1,13 +1,14 @@
 "use client";
 
 import { ArrowLeftRight, ShieldAlert, ShieldCheck, Sparkles, X } from "lucide-react";
+import { DEMO_WALKTHROUGH_DISMISSED_STORAGE_KEY } from "@/lib/repository/demo-repository";
 import {
   getBrowserLocalStorage,
   type KeyValueStorage,
 } from "@/lib/repository/storage-adapter";
 
 export const DEMO_WALKTHROUGH_DISMISSED_KEY =
-  "flipvault:demo:walkthrough-dismissed:v1";
+  DEMO_WALKTHROUGH_DISMISSED_STORAGE_KEY;
 
 export function isDemoWalkthroughDismissed(
   storage: KeyValueStorage = getBrowserLocalStorage()

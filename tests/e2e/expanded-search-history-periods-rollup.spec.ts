@@ -41,10 +41,11 @@ test.describe("Ticket #01: Expanded account search, History period filters & P&L
     await navScope.getByRole("button", { name: "History" }).click();
     await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
 
-    // Rollup bar is visible with 10 seeded closed deals and refund impact
+    // Rollup bar is visible with 10 seeded closed deals, fee context, and refund impact
     const rollupBar = page.getByTestId("history-rollup-bar");
     await expect(rollupBar).toBeVisible();
     await expect(rollupBar).toContainText("10 deals");
+    await expect(page.getByTestId("history-rollup-fees")).toContainText(/Fees ₱/);
     await expect(rollupBar).toContainText("Refunds");
     await expect(page.getByTestId("history-rollup-net")).toBeVisible();
 

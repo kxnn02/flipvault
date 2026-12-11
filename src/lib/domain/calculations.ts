@@ -157,10 +157,26 @@ export function calculateHistoryRollup(deals: ClosedDeal[]): HistoryRollup {
   let tradedCount = 0;
   let refundedCount = 0;
   let totalRefundImpact = 0;
+  let totalFees = 0;
 
   for (const deal of deals) {
     const realized = calculateRealizedProfit(deal) ?? 0;
     totalRealizedProfit += realized;
+    const buyFees =
+      Math.trunc(deal.mmFeeBuy) +
+      Math.trunc(deal.transferFeeOut) +
+      Math.trunc(deal.otherFees);
+    const sellFees =
+      deal.status === "sold" ||
+      (deal.status === "refunded" &&
+        deal.priorStatus === "sold" &&
+        deal.actualSellPrice !== null)
+        ? calculateSellFees(deal)
+        : 0;
+    const refundFees =
+      deal.status === "refunded" ? Math.trunc(deal.refundTransferFee) : 0;
+    totalFees += buyFees + sellFees + refundFees;
+
     if (deal.status === "sold") {
       soldCount += 1;
     } else if (deal.status === "traded") {
@@ -178,6 +194,7 @@ export function calculateHistoryRollup(deals: ClosedDeal[]): HistoryRollup {
     tradedCount,
     refundedCount,
     totalRefundImpact,
+    totalFees,
   };
 }
 
@@ -449,24 +466,35 @@ function compareAttentionItems(a: DealSummary, b: DealSummary): number {
   );
 }
 
-function calculateCompletedCycleNet(
-  exitDeal: Deal,
-  dealsByCode: Map<string, Deal>
-): number {
-  let cycleNet = calculateRealizedProfit(exitDeal) ?? 0;
-  const visited = new Set<string>([exitDeal.dealCode]);
-  let parentCode = exitDeal.tradedFromCode;
+function walkTradedAncestors(
+  startDeal: Deal,
+  dealsByCode: Map<string, Deal>,
+  visited: Set<string> = new Set([startDeal.dealCode])
+): Deal[] {
+  const ancestors: Deal[] = [];
+  let parentCode = startDeal.tradedFromCode ?? null;
 
   while (parentCode && !visited.has(parentCode)) {
     visited.add(parentCode);
     const ancestor = dealsByCode.get(parentCode);
     if (!ancestor) break;
+    ancestors.push(ancestor);
+    parentCode = ancestor.tradedFromCode ?? null;
+  }
+
+  return ancestors;
+}
+
+function calculateCompletedCycleNet(
+  exitDeal: Deal,
+  dealsByCode: Map<string, Deal>
+): number {
+  let cycleNet = calculateRealizedProfit(exitDeal) ?? 0;
+  for (const ancestor of walkTradedAncestors(exitDeal, dealsByCode)) {
     if (ancestor.status === "traded") {
       cycleNet += Math.trunc(ancestor.realizedTradeSurplus);
     }
-    parentCode = ancestor.tradedFromCode;
   }
-
   return cycleNet;
 }
 
@@ -698,16 +726,7 @@ export function resolveCapitalCycleLineage(
   }
 
   const visited = new Set<string>([targetDeal.dealCode]);
-  const ancestors: Deal[] = [];
-  let prevCode = targetDeal.tradedFromCode ?? null;
-  while (prevCode && !visited.has(prevCode)) {
-    visited.add(prevCode);
-    const prevDeal = dealsByCode.get(prevCode);
-    if (!prevDeal) break;
-    ancestors.push(prevDeal);
-    prevCode = prevDeal.tradedFromCode ?? null;
-  }
-  ancestors.reverse();
+  const ancestors = walkTradedAncestors(targetDeal, dealsByCode, visited).reverse();
 
   const descendants: Deal[] = [];
   let nextCode =

@@ -38,6 +38,34 @@ test.describe("Capital Cycle Lineage in Deal Detail", () => {
     await expect(hop012).toHaveAttribute("aria-current", "step");
     await expect(hop012).toContainText("Current");
 
+    // Verify defined design tokens (non-transparent Current pill + subtle active row) and tabular-nums
+    const tokenChecks = await lineageCard.evaluate((el) => {
+      const currentRow = el.querySelector<HTMLElement>(
+        '[data-testid="lineage-hop-FV-012"]'
+      );
+      const currentPill = Array.from(el.querySelectorAll("span")).find(
+        (span) => span.textContent?.trim() === "Current"
+      );
+      const tabularCount = el.querySelectorAll(".fv-tabular").length;
+      const dealCodeSpan = Array.from(el.querySelectorAll("span")).find(
+        (span) => span.textContent?.trim() === "FV-012"
+      );
+      return {
+        currentRowBg: currentRow ? getComputedStyle(currentRow).backgroundColor : "",
+        currentPillBg: currentPill ? getComputedStyle(currentPill).backgroundColor : "",
+        currentPillColor: currentPill ? getComputedStyle(currentPill).color : "",
+        tabularCount,
+        dealCodeTabular: dealCodeSpan
+          ? getComputedStyle(dealCodeSpan).fontVariantNumeric
+          : "",
+      };
+    });
+    expect(tokenChecks.currentRowBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(tokenChecks.currentPillBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(tokenChecks.currentPillColor).not.toBe(tokenChecks.currentPillBg);
+    expect(tokenChecks.tabularCount).toBeGreaterThanOrEqual(4);
+    expect(tokenChecks.dealCodeTabular).toContain("tabular-nums");
+
     // Verify >= 44px tap targets and zero horizontal overflow
     const box008 = await hop008.boundingBox();
     expect(box008?.height ?? 0).toBeGreaterThanOrEqual(44);
