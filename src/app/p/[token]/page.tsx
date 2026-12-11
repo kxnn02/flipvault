@@ -7,6 +7,7 @@ import {
   formatProofRemainingTime,
   safeExternalHref,
 } from "@/lib/domain/format";
+import { buildDemoProofArtworkUrl } from "@/lib/domain/demo-proof-svg";
 import { createDemoSeedSnapshot } from "@/lib/domain/seed";
 import { formatBytes } from "@/lib/domain/storage-validation";
 import type { ProofCategory, SkinBannerVariant } from "@/lib/domain/types";
@@ -94,7 +95,7 @@ async function findDemoProofRecord(
       mimeType: file.mimeType,
       fileSizeBytes: file.fileSizeBytes,
       storageKey: `demo/${deal.dealCode}/${file.displayName}`,
-      directUrl: "/icons/icon-512.png",
+      directUrl: buildDemoProofArtworkUrl(deal.dealCode, file.category),
     })),
     expiresAt: new Date(now.getTime() + 86_400_000).toISOString(),
     revokedAt: null,

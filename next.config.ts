@@ -34,6 +34,13 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      {
+        source: "/api/demo-proof-artwork/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "sandbox" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
     ];
   },
 };
