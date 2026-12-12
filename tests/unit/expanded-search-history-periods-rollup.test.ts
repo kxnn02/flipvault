@@ -38,6 +38,7 @@ function makeClosedDeal(overrides: Partial<ClosedDeal>): ClosedDeal {
     tradedToCode: null,
     tradeNote: null,
     realizedTradeSurplus: 0,
+    acquisitionMmFbUrl: "",
     flags: { wtr: true, receipts: true, cleanPremier: true },
     ownerChain: [
       {

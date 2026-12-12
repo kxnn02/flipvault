@@ -154,6 +154,24 @@ export function assertHttpsUrl(
   return trimmed;
 }
 
+export function normalizeFbProfileUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(
+      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+    );
+    const host = parsed.hostname
+      .toLowerCase()
+      .replace(/^(www|m)\./, "")
+      .replace(/^fb\.com$/, "facebook.com");
+    const path = parsed.pathname.toLowerCase().replace(/\/+$/, "");
+    return `${host}${path}`;
+  } catch {
+    return trimmed.toLowerCase();
+  }
+}
+
 function normalizeSavedMiddlemanEntry(raw: unknown): SavedMiddleman {
   const entry =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;

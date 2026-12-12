@@ -3,7 +3,7 @@ import {
   calculateSellFees,
   calculateTotalCost,
 } from "./calculations";
-import { formatPhp } from "./format";
+import { formatPhp, normalizeFbProfileUrl } from "./format";
 import type { Deal, OwnerChainEntry, WorkspaceSnapshot } from "./types";
 
 function formatFlagsLine(deal: Pick<Deal, "flags">): string {
@@ -68,35 +68,20 @@ function formatOrdinal(n: number): string {
   }
 }
 
-function normalizeFbProfileUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return "";
-  try {
-    const parsed = new URL(
-      /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
-    );
-    const host = parsed.hostname
-      .toLowerCase()
-      .replace(/^(www|m)\./, "")
-      .replace(/^fb\.com$/, "facebook.com");
-    const path = parsed.pathname.toLowerCase().replace(/\/+$/, "");
-    return `${host}${path}`;
-  } catch {
-    return trimmed.toLowerCase();
-  }
-}
-
 /**
- * Messenger Middleman GC handover block.
- * Minimal format: Riot login username, emoji verification flags, and ordinal Facebook-link-only List of owners
- * with the configured seller profile URL appended as the final (current) owner when set.
- * Strictly omits Deal Code, Bound Email, ranks, pricing, fees, profit, Drive links, owner names, and notes.
+ * Messenger Middleman GC handover block (Clean Provenance format).
+ * Blank-line-separated blocks: Riot login username, ordinal Facebook-link-only owners
+ * (with configured seller profile URL auto-appended as final owner when set), and
+ * `mm used: <url>` when an acquisition middleman is recorded.
+ * Strictly omits flags, `List of owners` heading, `(current)`, Deal Code, Bound Email,
+ * ranks, pricing, fees, profit, Drive links, owner names, and notes.
  */
 export function buildMmHandover(
-  deal: Pick<Deal, "loginUsername" | "flags" | "ownerChain">,
+  deal: Pick<Deal, "loginUsername" | "ownerChain"> & {
+    acquisitionMmFbUrl?: string;
+  },
   currentOwnerFbUrl?: string
 ): string {
-  const flagsLine = formatEmojiFlagsLine(deal);
   const trimmedCurrentOwner = (currentOwnerFbUrl ?? "").trim();
   const normalizedCurrentOwner = trimmedCurrentOwner
     ? normalizeFbProfileUrl(trimmedCurrentOwner)
@@ -112,27 +97,24 @@ export function buildMmHandover(
           normalizeFbProfileUrl(url) !== normalizedCurrentOwner)
     );
 
-  const ownerLines = trimmedCurrentOwner
-    ? [
-        ...priorOwnerUrls.map(
-          (url, index) => `${formatOrdinal(index + 1)} owner: ${url}`
-        ),
-        `${formatOrdinal(priorOwnerUrls.length + 1)} owner (current): ${trimmedCurrentOwner}`,
-      ]
-    : priorOwnerUrls.length > 0
-      ? priorOwnerUrls.map(
+  const allOwnerUrls = trimmedCurrentOwner
+    ? [...priorOwnerUrls, trimmedCurrentOwner]
+    : priorOwnerUrls;
+
+  const ownerBlocks =
+    allOwnerUrls.length > 0
+      ? allOwnerUrls.map(
           (url, index) => `${formatOrdinal(index + 1)} owner: ${url}`
         )
       : ["(No owners recorded yet)"];
 
+  const trimmedMmUrl = (deal.acquisitionMmFbUrl ?? "").trim();
+
   return [
     `username: ${deal.loginUsername.trim()}`,
-    ``,
-    flagsLine,
-    ``,
-    `List of owners`,
-    ...ownerLines,
-  ].join("\n");
+    ...ownerBlocks,
+    ...(trimmedMmUrl ? [`mm used: ${trimmedMmUrl}`] : []),
+  ].join("\n\n");
 }
 
 /**

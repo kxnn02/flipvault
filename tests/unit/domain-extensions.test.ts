@@ -207,15 +207,15 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(mmHandover).toBe(
       [
         "username: val_kuro92",
-        "",
-        "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅",
-        "",
-        "List of owners",
         "1st owner: https://fb.com/owner.first.demo",
         "2nd owner: https://fb.com/seller.second.demo",
-        `3rd owner (current): ${DEMO_DEFAULT_CURRENT_OWNER_FB_URL}`,
-      ].join("\n")
+        `3rd owner: ${DEMO_DEFAULT_CURRENT_OWNER_FB_URL}`,
+        "mm used: https://fb.com/mm.marco.demo",
+      ].join("\n\n")
     );
+    expect(mmHandover).not.toContain("WTR:");
+    expect(mmHandover).not.toContain("List of owners");
+    expect(mmHandover).not.toContain("(current)");
     expect(mmHandover).not.toContain("FV-012");
     expect(mmHandover).not.toContain("ken.hold03@gmail.com");
     expect(mmHandover).not.toContain("Ascendant 1");
@@ -289,7 +289,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(parsed.deals).toHaveLength(13);
   });
 
-  it("formats minimal MM handover for zero owners, ordinals, flag combinations, deduplicated seller URLs, and blank owner URL", () => {
+  it("formats Clean Provenance MM handover for zero owners, ordinals, deduplicated seller URLs, blank owner URL, and mm used omission", () => {
     const configuredUrl = "https://www.facebook.com/configured.seller";
 
     // Zero prior owners with configured current owner URL (OG seller account)
@@ -297,28 +297,23 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
       buildMmHandover(
         {
           loginUsername: "og_seller_main",
-          flags: { wtr: false, receipts: false, cleanPremier: false },
           ownerChain: [],
+          acquisitionMmFbUrl: "",
         },
         configuredUrl
       )
     ).toBe(
       [
         "username: og_seller_main",
-        "",
-        "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
-        "",
-        "List of owners",
-        `1st owner (current): ${configuredUrl}`,
-      ].join("\n")
+        `1st owner: ${configuredUrl}`,
+      ].join("\n\n")
     );
 
-    // Blank current owner URL omits (current) line cleanly
+    // Blank current owner URL omits seller line cleanly
     expect(
       buildMmHandover(
         {
           loginUsername: "blank_owner_with_prior",
-          flags: { wtr: true, receipts: false, cleanPremier: true },
           ownerChain: [
             {
               id: "o-1",
@@ -327,62 +322,32 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
               fbProfileUrl: "https://fb.com/prior.owner.one",
             },
           ],
+          acquisitionMmFbUrl: "",
         },
         ""
       )
     ).toBe(
       [
         "username: blank_owner_with_prior",
-        "",
-        "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ✅",
-        "",
-        "List of owners",
         "1st owner: https://fb.com/prior.owner.one",
-      ].join("\n")
+      ].join("\n\n")
     );
 
     expect(
       buildMmHandover(
         {
           loginUsername: "blank_owner_no_prior",
-          flags: { wtr: false, receipts: false, cleanPremier: false },
           ownerChain: [],
+          acquisitionMmFbUrl: "",
         },
         "   "
       )
     ).toBe(
       [
         "username: blank_owner_no_prior",
-        "",
-        "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
-        "",
-        "List of owners",
         "(No owners recorded yet)",
-      ].join("\n")
+      ].join("\n\n")
     );
-
-    // All 8 WTR / RECEIPTS / CLEAN PREMIER flag combinations
-    const flagCases: Array<[boolean, boolean, boolean, string]> = [
-      [false, false, false, "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌"],
-      [false, false, true, "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ✅"],
-      [false, true, false, "WTR: ❌ | RECEIPTS: ✅ | CLEAN PREMIER: ❌"],
-      [false, true, true, "WTR: ❌ | RECEIPTS: ✅ | CLEAN PREMIER: ✅"],
-      [true, false, false, "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ❌"],
-      [true, false, true, "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ✅"],
-      [true, true, false, "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ❌"],
-      [true, true, true, "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅"],
-    ];
-    for (const [wtr, receipts, cleanPremier, expectedLine] of flagCases) {
-      const output = buildMmHandover(
-        {
-          loginUsername: "flag_tester",
-          flags: { wtr, receipts, cleanPremier },
-          ownerChain: [],
-        },
-        configuredUrl
-      );
-      expect(output.split("\n")[2]).toBe(expectedLine);
-    }
 
     // Deduplicates all seller URL variants while preserving ascending position order
     const sellerVariants = [
@@ -396,7 +361,6 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
       const output = buildMmHandover(
         {
           loginUsername: "dedup_user",
-          flags: { wtr: true, receipts: false, cleanPremier: true },
           ownerChain: [
             {
               id: "o-2",
@@ -411,19 +375,16 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
               fbProfileUrl: "https://fb.com/prior.owner.one",
             },
           ],
+          acquisitionMmFbUrl: "",
         },
         configuredUrl
       );
       expect(output).toBe(
         [
           "username: dedup_user",
-          "",
-          "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ✅",
-          "",
-          "List of owners",
           "1st owner: https://fb.com/prior.owner.one",
-          `2nd owner (current): ${configuredUrl}`,
-        ].join("\n")
+          `2nd owner: ${configuredUrl}`,
+        ].join("\n\n")
       );
     }
 
@@ -437,12 +398,12 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     const ordinalOutput = buildMmHandover(
       {
         loginUsername: "chain_22",
-        flags: { wtr: true, receipts: true, cleanPremier: false },
         ownerChain: twentyTwoOwners,
+        acquisitionMmFbUrl: "",
       },
       configuredUrl
     );
-    const ordinalLines = ordinalOutput.split("\n").slice(5);
+    const ordinalLines = ordinalOutput.split("\n\n").slice(1);
     expect(ordinalLines[0]).toBe("1st owner: https://fb.com/owner.1");
     expect(ordinalLines[1]).toBe("2nd owner: https://fb.com/owner.2");
     expect(ordinalLines[2]).toBe("3rd owner: https://fb.com/owner.3");
@@ -452,7 +413,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(ordinalLines[12]).toBe("13th owner: https://fb.com/owner.13");
     expect(ordinalLines[20]).toBe("21st owner: https://fb.com/owner.21");
     expect(ordinalLines[21]).toBe("22nd owner: https://fb.com/owner.22");
-    expect(ordinalLines[22]).toBe(`23rd owner (current): ${configuredUrl}`);
+    expect(ordinalLines[22]).toBe(`23rd owner: ${configuredUrl}`);
 
     // Minimal FB caption uses emoji flags without seller URL; ZIP summary.txt stays Yes/No
     const snapshot = createDemoSeedSnapshot(FIXED_NOW);
@@ -471,6 +432,16 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     expect(fbCaption).not.toContain("Diamond 2");
     expect(fbCaption).not.toContain("Champions 2023");
 
+    const flagCases: Array<[boolean, boolean, boolean, string]> = [
+      [false, false, false, "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌"],
+      [false, false, true, "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ✅"],
+      [false, true, false, "WTR: ❌ | RECEIPTS: ✅ | CLEAN PREMIER: ❌"],
+      [false, true, true, "WTR: ❌ | RECEIPTS: ✅ | CLEAN PREMIER: ✅"],
+      [true, false, false, "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ❌"],
+      [true, false, true, "WTR: ✅ | RECEIPTS: ❌ | CLEAN PREMIER: ✅"],
+      [true, true, false, "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ❌"],
+      [true, true, true, "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅"],
+    ];
     for (const [wtr, receipts, cleanPremier, expectedLine] of flagCases) {
       expect(
         buildFbCaption({

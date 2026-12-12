@@ -129,6 +129,7 @@ export interface Deal {
   tradeNote: string | null;
   realizedTradeSurplus: number;
   driveBackupUrl?: string;
+  acquisitionMmFbUrl: string;
   flags: VerificationFlags;
   ownerChain: OwnerChainEntry[];
   proofFiles: ProofFileRecord[];
@@ -324,6 +325,7 @@ export interface UpdateDealInput {
   mmFeeSell?: number;
   otherFees?: number;
   driveBackupUrl?: string;
+  acquisitionMmFbUrl?: string;
   flags?: VerificationFlags;
 }
 

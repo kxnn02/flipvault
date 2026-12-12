@@ -30,6 +30,7 @@ function makeDeal(overrides: Partial<Deal> & { id: string; dealCode: string }): 
     tradeNote: null,
     realizedTradeSurplus: 0,
     driveBackupUrl: "",
+    acquisitionMmFbUrl: "",
     flags: { wtr: true, receipts: true, cleanPremier: true },
     ownerChain: [],
     proofFiles: [],

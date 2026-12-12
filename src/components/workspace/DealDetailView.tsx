@@ -42,6 +42,7 @@ import {
   formatPhp,
   formatSignedPhp,
   maskUsername,
+  normalizeFbProfileUrl,
   parseWholePhp,
   safeExternalHref,
 } from "@/lib/domain/format";
@@ -295,6 +296,7 @@ export function DealDetailView({
   const driveBackupUrlInputRef = useRef<HTMLInputElement | null>(null);
   const loginUsernameInputRef = useRef<HTMLInputElement | null>(null);
   const ownerFbUrlInputRef = useRef<HTMLInputElement | null>(null);
+  const acquisitionMmUrlInputRef = useRef<HTMLInputElement | null>(null);
   const pendingDetailErrorFocusRef = useRef<DealDetailsField | null>(null);
 
   // Owner chain editor state
@@ -305,6 +307,13 @@ export function DealDetailView({
   const [newOwnerName, setNewOwnerName] = useState("");
   const [newOwnerFbUrl, setNewOwnerFbUrl] = useState("");
   const [newOwnerNote, setNewOwnerNote] = useState("");
+  const [acquisitionMmUrl, setAcquisitionMmUrl] = useState(
+    deal.acquisitionMmFbUrl
+  );
+  const [acquisitionMmError, setAcquisitionMmError] = useState<string | null>(
+    null
+  );
+  const [savingAcquisitionMm, setSavingAcquisitionMm] = useState(false);
 
   // Proof upload state
   const [proofCategory, setProofCategory] =
@@ -397,6 +406,8 @@ export function DealDetailView({
     setNewOwnerName("");
     setNewOwnerFbUrl("");
     setNewOwnerNote("");
+    setAcquisitionMmUrl(deal.acquisitionMmFbUrl);
+    setAcquisitionMmError(null);
     setConfirmDelete(false);
     setConfirmRemoveOwnerId(null);
     setConfirmRemoveProofId(null);
@@ -405,6 +416,10 @@ export function DealDetailView({
   useEffect(() => {
     setOwnerEntries(deal.ownerChain);
   }, [deal.ownerChain]);
+
+  useEffect(() => {
+    setAcquisitionMmUrl(deal.acquisitionMmFbUrl);
+  }, [deal.acquisitionMmFbUrl]);
 
   useEffect(() => {
     if (!usernameUnlocked) return;
@@ -681,6 +696,86 @@ export function DealDetailView({
       .filter((entry) => entry.id !== id)
       .map((entry, idx) => ({ ...entry, position: idx + 1 }));
     await saveOwnerEntries(filtered, "Owner removed");
+  }
+
+  async function persistAcquisitionMmUrl(
+    nextUrl: string,
+    successMessage: string
+  ) {
+    setSavingAcquisitionMm(true);
+    setAcquisitionMmError(null);
+    try {
+      await onSaveDeal({ acquisitionMmFbUrl: nextUrl });
+      setAcquisitionMmUrl(nextUrl);
+      onNotify(successMessage, true);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not save acquisition middleman. Check your connection and try again.";
+      setAcquisitionMmError(message);
+      onNotify(message, false, "error");
+    } finally {
+      setSavingAcquisitionMm(false);
+    }
+  }
+
+  const savedAcquisitionMmHref = safeExternalHref(deal.acquisitionMmFbUrl);
+  const normalizedAcquisitionMmUrl = normalizeFbProfileUrl(
+    deal.acquisitionMmFbUrl
+  );
+
+  async function handleToggleAcquisitionMmChip(
+    name: string,
+    fbProfileUrl: string
+  ) {
+    const isCurrentlySelected =
+      Boolean(normalizedAcquisitionMmUrl) &&
+      normalizedAcquisitionMmUrl === normalizeFbProfileUrl(fbProfileUrl);
+    if (isCurrentlySelected) {
+      await persistAcquisitionMmUrl("", "Acquisition middleman cleared");
+      return;
+    }
+    await persistAcquisitionMmUrl(
+      fbProfileUrl,
+      `Acquisition middleman set to ${name}`
+    );
+  }
+
+  async function handleSaveAcquisitionMmUrl(event: React.FormEvent) {
+    event.preventDefault();
+    let validatedUrl: string;
+    try {
+      validatedUrl = assertHttpsUrl(
+        acquisitionMmUrl,
+        "Acquisition Middleman FB URL",
+        { allowEmpty: true }
+      );
+    } catch (error) {
+      setAcquisitionMmError(
+        error instanceof Error
+          ? error.message
+          : "Acquisition Middleman FB URL must be a valid https:// URL."
+      );
+      acquisitionMmUrlInputRef.current?.focus();
+      return;
+    }
+    await persistAcquisitionMmUrl(
+      validatedUrl,
+      validatedUrl
+        ? "Acquisition middleman saved"
+        : "Acquisition middleman cleared"
+    );
+  }
+
+  async function handleClearAcquisitionMm() {
+    if (!deal.acquisitionMmFbUrl && !acquisitionMmUrl.trim()) return;
+    if (!deal.acquisitionMmFbUrl) {
+      setAcquisitionMmUrl("");
+      setAcquisitionMmError(null);
+      return;
+    }
+    await persistAcquisitionMmUrl("", "Acquisition middleman cleared");
   }
 
   async function handleProofFileSelect(
@@ -2336,6 +2431,169 @@ export function DealDetailView({
             )}
           </div>
         </form>
+
+        {/* Acquisition Middleman subsection (hairline-divided, zero nested cards) */}
+        <div
+          data-testid="acquisition-mm-section"
+          className="border-t pt-4 space-y-3"
+          style={{ borderColor: "var(--fv-border)" }}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="text-xs font-bold tracking-tight">
+                Acquisition Middleman
+              </h3>
+              <p className="text-xs fv-muted mt-0.5">
+                Optional group-admin FB link included in MM text handover.
+              </p>
+            </div>
+            {savedAcquisitionMmHref && (
+              <a
+                href={savedAcquisitionMmHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open saved acquisition middleman profile"
+                className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 fv-press shrink-0"
+              >
+                <span>Open</span>
+                <ExternalLink
+                  className="w-3.5 h-3.5"
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              </a>
+            )}
+          </div>
+
+          {settings.savedMiddlemen.length > 0 ? (
+            <div
+              role="group"
+              aria-label="Saved middlemen quick-pick"
+              className="flex flex-wrap gap-2"
+            >
+              {settings.savedMiddlemen.map((entry) => {
+                const isSelected =
+                  Boolean(normalizedAcquisitionMmUrl) &&
+                  normalizedAcquisitionMmUrl ===
+                    normalizeFbProfileUrl(entry.fbProfileUrl);
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    disabled={savingAcquisitionMm}
+                    onClick={() =>
+                      void handleToggleAcquisitionMmChip(
+                        entry.name,
+                        entry.fbProfileUrl
+                      )
+                    }
+                    className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press disabled:opacity-50 ${
+                      isSelected ? "border" : "fv-btn-secondary"
+                    }`}
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: "var(--fv-green-soft)",
+                            color: "var(--fv-green)",
+                            borderColor: "var(--fv-green)",
+                          }
+                        : undefined
+                    }
+                  >
+                    {isSelected && (
+                      <Check
+                        className="w-3.5 h-3.5 shrink-0"
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate max-w-[200px]">{entry.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs fv-muted">
+              Add regular middlemen in Settings for 1-tap quick-pick chips, or
+              paste a Facebook URL below.
+            </p>
+          )}
+
+          <form
+            onSubmit={handleSaveAcquisitionMmUrl}
+            noValidate
+            className="space-y-1.5"
+          >
+            <label
+              htmlFor="dd-acquisition-mm-url"
+              className="block text-xs font-semibold fv-muted"
+            >
+              Acquisition Middleman FB URL
+            </label>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <input
+                ref={acquisitionMmUrlInputRef}
+                id="dd-acquisition-mm-url"
+                type="text"
+                inputMode="url"
+                autoComplete="url"
+                value={acquisitionMmUrl}
+                aria-invalid={acquisitionMmError ? "true" : undefined}
+                aria-describedby={
+                  acquisitionMmError ? "dd-acquisition-mm-url-error" : undefined
+                }
+                onChange={(e) => {
+                  setAcquisitionMmUrl(e.target.value);
+                  if (acquisitionMmError) setAcquisitionMmError(null);
+                }}
+                placeholder="https://www.facebook.com/share/..."
+                className="w-full sm:flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl fv-subtle text-xs"
+              />
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="submit"
+                  disabled={savingAcquisitionMm}
+                  className="min-h-[44px] px-4 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1.5 fv-press disabled:opacity-50"
+                >
+                  <Check
+                    className="w-3.5 h-3.5"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  <span>{savingAcquisitionMm ? "Saving…" : "Save"}</span>
+                </button>
+                {(deal.acquisitionMmFbUrl || acquisitionMmUrl.trim()) && (
+                  <button
+                    type="button"
+                    disabled={savingAcquisitionMm}
+                    aria-label="Clear acquisition middleman"
+                    onClick={() => void handleClearAcquisitionMm()}
+                    className="min-h-[44px] px-3.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1 fv-press disabled:opacity-50"
+                  >
+                    <X
+                      className="w-3.5 h-3.5"
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                    <span>Clear</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            {acquisitionMmError && (
+              <p
+                id="dd-acquisition-mm-url-error"
+                data-testid="acquisition-mm-url-error"
+                role="alert"
+                className="text-xs font-semibold"
+                style={{ color: "var(--fv-red)" }}
+              >
+                {acquisitionMmError}
+              </p>
+            )}
+          </form>
+        </div>
           </>
         )}
       </section>

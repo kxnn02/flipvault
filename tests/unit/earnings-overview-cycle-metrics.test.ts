@@ -42,6 +42,7 @@ function makeDeal(overrides: Partial<Deal>): Deal {
     tradeNote: overrides.tradeNote ?? null,
     realizedTradeSurplus: overrides.realizedTradeSurplus ?? 0,
     driveBackupUrl: "",
+    acquisitionMmFbUrl: "",
     flags: { wtr: true, receipts: true, cleanPremier: true },
     ownerChain: overrides.ownerChain ?? [
       {

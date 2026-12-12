@@ -451,8 +451,8 @@ export function SettingsView({
               id="set-current-owner-fb-url-hint"
               className="text-xs fv-muted"
             >
-              Auto-appended as (current) in MM text handover. Leave blank to
-              omit.
+              Auto-appended as the final owner in MM text handover. Leave blank
+              to omit.
             </p>
           </div>
         </div>

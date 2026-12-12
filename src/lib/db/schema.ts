@@ -63,6 +63,7 @@ export const deals = pgTable(
     tradeNote: text("trade_note"),
     realizedTradeSurplus: integer("realized_trade_surplus").notNull().default(0),
     driveBackupUrl: text("drive_backup_url").notNull().default(""),
+    acquisitionMmFbUrl: text("acquisition_mm_fb_url").notNull().default(""),
     hasWtr: boolean("has_wtr").notNull().default(false),
     hasReceipts: boolean("has_receipts").notNull().default(false),
     cleanPremier: boolean("clean_premier").notNull().default(false),

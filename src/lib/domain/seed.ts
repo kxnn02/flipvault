@@ -79,6 +79,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: DEMO_DEFAULT_SAVED_MIDDLEMEN[0].fbProfileUrl,
         flags: {
           wtr: true,
           receipts: true,
@@ -160,6 +161,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: DEMO_DEFAULT_SAVED_MIDDLEMEN[1].fbProfileUrl,
         flags: {
           wtr: true,
           receipts: true,
@@ -228,6 +230,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: false,
@@ -302,6 +305,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -348,6 +352,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: "Traded into FV-012 (+₱200 cash, ₱50 MM, ₱10 transfer)",
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -387,6 +392,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: false,
           receipts: true,
@@ -426,6 +432,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -472,6 +479,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -518,6 +526,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: false,
           receipts: true,
@@ -557,6 +566,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: false,
@@ -603,6 +613,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -650,6 +661,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
           "Traded into FV-003 (they added ₱1,200, ₱50 MM, ₱10 transfer; +₱130 surplus)",
         realizedTradeSurplus: 130,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: true,
@@ -689,6 +701,7 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
         tradeNote: null,
         realizedTradeSurplus: 0,
         driveBackupUrl: "",
+        acquisitionMmFbUrl: "",
         flags: {
           wtr: true,
           receipts: true,

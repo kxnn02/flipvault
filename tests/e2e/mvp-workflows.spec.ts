@@ -245,14 +245,14 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     expect(mmClip).toBe(
       [
         "username: fv004_old",
-        "",
-        "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
-        "",
-        "List of owners",
         "1st owner: https://fb.com/og.seller.e2e",
-        "2nd owner (current): https://fb.com/seller.demo",
-      ].join("\n")
+        "2nd owner: https://fb.com/seller.demo",
+      ].join("\n\n")
     );
+    expect(mmClip).not.toContain("WTR:");
+    expect(mmClip).not.toContain("List of owners");
+    expect(mmClip).not.toContain("(current)");
+    expect(mmClip).not.toContain("mm used:");
     expect(mmClip).not.toContain("FV-014");
     expect(mmClip).not.toContain("ken.hold03@gmail.com");
     expect(mmClip).not.toContain("OG Seller");

@@ -143,6 +143,13 @@ export function createDemoWorkspaceRepository(
                 DEMO_DEFAULT_SAVED_MIDDLEMEN
               ),
             },
+            deals: parsed.deals.map((deal) => ({
+              ...deal,
+              acquisitionMmFbUrl:
+                typeof deal.acquisitionMmFbUrl === "string"
+                  ? deal.acquisitionMmFbUrl
+                  : "",
+            })),
             trades: parsed.trades ?? [],
             shareLinks: parsed.shareLinks ?? [],
           };
@@ -258,6 +265,7 @@ export function createDemoWorkspaceRepository(
       tradeNote: null,
       realizedTradeSurplus: 0,
       driveBackupUrl: "",
+      acquisitionMmFbUrl: "",
       flags: { ...input.flags },
       ownerChain: [],
       proofFiles: input.initialSkinProof
@@ -362,6 +370,14 @@ export function createDemoWorkspaceRepository(
               allowEmpty: true,
             })
           : current.driveBackupUrl,
+      acquisitionMmFbUrl:
+        patch.acquisitionMmFbUrl !== undefined
+          ? assertHttpsUrl(
+              patch.acquisitionMmFbUrl,
+              "Acquisition Middleman FB URL",
+              { allowEmpty: true }
+            )
+          : current.acquisitionMmFbUrl,
       flags: patch.flags ? { ...patch.flags } : current.flags,
     }));
 
@@ -577,6 +593,7 @@ export function createDemoWorkspaceRepository(
       tradeNote: null,
       realizedTradeSurplus: 0,
       driveBackupUrl: "",
+      acquisitionMmFbUrl: "",
       flags: { ...input.incomingFlags },
       ownerChain: [],
       proofFiles: input.incomingSkinProof

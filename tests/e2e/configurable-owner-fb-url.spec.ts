@@ -44,9 +44,19 @@ test.describe("Configurable Current Owner FB URL in Settings & MM handover", () 
     const customClip = (
       await page.evaluate(() => navigator.clipboard.readText())
     ).replace(/\r\n/g, "\n");
-    expect(customClip).toContain(`3rd owner (current): ${customUrl}`);
+    expect(customClip).toBe(
+      [
+        "username: val_kuro92",
+        "1st owner: https://fb.com/owner.first.demo",
+        "2nd owner: https://fb.com/seller.second.demo",
+        `3rd owner: ${customUrl}`,
+        "mm used: https://fb.com/mm.marco.demo",
+      ].join("\n\n")
+    );
+    expect(customClip).not.toContain("List of owners");
+    expect(customClip).not.toContain("(current)");
 
-    // 3. Clear the URL in Settings -> MM text omits (current) line and shows tip toast
+    // 3. Clear the URL in Settings -> MM text omits seller line and shows tip toast
     await page.getByRole("button", { name: "Settings" }).first().click();
     await urlInput.fill("");
     await page.getByRole("button", { name: "Save Settings" }).click();
@@ -58,9 +68,16 @@ test.describe("Configurable Current Owner FB URL in Settings & MM handover", () 
     const blankClip = (
       await page.evaluate(() => navigator.clipboard.readText())
     ).replace(/\r\n/g, "\n");
+    expect(blankClip).toBe(
+      [
+        "username: val_kuro92",
+        "1st owner: https://fb.com/owner.first.demo",
+        "2nd owner: https://fb.com/seller.second.demo",
+        "mm used: https://fb.com/mm.marco.demo",
+      ].join("\n\n")
+    );
+    expect(blankClip).not.toContain(customUrl);
     expect(blankClip).not.toContain("(current)");
-    expect(blankClip).toContain("1st owner: https://fb.com/owner.first.demo");
-    expect(blankClip).toContain("2nd owner: https://fb.com/seller.second.demo");
     await expect(
       page.getByText(
         /set Current Owner FB URL in Settings to auto-append your profile link/i

@@ -238,6 +238,7 @@ export async function loadNeonSnapshot(
     tradeNote: row.tradeNote,
     realizedTradeSurplus: row.realizedTradeSurplus,
     driveBackupUrl: row.driveBackupUrl,
+    acquisitionMmFbUrl: row.acquisitionMmFbUrl ?? "",
     flags: {
       wtr: row.hasWtr,
       receipts: row.hasReceipts,
@@ -517,6 +518,13 @@ export async function updateNeonDeal(
     updateSet.driveBackupUrl = assertHttpsUrl(
       patch.driveBackupUrl,
       "Drive backup URL",
+      { allowEmpty: true }
+    );
+  }
+  if (patch.acquisitionMmFbUrl !== undefined) {
+    updateSet.acquisitionMmFbUrl = assertHttpsUrl(
+      patch.acquisitionMmFbUrl,
+      "Acquisition Middleman FB URL",
       { allowEmpty: true }
     );
   }

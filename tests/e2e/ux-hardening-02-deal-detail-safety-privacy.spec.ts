@@ -220,15 +220,15 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     expect(mmClip).toBe(
       [
         "username: val_kuro92",
-        "",
-        "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅",
-        "",
-        "List of owners",
         "1st owner: https://fb.com/owner.first.demo",
         "2nd owner: https://fb.com/seller.second.demo",
-        "3rd owner (current): https://fb.com/seller.demo",
-      ].join("\n")
+        "3rd owner: https://fb.com/seller.demo",
+        "mm used: https://fb.com/mm.marco.demo",
+      ].join("\n\n")
     );
+    expect(mmClip).not.toContain("WTR:");
+    expect(mmClip).not.toContain("List of owners");
+    expect(mmClip).not.toContain("(current)");
     expect(mmClip).not.toContain("FV-012");
     expect(mmClip).not.toContain("ken.hold03@gmail.com");
     expect(mmClip).not.toContain("₱1,400");
