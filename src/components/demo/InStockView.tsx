@@ -15,7 +15,11 @@ import {
   filterInStockSummaries,
   sortInStockSummaries,
 } from "@/lib/domain/calculations";
-import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
+import {
+  extractPublicAccountDigits,
+  formatPhp,
+  formatSignedPhp,
+} from "@/lib/domain/format";
 import { buildFbCaption, buildMultiFbCaption } from "@/lib/domain/templates";
 import type {
   Deal,
@@ -37,7 +41,7 @@ interface InStockViewProps {
   onToggleReveal: (dealId: string) => void;
   skinPreviewUrls?: Record<string, string>;
   onOpenDeal?: (dealId: string) => void;
-  onCopyText?: (text: string, label: string) => void;
+  onCopyText?: (text: string, label: string) => void | boolean | Promise<void | boolean>;
   onQuickAddClick?: () => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
 }
@@ -206,15 +210,23 @@ export function InStockView({
     });
   }
 
-  function copyCaption(caption: string, label: string) {
+  async function copyCaption(caption: string, label: string): Promise<boolean> {
     if (onCopyText) {
-      onCopyText(caption, label);
-    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(caption);
+      const result = await onCopyText(caption, label);
+      return result !== false;
     }
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(caption);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
   }
 
-  function handleCopyMultiFb() {
+  async function handleCopyMultiFb() {
     const selectedDeals = activeSelectedIds
       .map((id) => dealById.get(id))
       .filter((deal): deal is Deal => Boolean(deal));
@@ -226,8 +238,36 @@ export function InStockView({
         ? `Copied FB caption for ${selectedDeals[0].dealCode}`
         : `Copied Multi-FB caption for ${selectedDeals.length} deals`;
 
-    copyCaption(caption, label);
-    exitMultiSelect(false);
+    const copied = await copyCaption(caption, label);
+    if (copied) {
+      exitMultiSelect(false);
+    }
+  }
+
+  function getDealSelectionProps(deal: Deal) {
+    const selectionOrder = isMultiSelectActive
+      ? activeSelectedIds.indexOf(deal.id) + 1
+      : 0;
+    const isSelected = selectionOrder > 0;
+    return {
+      selectionOrder,
+      articleProps: {
+        "data-selected": isSelected ? "true" : undefined,
+        style: isSelected ? SELECTED_RING_STYLE : undefined,
+      },
+      buttonProps: {
+        onClick: () =>
+          isMultiSelectActive
+            ? handleToggleDealSelection(deal.id)
+            : onOpenDeal?.(deal.id),
+        "aria-pressed": isMultiSelectActive ? isSelected : undefined,
+        "aria-label": getDealButtonLabel(
+          deal.dealCode,
+          isMultiSelectActive,
+          selectionOrder
+        ),
+      },
+    };
   }
 
   const agingCount = summaries.filter(
@@ -249,7 +289,7 @@ export function InStockView({
   ];
 
   function handleCopyFb(deal: Deal) {
-    copyCaption(buildFbCaption(deal), `Copied FB caption for ${deal.dealCode}`);
+    void copyCaption(buildFbCaption(deal), `Copied FB caption for ${deal.dealCode}`);
   }
 
   const allVisibleSelected =
@@ -416,16 +456,9 @@ export function InStockView({
           data-testid="multi-fb-selection-bar"
           className="rounded-2xl fv-surface px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-bold fv-tabular">
-              {activeSelectedIds.length} selected
-            </span>
-            {activeSelectedIds.length === 0 && (
-              <span className="text-xs fv-muted truncate">
-                Tap deals in order
-              </span>
-            )}
-          </div>
+          <span className="text-xs font-bold fv-tabular">
+            {activeSelectedIds.length} selected
+          </span>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -505,33 +538,20 @@ export function InStockView({
             const { deal } = item;
             const isRevealed = Boolean(revealedIds[deal.id]);
             const skinDataUrl = findSkinPreviewUrl(deal, skinPreviewUrls);
-            const selectionOrder = isMultiSelectActive
-              ? activeSelectedIds.indexOf(deal.id) + 1
-              : 0;
-            const isSelected = selectionOrder > 0;
+            const { selectionOrder, articleProps, buttonProps } =
+              getDealSelectionProps(deal);
 
             return (
               <article
                 key={deal.id}
                 data-testid={`deal-card-${deal.dealCode}`}
-                data-selected={isSelected ? "true" : undefined}
+                {...articleProps}
                 className="rounded-2xl fv-surface overflow-hidden flex flex-col"
-                style={isSelected ? SELECTED_RING_STYLE : undefined}
               >
                 {/* Full-bleed DICE-inspired skin banner — opens deal or toggles Multi FB selection */}
                 <button
                   type="button"
-                  onClick={() =>
-                    isMultiSelectActive
-                      ? handleToggleDealSelection(deal.id)
-                      : onOpenDeal?.(deal.id)
-                  }
-                  aria-pressed={isMultiSelectActive ? isSelected : undefined}
-                  aria-label={getDealButtonLabel(
-                    deal.dealCode,
-                    isMultiSelectActive,
-                    selectionOrder
-                  )}
+                  {...buttonProps}
                   className={`relative min-h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between gap-3 overflow-hidden text-left fv-press cursor-pointer`}
                 >
                   {skinDataUrl && (
@@ -718,32 +738,19 @@ export function InStockView({
             const { deal } = item;
             const isRevealed = Boolean(revealedIds[deal.id]);
             const skinDataUrl = findSkinPreviewUrl(deal, skinPreviewUrls);
-            const selectionOrder = isMultiSelectActive
-              ? activeSelectedIds.indexOf(deal.id) + 1
-              : 0;
-            const isSelected = selectionOrder > 0;
+            const { selectionOrder, articleProps, buttonProps } =
+              getDealSelectionProps(deal);
 
             return (
               <article
                 key={deal.id}
                 data-testid={`deal-compact-${deal.dealCode}`}
-                data-selected={isSelected ? "true" : undefined}
+                {...articleProps}
                 className="rounded-2xl fv-surface p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3"
-                style={isSelected ? SELECTED_RING_STYLE : undefined}
               >
                 <button
                   type="button"
-                  onClick={() =>
-                    isMultiSelectActive
-                      ? handleToggleDealSelection(deal.id)
-                      : onOpenDeal?.(deal.id)
-                  }
-                  aria-pressed={isMultiSelectActive ? isSelected : undefined}
-                  aria-label={getDealButtonLabel(
-                    deal.dealCode,
-                    isMultiSelectActive,
-                    selectionOrder
-                  )}
+                  {...buttonProps}
                   className="flex items-center gap-3 min-w-0 flex-1 min-h-[44px] text-left rounded-xl fv-press"
                 >
                   {isMultiSelectActive && (
@@ -843,18 +850,22 @@ export function InStockView({
           data-testid="multi-fb-floating-bar"
           className="fixed left-0 right-0 lg:left-64 bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 z-30 px-4 pointer-events-none"
         >
-          <div className="pointer-events-auto max-w-md mx-auto fv-dock rounded-full pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-3">
+          <div className="pointer-events-auto max-w-md mx-auto fv-surface shadow-lg rounded-full pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-3">
             <span className="text-xs font-semibold fv-tabular truncate">
               {activeSelectedIds.length === 0
-                ? "Select deals to post"
-                : activeSelectedIds.length === 1
-                  ? "1 deal selected"
-                  : `${activeSelectedIds.length} deals selected`}
+                ? "Tap deals in order"
+                : activeSelectedIds
+                    .map((id) => {
+                      const code = dealById.get(id)?.dealCode ?? "";
+                      const digits = extractPublicAccountDigits(code);
+                      return digits !== null ? `#${digits}` : code;
+                    })
+                    .join(" · ")}
             </span>
             <button
               type="button"
               disabled={activeSelectedIds.length === 0}
-              onClick={handleCopyMultiFb}
+              onClick={() => void handleCopyMultiFb()}
               className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1.5 shrink-0 disabled:opacity-45 disabled:cursor-not-allowed fv-tabular"
             >
               <Copy className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />

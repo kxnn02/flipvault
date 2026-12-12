@@ -156,13 +156,18 @@ test.describe("Public Account Number, #N search & Multi-FB inline selection", ()
     await selectionBar.getByRole("button", { name: "Clear" }).click();
     await expect(selectionBar).toContainText("0 selected");
 
-    // Select FV-013 (#1) then FV-012 (#2) in Compact view and copy batch caption
+    // Select FV-013 (#1) then FV-012 (#2) in Compact view, verify sort-while-selecting preserves order, and copy batch caption
     await page
       .getByRole("button", { name: "Select FV-013 for Multi FB" })
       .click();
     await page
       .getByRole("button", { name: "Select FV-012 for Multi FB" })
       .click();
+    await expect(floatingBar).toContainText("#13 · #12");
+    await page.getByLabel("Sort active stock").selectOption("projected_net");
+    await expect(page.getByTestId("selection-badge-FV-013")).toHaveText("1");
+    await expect(page.getByTestId("selection-badge-FV-012")).toHaveText("2");
+    await page.getByLabel("Sort active stock").selectOption("default");
     await assertNoHorizontalOverflow(page);
 
     await floatingBar.getByRole("button", { name: "Copy FB (2)" }).click();
@@ -240,22 +245,79 @@ test.describe("Public Account Number, #N search & Multi-FB inline selection", ()
     expect(errors).toEqual([]);
   });
 
-  test("maintains zero overflow in 320px narrow and OLED Dark mode while Multi FB selection is active", async ({
+  test("preserves Multi FB selection when clipboard write fails", async ({
     page,
   }) => {
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
 
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.getByRole("button", { name: /Switch to dark mode/i }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: () => Promise.reject(new Error("Clipboard denied")),
+        },
+      });
+    });
 
-    await page.getByRole("button", { name: "Multi FB" }).click();
+    await page.getByRole("button", { name: "Multi FB", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Select FV-013 for Multi FB" })
+      .click();
     await page
       .getByRole("button", { name: "Select FV-012 for Multi FB" })
       .click();
+
+    await page
+      .getByTestId("multi-fb-floating-bar")
+      .getByRole("button", { name: "Copy FB (2)" })
+      .click();
+
+    await expect(
+      page.locator('[role="alert"] [data-testid="workspace-toast"]')
+    ).toContainText(/Could not copy to clipboard/i);
     await expect(page.getByTestId("multi-fb-selection-bar")).toBeVisible();
-    await expect(page.getByTestId("multi-fb-floating-bar")).toBeVisible();
+    await expect(page.getByTestId("selection-badge-FV-013")).toHaveText("1");
+    await expect(page.getByTestId("selection-badge-FV-012")).toHaveText("2");
+
+    expect(errors).toEqual([]);
+  });
+
+  test("maintains zero overflow and solid floating bar in OLED Dark mode across native and 320px viewports", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
+    await page.getByRole("button", { name: /Switch to dark mode/i }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    await page.getByRole("button", { name: "Multi FB", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Select FV-012 for Multi FB" })
+      .click();
+    const floatingBar = page.getByTestId("multi-fb-floating-bar");
+    await expect(page.getByTestId("multi-fb-selection-bar")).toBeVisible();
+    await expect(floatingBar).toBeVisible();
+    await expect(floatingBar).toContainText("#12");
+
+    // Solid .fv-surface floating bar (no backdrop-filter blur)
+    const floatingBackdrop = await floatingBar
+      .locator("> div")
+      .evaluate((el) => window.getComputedStyle(el).backdropFilter);
+    expect(floatingBackdrop).toBe("none");
+
+    // Zero overflow at project native viewport (393x852 on mobile-poco-m3-pro, 1440x900 on desktop-1440)
+    await assertNoHorizontalOverflow(page);
+
+    // Zero overflow at 320x640 narrow viewport in Cards and Compact
+    await page.setViewportSize({ width: 320, height: 640 });
     await assertNoHorizontalOverflow(page);
 
     await page.getByRole("button", { name: "Compact" }).click();

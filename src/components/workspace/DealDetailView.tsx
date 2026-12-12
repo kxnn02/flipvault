@@ -117,7 +117,7 @@ interface DealDetailViewProps {
   onOpenRecordTrade: () => void;
   onOpenMarkRefunded: () => void;
   onDeleteDeal: () => Promise<void>;
-  onCopyText: (text: string, label: string) => void | Promise<void>;
+  onCopyText: (text: string, label: string) => void | boolean | Promise<void | boolean>;
   onNotify: (message: string, haptic?: boolean, tone?: ToastTone) => void;
 }
 

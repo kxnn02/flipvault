@@ -276,7 +276,7 @@ export function WorkspaceApp({
   );
 
   const handleCopyText = useCallback(
-    async (text: string, label: string) => {
+    async (text: string, label: string): Promise<boolean> => {
       if (
         typeof navigator === "undefined" ||
         !navigator.clipboard?.writeText
@@ -286,17 +286,19 @@ export function WorkspaceApp({
           false,
           "error"
         );
-        return;
+        return false;
       }
       try {
         await navigator.clipboard.writeText(text);
         showToast(label, true);
+        return true;
       } catch {
         showToast(
           "Could not copy to clipboard. Check browser permissions and try again.",
           false,
           "error"
         );
+        return false;
       }
     },
     [showToast]
