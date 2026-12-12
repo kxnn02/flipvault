@@ -187,9 +187,16 @@ test.describe("Public Account Number, #N search & Multi-FB inline selection", ()
     ).toContainText("Copied Multi-FB caption for 2 deals");
     await expect(selectionBar).toBeHidden();
 
-    // 5. Cancel exits selection mode cleanly
-    await multiFbBtn.click();
+    // 5. Keyboard activation (Enter / Space) toggles Multi FB, selects a deal, and Cancel exits cleanly
+    await multiFbBtn.focus();
+    await page.keyboard.press("Enter");
     await expect(selectionBar).toBeVisible();
+    const select012Btn = page.getByRole("button", {
+      name: "Select FV-012 for Multi FB",
+    });
+    await select012Btn.focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByTestId("selection-badge-FV-012")).toHaveText("1");
     await selectionBar.getByRole("button", { name: "Cancel" }).click();
     await expect(selectionBar).toBeHidden();
 

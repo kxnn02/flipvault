@@ -136,7 +136,6 @@ function matchesDealCodeOrPublicAccount(dealCode: string, q: string): boolean {
   if (dealCode.toLowerCase().includes(q)) return true;
   const digits = extractPublicAccountDigits(dealCode);
   if (digits === null) return false;
-  if (`account #${digits}`.includes(q)) return true;
   const accountQuery = /^(?:(?:account|acc)\s*)?#?\s*0*(\d+)$/.exec(q);
   return accountQuery !== null && accountQuery[1] === digits;
 }

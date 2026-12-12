@@ -166,5 +166,8 @@ describe("Public Account Number, multi-FB captions, and #N search", () => {
         (item) => item.deal.dealCode
       )
     ).toEqual([]);
+    // Partial substrings of "account" or "#1" must not falsely match FV-012
+    expect(filterInStockSummaries(inStockSummaries, "#1", "all")).toEqual([]);
+    expect(filterInStockSummaries(inStockSummaries, "ount", "all")).toEqual([]);
   });
 });

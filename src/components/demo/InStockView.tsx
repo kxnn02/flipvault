@@ -58,6 +58,42 @@ function getDealButtonLabel(
     : `Select ${dealCode} for Multi FB`;
 }
 
+function SelectionBadge({
+  dealCode,
+  selectionOrder,
+  onArtwork = false,
+}: {
+  dealCode: string;
+  selectionOrder: number;
+  onArtwork?: boolean;
+}) {
+  if (selectionOrder > 0) {
+    return (
+      <span
+        data-testid={`selection-badge-${dealCode}`}
+        className={`w-7 h-7 rounded-full text-xs font-extrabold fv-tabular inline-flex items-center justify-center shrink-0${onArtwork ? " shadow-sm" : ""}`}
+        style={{
+          backgroundColor: "var(--fv-accent-bg)",
+          color: "var(--fv-accent-fg)",
+        }}
+      >
+        {selectionOrder}
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={
+        onArtwork
+          ? "w-7 h-7 rounded-full border-2 border-white/85 bg-black/35 shrink-0"
+          : "w-7 h-7 rounded-full border-2 shrink-0"
+      }
+      style={onArtwork ? undefined : { borderColor: "var(--fv-input-border)" }}
+    />
+  );
+}
+
 function findSkinPreviewUrl(
   deal: Deal,
   skinPreviewUrls?: Record<string, string>
@@ -131,12 +167,18 @@ export function InStockView({
     );
   }
 
+  function exitMultiSelect(announce = true) {
+    setMultiSelectMode(false);
+    setSelectedIds([]);
+    if (announce) {
+      setFocusedViewAnnouncement("Exited Multi FB selection");
+    }
+  }
+
   function handleToggleMultiSelect() {
     if (!canMultiSelect) return;
     if (isMultiSelectActive) {
-      setMultiSelectMode(false);
-      setSelectedIds([]);
-      setFocusedViewAnnouncement("Exited Multi FB selection");
+      exitMultiSelect(true);
     } else {
       setSelectedIds([]);
       setMultiSelectMode(true);
@@ -185,8 +227,7 @@ export function InStockView({
         : `Copied Multi-FB caption for ${selectedDeals.length} deals`;
 
     copyCaption(caption, label);
-    setSelectedIds([]);
-    setMultiSelectMode(false);
+    exitMultiSelect(false);
   }
 
   const agingCount = summaries.filter(
@@ -404,10 +445,7 @@ export function InStockView({
             </button>
             <button
               type="button"
-              onClick={() => {
-                setSelectedIds([]);
-                setMultiSelectMode(false);
-              }}
+              onClick={() => exitMultiSelect(true)}
               className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold"
             >
               Cancel
@@ -512,24 +550,13 @@ export function InStockView({
                   )}
                   <span className="relative z-10 flex flex-wrap items-center justify-between gap-2 w-full">
                     <span className="inline-flex items-center gap-2 max-w-full min-w-0">
-                      {isMultiSelectActive &&
-                        (isSelected ? (
-                          <span
-                            data-testid={`selection-badge-${deal.dealCode}`}
-                            className="w-7 h-7 rounded-full text-xs font-extrabold fv-tabular inline-flex items-center justify-center shrink-0 shadow-sm"
-                            style={{
-                              backgroundColor: "var(--fv-accent-bg)",
-                              color: "var(--fv-accent-fg)",
-                            }}
-                          >
-                            {selectionOrder}
-                          </span>
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="w-7 h-7 rounded-full border-2 border-white/85 bg-black/35 shrink-0"
-                          />
-                        ))}
+                      {isMultiSelectActive && (
+                        <SelectionBadge
+                          dealCode={deal.dealCode}
+                          selectionOrder={selectionOrder}
+                          onArtwork
+                        />
+                      )}
                       <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill max-w-full break-words">
                         {deal.currentRank}
                       </span>
@@ -719,25 +746,12 @@ export function InStockView({
                   )}
                   className="flex items-center gap-3 min-w-0 flex-1 min-h-[44px] text-left rounded-xl fv-press"
                 >
-                  {isMultiSelectActive &&
-                    (isSelected ? (
-                      <span
-                        data-testid={`selection-badge-${deal.dealCode}`}
-                        className="w-7 h-7 rounded-full text-xs font-extrabold fv-tabular inline-flex items-center justify-center shrink-0"
-                        style={{
-                          backgroundColor: "var(--fv-accent-bg)",
-                          color: "var(--fv-accent-fg)",
-                        }}
-                      >
-                        {selectionOrder}
-                      </span>
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="w-7 h-7 rounded-full border-2 shrink-0"
-                        style={{ borderColor: "var(--fv-input-border)" }}
-                      />
-                    ))}
+                  {isMultiSelectActive && (
+                    <SelectionBadge
+                      dealCode={deal.dealCode}
+                      selectionOrder={selectionOrder}
+                    />
+                  )}
                   <span
                     className={`relative w-14 h-14 rounded-xl ${BANNER_CLASS[deal.bannerVariant]} shrink-0 flex items-end justify-center p-1 overflow-hidden`}
                   >
