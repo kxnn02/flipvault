@@ -99,8 +99,29 @@ export function SettingsView({
     setAgingUrgentDays(String(settings.agingUrgentDays));
     setCurrentOwnerFbUrl(settings.currentOwnerFbUrl);
     setCurrentOwnerFbUrlError(null);
+  }, [
+    settings.budgetCap,
+    settings.defaultMmFeeBuy,
+    settings.defaultTransferFeeOut,
+    settings.defaultTransferFeeIn,
+    settings.agingWarnDays,
+    settings.agingUrgentDays,
+    settings.currentOwnerFbUrl,
+  ]);
+
+  useEffect(() => {
     setConfirmRemoveMmId(null);
-  }, [settings]);
+    if (
+      editingMmId &&
+      !(settings.savedMiddlemen ?? []).some((entry) => entry.id === editingMmId)
+    ) {
+      setEditingMmId(null);
+      setMmName("");
+      setMmUrl("");
+      setMmNameError(null);
+      setMmUrlError(null);
+    }
+  }, [settings.savedMiddlemen, editingMmId]);
 
   const storagePercent = Math.min(
     100,
@@ -186,6 +207,7 @@ export function SettingsView({
 
   async function handleSaveMiddleman(event: React.FormEvent) {
     event.preventDefault();
+    if (savingMiddlemen) return;
     const trimmedName = mmName.trim();
     const nextNameError = trimmedName ? null : "Middleman name is required.";
     let validatedUrl = "";

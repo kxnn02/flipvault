@@ -178,7 +178,15 @@ export function normalizeSavedMiddlemen(
   if (!Array.isArray(entries)) {
     throw new Error("Saved middlemen must be a list.");
   }
-  return entries.map((entry) => normalizeSavedMiddlemanEntry(entry));
+  const seenIds = new Set<string>();
+  return entries.map((entry) => {
+    const normalized = normalizeSavedMiddlemanEntry(entry);
+    if (seenIds.has(normalized.id)) {
+      throw new Error(`Duplicate middleman ID: ${normalized.id}.`);
+    }
+    seenIds.add(normalized.id);
+    return normalized;
+  });
 }
 
 export function hydrateSavedMiddlemen(
@@ -189,9 +197,13 @@ export function hydrateSavedMiddlemen(
     return fallback.map((entry) => ({ ...entry }));
   }
   const hydrated: SavedMiddleman[] = [];
+  const seenIds = new Set<string>();
   for (const item of raw) {
     try {
-      hydrated.push(normalizeSavedMiddlemanEntry(item));
+      const normalized = normalizeSavedMiddlemanEntry(item);
+      if (seenIds.has(normalized.id)) continue;
+      seenIds.add(normalized.id);
+      hydrated.push(normalized);
     } catch {
       continue;
     }

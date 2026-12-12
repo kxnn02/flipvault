@@ -154,6 +154,23 @@ describe("Saved Middlemen directory (domain & demo repository)", () => {
         })
       ).toThrow(/https:\/\//i);
     }
+
+    expect(() =>
+      repo.updateSettings({
+        savedMiddlemen: [
+          {
+            id: "mm-dup",
+            name: "Admin One",
+            fbProfileUrl: "https://fb.com/mm.one.demo",
+          },
+          {
+            id: "mm-dup",
+            name: "Admin Two",
+            fbProfileUrl: "https://fb.com/mm.two.demo",
+          },
+        ],
+      })
+    ).toThrow(/duplicate middleman id/i);
   });
 
   it("hydrates legacy localStorage snapshots lacking savedMiddlemen without discarding user deals", () => {

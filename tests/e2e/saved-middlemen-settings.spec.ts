@@ -64,13 +64,39 @@ test.describe("Saved Middlemen directory in Settings", () => {
       section.getByText("Middleman FB profile URL must be a valid https:// URL.")
     ).toBeVisible();
 
-    // 2. Add valid Saved Middleman
+    // 2. Add valid Saved Middleman without wiping unsaved defaults-form edits
+    const budgetCapInput = page.getByLabel("Budget Cap (₱)");
+    await budgetCapInput.fill("7500");
     await urlInput.fill("https://www.facebook.com/mm.kyla.very.long.profile.demo");
     await section.getByRole("button", { name: "Add middleman" }).click();
     await expect(page.getByText("Saved middlemen updated")).toBeVisible();
     await expect(section.getByText("Admin Kyla MM")).toBeVisible();
+    await expect(budgetCapInput).toHaveValue("7500");
     await expect(nameInput).toHaveValue("");
     await expect(urlInput).toHaveValue("");
+
+    // Zero horizontal overflow in Light and Dark modes while populated with a long URL
+    const lightPopulatedOverflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth
+    );
+    expect(lightPopulatedOverflow).toBe(false);
+
+    await page
+      .getByRole("button", { name: /Switch to dark mode/i })
+      .first()
+      .click();
+    const darkPopulatedOverflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth
+    );
+    expect(darkPopulatedOverflow).toBe(false);
+    await page
+      .getByRole("button", { name: /Switch to light mode/i })
+      .first()
+      .click();
 
     // 3. Edit + Cancel edit, then save real edit
     await section.getByRole("button", { name: "Edit Admin Kyla MM" }).click();
@@ -129,24 +155,6 @@ test.describe("Saved Middlemen directory in Settings", () => {
       reloadedSection.getByText(/No saved middlemen yet/i)
     ).toBeVisible();
 
-    // Zero horizontal overflow in Light and Dark modes
-    const lightOverflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-    );
-    expect(lightOverflow).toBe(false);
-
-    await page
-      .getByRole("button", { name: /Switch to dark mode/i })
-      .first()
-      .click();
-    const darkOverflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-    );
-    expect(darkOverflow).toBe(false);
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
