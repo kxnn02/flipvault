@@ -193,6 +193,12 @@ export interface ShareLinkRecord {
   revokedAt: string | null;
 }
 
+export interface SavedMiddleman {
+  id: string;
+  name: string;
+  fbProfileUrl: string;
+}
+
 export interface WorkspaceSettings {
   budgetCap: number;
   defaultMmFeeBuy: number;
@@ -202,6 +208,7 @@ export interface WorkspaceSettings {
   agingUrgentDays: number;
   nextDealSeq: number;
   currentOwnerFbUrl: string;
+  savedMiddlemen: SavedMiddleman[];
 }
 
 export interface WorkspaceUiPreferences {

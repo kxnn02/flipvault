@@ -30,6 +30,8 @@ function createFakeSnapshotDb(): FlipVaultDb {
     agingUrgentDays: 5,
     nextDealSeq: 4,
     stockViewMode: "cards",
+    currentOwnerFbUrl: "",
+    savedMiddlemen: [],
     updatedAt: NOW,
   };
 

@@ -3,12 +3,14 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { SavedMiddleman } from "@/lib/domain/types";
 
 export const workspaceSettings = pgTable("workspace_settings", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -22,6 +24,10 @@ export const workspaceSettings = pgTable("workspace_settings", {
   nextDealSeq: integer("next_deal_seq").notNull().default(1),
   stockViewMode: text("stock_view_mode").notNull().default("cards"),
   currentOwnerFbUrl: text("current_owner_fb_url").notNull().default(""),
+  savedMiddlemen: jsonb("saved_middlemen")
+    .$type<SavedMiddleman[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

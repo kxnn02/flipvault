@@ -1,4 +1,8 @@
-import type { WorkspaceSettings, WorkspaceSnapshot } from "./types";
+import type {
+  SavedMiddleman,
+  WorkspaceSettings,
+  WorkspaceSnapshot,
+} from "./types";
 
 const MS_PER_DAY = 86_400_000;
 
@@ -7,6 +11,19 @@ function daysAgoIso(now: Date, days: number): string {
 }
 
 export const DEMO_DEFAULT_CURRENT_OWNER_FB_URL = "https://fb.com/seller.demo";
+
+export const DEMO_DEFAULT_SAVED_MIDDLEMEN: SavedMiddleman[] = [
+  {
+    id: "mm-demo-marco",
+    name: "Admin Marco MM",
+    fbProfileUrl: "https://fb.com/mm.marco.demo",
+  },
+  {
+    id: "mm-demo-trixie",
+    name: "Admin Trixie MM",
+    fbProfileUrl: "https://fb.com/mm.trixie.demo",
+  },
+];
 
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   budgetCap: 5000,
@@ -17,6 +34,7 @@ export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
   agingUrgentDays: 5,
   nextDealSeq: 14,
   currentOwnerFbUrl: "",
+  savedMiddlemen: [],
 };
 
 export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
@@ -25,6 +43,9 @@ export function createDemoSeedSnapshot(now: Date): WorkspaceSnapshot {
     settings: {
       ...DEFAULT_WORKSPACE_SETTINGS,
       currentOwnerFbUrl: DEMO_DEFAULT_CURRENT_OWNER_FB_URL,
+      savedMiddlemen: DEMO_DEFAULT_SAVED_MIDDLEMEN.map((entry) => ({
+        ...entry,
+      })),
     },
     preferences: {
       stockViewMode: "cards",

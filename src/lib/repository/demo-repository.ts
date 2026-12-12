@@ -9,11 +9,14 @@ import {
 import {
   assertHttpsUrl,
   formatDealCode,
+  hydrateSavedMiddlemen,
+  normalizeSavedMiddlemen,
   sanitizeInt,
 } from "@/lib/domain/format";
 import {
   createDemoSeedSnapshot,
   DEMO_DEFAULT_CURRENT_OWNER_FB_URL,
+  DEMO_DEFAULT_SAVED_MIDDLEMEN,
 } from "@/lib/domain/seed";
 import { validateProofUpload } from "@/lib/domain/storage-validation";
 import type {
@@ -135,6 +138,10 @@ export function createDemoWorkspaceRepository(
                 typeof parsed.settings.currentOwnerFbUrl === "string"
                   ? parsed.settings.currentOwnerFbUrl
                   : DEMO_DEFAULT_CURRENT_OWNER_FB_URL,
+              savedMiddlemen: hydrateSavedMiddlemen(
+                parsed.settings.savedMiddlemen,
+                DEMO_DEFAULT_SAVED_MIDDLEMEN
+              ),
             },
             trades: parsed.trades ?? [],
             shareLinks: parsed.shareLinks ?? [],
@@ -699,6 +706,11 @@ export function createDemoWorkspaceRepository(
           })
         : snapshot.settings.currentOwnerFbUrl;
 
+    const validatedSavedMiddlemen =
+      patch.savedMiddlemen !== undefined
+        ? normalizeSavedMiddlemen(patch.savedMiddlemen)
+        : snapshot.settings.savedMiddlemen;
+
     return saveSnapshot({
       ...snapshot,
       settings: {
@@ -722,6 +734,7 @@ export function createDemoWorkspaceRepository(
         agingWarnDays: warnDays,
         agingUrgentDays: urgentDays,
         currentOwnerFbUrl: validatedCurrentOwnerFbUrl,
+        savedMiddlemen: validatedSavedMiddlemen,
       },
     });
   }

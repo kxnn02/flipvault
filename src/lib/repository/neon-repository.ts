@@ -17,6 +17,8 @@ import {
 import {
   assertHttpsUrl,
   formatDealCode,
+  hydrateSavedMiddlemen,
+  normalizeSavedMiddlemen,
   sanitizeInt,
 } from "@/lib/domain/format";
 import { DEFAULT_WORKSPACE_SETTINGS } from "@/lib/domain/seed";
@@ -85,6 +87,7 @@ async function lockOrCreateSettingsInTx(
         nextDealSeq: 1,
         stockViewMode: "cards",
         currentOwnerFbUrl: DEFAULT_WORKSPACE_SETTINGS.currentOwnerFbUrl,
+        savedMiddlemen: DEFAULT_WORKSPACE_SETTINGS.savedMiddlemen,
       })
       .onConflictDoNothing();
 
@@ -121,6 +124,7 @@ async function ensureSettingsRow(db: FlipVaultDb, ownerEmail: string) {
       nextDealSeq: 1,
       stockViewMode: "cards",
       currentOwnerFbUrl: DEFAULT_WORKSPACE_SETTINGS.currentOwnerFbUrl,
+      savedMiddlemen: DEFAULT_WORKSPACE_SETTINGS.savedMiddlemen,
     })
     .returning();
 
@@ -285,6 +289,7 @@ export async function loadNeonSnapshot(
       agingUrgentDays: settingsRow.agingUrgentDays,
       nextDealSeq: settingsRow.nextDealSeq,
       currentOwnerFbUrl: settingsRow.currentOwnerFbUrl ?? "",
+      savedMiddlemen: hydrateSavedMiddlemen(settingsRow.savedMiddlemen, []),
     },
     preferences: {
       stockViewMode:
@@ -330,6 +335,11 @@ export async function updateNeonSettings(
         })
       : settingsRow.currentOwnerFbUrl;
 
+  const validatedSavedMiddlemen =
+    patch.savedMiddlemen !== undefined
+      ? normalizeSavedMiddlemen(patch.savedMiddlemen)
+      : hydrateSavedMiddlemen(settingsRow.savedMiddlemen, []);
+
   await db
     .update(workspaceSettings)
     .set({
@@ -352,6 +362,7 @@ export async function updateNeonSettings(
       agingWarnDays: warnDays,
       agingUrgentDays: Math.max(warnDays, rawUrgent),
       currentOwnerFbUrl: validatedCurrentOwnerFbUrl,
+      savedMiddlemen: validatedSavedMiddlemen,
       updatedAt: new Date(),
     })
     .where(eq(workspaceSettings.id, settingsRow.id));
