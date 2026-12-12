@@ -20,7 +20,7 @@ import type {
   UsernameCheckResult,
   WorkspaceSettings,
 } from "./types";
-import { maskUsername } from "./format";
+import { extractPublicAccountDigits, maskUsername } from "./format";
 
 const MS_PER_DAY = 86_400_000;
 const PHT_OFFSET_MS = 8 * 3_600_000;
@@ -130,6 +130,15 @@ function matchesOwnerChainOrEmail(
       entry.ownerName.toLowerCase().includes(q) ||
       entry.fbProfileUrl.toLowerCase().includes(q)
   );
+}
+
+function matchesDealCodeOrPublicAccount(dealCode: string, q: string): boolean {
+  if (dealCode.toLowerCase().includes(q)) return true;
+  const digits = extractPublicAccountDigits(dealCode);
+  if (digits === null) return false;
+  if (`account #${digits}`.includes(q)) return true;
+  const accountQuery = /^(?:(?:account|acc)\s*)?#?\s*0*(\d+)$/.exec(q);
+  return accountQuery !== null && accountQuery[1] === digits;
 }
 
 export function matchesHistoryPeriod(
@@ -596,7 +605,7 @@ export function filterInStockSummaries(
 
     const { deal } = summary;
     return (
-      deal.dealCode.toLowerCase().includes(q) ||
+      matchesDealCodeOrPublicAccount(deal.dealCode, q) ||
       deal.currentRank.toLowerCase().includes(q) ||
       deal.peakRank.toLowerCase().includes(q) ||
       deal.highlightNote.toLowerCase().includes(q) ||
@@ -646,7 +655,7 @@ export function filterClosedDeals(
     if (!q) return true;
 
     return (
-      deal.dealCode.toLowerCase().includes(q) ||
+      matchesDealCodeOrPublicAccount(deal.dealCode, q) ||
       deal.currentRank.toLowerCase().includes(q) ||
       deal.peakRank.toLowerCase().includes(q) ||
       deal.highlightNote.toLowerCase().includes(q) ||

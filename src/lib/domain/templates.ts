@@ -3,7 +3,11 @@ import {
   calculateSellFees,
   calculateTotalCost,
 } from "./calculations";
-import { formatPhp, normalizeFbProfileUrl } from "./format";
+import {
+  formatPhp,
+  formatPublicAccountNumber,
+  normalizeFbProfileUrl,
+} from "./format";
 import type { Deal, OwnerChainEntry, WorkspaceSnapshot } from "./types";
 
 function formatFlagsLine(deal: Pick<Deal, "flags">): string {
@@ -37,18 +41,38 @@ function formatOwnerChainLines(ownerChain: OwnerChainEntry[]): string[] {
 
 /**
  * Public-safe minimal Facebook listing caption.
- * Strictly omits Riot username, bound email, buy price, fees, profit, owner chain, Drive URL, ranks, highlight notes, and internal notes.
+ * Strictly omits Riot username, bound email, buy price, fees, profit, owner chain,
+ * acquisition middleman, Drive URL, ranks, highlight notes, and internal notes.
  */
 export function buildFbCaption(
-  deal: Pick<Deal, "flags" | "targetSellPrice">
+  deal: Pick<Deal, "dealCode" | "flags" | "targetSellPrice">
 ): string {
   return [
+    formatPublicAccountNumber(deal.dealCode),
     `FS ${formatPhp(deal.targetSellPrice)} / FT`,
     ``,
     formatEmojiFlagsLine(deal),
     ``,
     `Via Group Admin MIDMAN Only`,
   ].join("\n");
+}
+
+/**
+ * Public-safe multi-account Facebook listing caption in exact input order.
+ * Delegates to single-account `buildFbCaption` when given 1 deal, and returns `""` for 0 deals.
+ */
+export function buildMultiFbCaption(
+  deals: ReadonlyArray<Pick<Deal, "dealCode" | "flags" | "targetSellPrice">>
+): string {
+  if (deals.length === 0) return "";
+  if (deals.length === 1) return buildFbCaption(deals[0]);
+  const blocks = deals.map((deal) =>
+    [
+      `${formatPublicAccountNumber(deal.dealCode)} — ${formatPhp(deal.targetSellPrice)}`,
+      formatEmojiFlagsLine(deal),
+    ].join("\n")
+  );
+  return [`FS / FT`, ...blocks, `Via Group Admin MIDMAN Only`].join("\n\n");
 }
 
 function formatOrdinal(n: number): string {

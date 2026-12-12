@@ -113,6 +113,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     ).replace(/\r\n/g, "\n");
     expect(cardFbClip).toBe(
       [
+        "Account #14",
         "FS ₱1,500 / FT",
         "",
         "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",
@@ -224,6 +225,7 @@ test.describe("FlipVault MVP Workflows (Tickets 02–08, 10)", () => {
     ).replace(/\r\n/g, "\n");
     expect(fbClip).toBe(
       [
+        "Account #14",
         "FS ₱1,500 / FT",
         "",
         "WTR: ❌ | RECEIPTS: ❌ | CLEAN PREMIER: ❌",

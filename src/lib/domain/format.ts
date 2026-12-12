@@ -44,6 +44,18 @@ export function formatDealCode(seq: number): string {
   return `FV-${String(seq).padStart(3, "0")}`;
 }
 
+export function extractPublicAccountDigits(dealCode: string): string | null {
+  const trimmed = dealCode.trim();
+  const match = /^\D*(\d+)$/.exec(trimmed);
+  if (!match) return null;
+  return match[1].replace(/^0+(?=\d)/, "");
+}
+
+export function formatPublicAccountNumber(dealCode: string): string {
+  const digits = extractPublicAccountDigits(dealCode);
+  return digits !== null ? `Account #${digits}` : dealCode.trim();
+}
+
 export function formatSoldToastMessage(
   dealCode: string,
   realizedProfit: number

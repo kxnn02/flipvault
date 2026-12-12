@@ -200,6 +200,7 @@ test.describe("UX Hardening #02 — Deal Detail data safety, privacy boundary & 
     ).replace(/\r\n/g, "\n");
     expect(fbClip).toBe(
       [
+        "Account #12",
         "FS ₱2,150 / FT",
         "",
         "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅",

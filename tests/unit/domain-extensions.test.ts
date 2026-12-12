@@ -173,6 +173,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     const fbCaption = buildFbCaption(dealWithDriveAndNotes);
     expect(fbCaption).toBe(
       [
+        "Account #12",
         "FS ₱2,150 / FT",
         "",
         "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ✅",
@@ -421,6 +422,7 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     const fbCaption = buildFbCaption(fv013);
     expect(fbCaption).toBe(
       [
+        "Account #13",
         "FS ₱1,650 / FT",
         "",
         "WTR: ✅ | RECEIPTS: ✅ | CLEAN PREMIER: ❌",
@@ -445,11 +447,13 @@ describe("FlipVault Domain Extensions (Tickets 02-08, 10)", () => {
     for (const [wtr, receipts, cleanPremier, expectedLine] of flagCases) {
       expect(
         buildFbCaption({
+          dealCode: "FV-004",
           targetSellPrice: 0,
           flags: { wtr, receipts, cleanPremier },
         })
       ).toBe(
         [
+          "Account #4",
           "FS ₱0 / FT",
           "",
           expectedLine,

@@ -1,13 +1,22 @@
 "use client";
 
-import { type RefObject, useState } from "react";
-import { Check, Copy, LayoutGrid, List, Plus, Search, X } from "lucide-react";
+import { type RefObject, useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  Copy,
+  Layers,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import {
   filterInStockSummaries,
   sortInStockSummaries,
 } from "@/lib/domain/calculations";
 import { formatPhp, formatSignedPhp } from "@/lib/domain/format";
-import { buildFbCaption } from "@/lib/domain/templates";
+import { buildFbCaption, buildMultiFbCaption } from "@/lib/domain/templates";
 import type {
   Deal,
   DealSummary,
@@ -31,6 +40,22 @@ interface InStockViewProps {
   onCopyText?: (text: string, label: string) => void;
   onQuickAddClick?: () => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
+}
+
+const SELECTED_RING_STYLE = {
+  borderColor: "var(--fv-accent-bg)",
+  boxShadow: "0 0 0 2px var(--fv-accent-bg)",
+} as const;
+
+function getDealButtonLabel(
+  dealCode: string,
+  isMultiSelectActive: boolean,
+  selectionOrder: number
+): string {
+  if (!isMultiSelectActive) return `Open ${dealCode}`;
+  return selectionOrder > 0
+    ? `Deselect ${dealCode}, position ${selectionOrder}`
+    : `Select ${dealCode} for Multi FB`;
 }
 
 function findSkinPreviewUrl(
@@ -68,6 +93,35 @@ export function InStockView({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StockFilter>("all");
   const [sort, setSort] = useState<StockSort>("default");
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const canMultiSelect = summaries.length >= 2;
+  const dealById = useMemo(
+    () => new Map(summaries.map((item) => [item.deal.id, item.deal])),
+    [summaries]
+  );
+
+  useEffect(() => {
+    if (!canMultiSelect) {
+      setMultiSelectMode(false);
+      setSelectedIds([]);
+      return;
+    }
+    setSelectedIds((prev) => {
+      const pruned = prev.filter((id) => dealById.has(id));
+      return pruned.length === prev.length ? prev : pruned;
+    });
+  }, [canMultiSelect, dealById]);
+
+  const isMultiSelectActive = multiSelectMode && canMultiSelect;
+  const activeSelectedIds = useMemo(
+    () =>
+      isMultiSelectActive
+        ? selectedIds.filter((id) => dealById.has(id))
+        : [],
+    [dealById, isMultiSelectActive, selectedIds]
+  );
 
   function handleSelectView(next: StockViewMode) {
     if (next === viewMode) return;
@@ -75,6 +129,64 @@ export function InStockView({
     setFocusedViewAnnouncement(
       next === "cards" ? "Showing Cards view" : "Showing Compact view"
     );
+  }
+
+  function handleToggleMultiSelect() {
+    if (!canMultiSelect) return;
+    if (isMultiSelectActive) {
+      setMultiSelectMode(false);
+      setSelectedIds([]);
+      setFocusedViewAnnouncement("Exited Multi FB selection");
+    } else {
+      setSelectedIds([]);
+      setMultiSelectMode(true);
+      setFocusedViewAnnouncement("Entered Multi FB selection");
+    }
+  }
+
+  function handleToggleDealSelection(dealId: string) {
+    setSelectedIds((prev) =>
+      prev.includes(dealId)
+        ? prev.filter((id) => id !== dealId)
+        : [...prev, dealId]
+    );
+  }
+
+  function handleSelectAllVisible() {
+    setSelectedIds((prev) => {
+      const next = [...prev];
+      for (const item of filteredSummaries) {
+        if (!next.includes(item.deal.id)) {
+          next.push(item.deal.id);
+        }
+      }
+      return next;
+    });
+  }
+
+  function copyCaption(caption: string, label: string) {
+    if (onCopyText) {
+      onCopyText(caption, label);
+    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(caption);
+    }
+  }
+
+  function handleCopyMultiFb() {
+    const selectedDeals = activeSelectedIds
+      .map((id) => dealById.get(id))
+      .filter((deal): deal is Deal => Boolean(deal));
+    if (selectedDeals.length === 0) return;
+
+    const caption = buildMultiFbCaption(selectedDeals);
+    const label =
+      selectedDeals.length === 1
+        ? `Copied FB caption for ${selectedDeals[0].dealCode}`
+        : `Copied Multi-FB caption for ${selectedDeals.length} deals`;
+
+    copyCaption(caption, label);
+    setSelectedIds([]);
+    setMultiSelectMode(false);
   }
 
   const agingCount = summaries.filter(
@@ -96,59 +208,83 @@ export function InStockView({
   ];
 
   function handleCopyFb(deal: Deal) {
-    const caption = buildFbCaption(deal);
-    if (onCopyText) {
-      onCopyText(caption, `Copied FB caption for ${deal.dealCode}`);
-    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(caption);
-    }
+    copyCaption(buildFbCaption(deal), `Copied FB caption for ${deal.dealCode}`);
   }
 
+  const allVisibleSelected =
+    filteredSummaries.length > 0 &&
+    filteredSummaries.every((item) => activeSelectedIds.includes(item.deal.id));
+
   return (
-    <div className="space-y-4">
+    <div className={isMultiSelectActive ? "space-y-4 pb-24 lg:pb-20" : "space-y-4"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="fv-h1 font-bold">In Stock</h1>
 
-        <div
-          role="group"
-          aria-label="Inventory view layout"
-          className="inline-flex flex-wrap max-w-full rounded-full p-1 fv-subtle text-xs shrink-0"
-        >
-          <button
-            type="button"
-            aria-pressed={viewMode === "cards"}
-            onClick={() => handleSelectView("cards")}
-            className="min-h-[44px] px-3.5 rounded-full font-semibold inline-flex items-center gap-1.5 fv-press"
-            style={
-              viewMode === "cards"
-                ? {
-                    backgroundColor: "var(--fv-surface)",
-                    color: "var(--fv-fg)",
-                  }
-                : { color: "var(--fv-muted)" }
-            }
-          >
-            <LayoutGrid className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            <span>Cards</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
+          {canMultiSelect && (
+            <button
+              type="button"
+              aria-pressed={isMultiSelectActive}
+              onClick={handleToggleMultiSelect}
+              className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press shrink-0"
+              style={
+                isMultiSelectActive
+                  ? {
+                      backgroundColor: "var(--fv-accent-bg)",
+                      color: "var(--fv-accent-fg)",
+                    }
+                  : {
+                      backgroundColor: "var(--fv-subtle)",
+                      color: "var(--fv-fg)",
+                    }
+              }
+            >
+              <Layers className="w-4 h-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span>Multi FB</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            aria-pressed={viewMode === "compact"}
-            onClick={() => handleSelectView("compact")}
-            className="min-h-[44px] px-3.5 rounded-full font-semibold inline-flex items-center gap-1.5 fv-press"
-            style={
-              viewMode === "compact"
-                ? {
-                    backgroundColor: "var(--fv-surface)",
-                    color: "var(--fv-fg)",
-                  }
-                : { color: "var(--fv-muted)" }
-            }
+          <div
+            role="group"
+            aria-label="Inventory view layout"
+            className="inline-flex flex-wrap max-w-full rounded-full p-1 fv-subtle text-xs shrink-0"
           >
-            <List className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            <span>Compact</span>
-          </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "cards"}
+              onClick={() => handleSelectView("cards")}
+              className="min-h-[44px] px-3.5 rounded-full font-semibold inline-flex items-center gap-1.5 fv-press"
+              style={
+                viewMode === "cards"
+                  ? {
+                      backgroundColor: "var(--fv-surface)",
+                      color: "var(--fv-fg)",
+                    }
+                  : { color: "var(--fv-muted)" }
+              }
+            >
+              <LayoutGrid className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+              <span>Cards</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={viewMode === "compact"}
+              onClick={() => handleSelectView("compact")}
+              className="min-h-[44px] px-3.5 rounded-full font-semibold inline-flex items-center gap-1.5 fv-press"
+              style={
+                viewMode === "compact"
+                  ? {
+                      backgroundColor: "var(--fv-surface)",
+                      color: "var(--fv-fg)",
+                    }
+                  : { color: "var(--fv-muted)" }
+              }
+            >
+              <List className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
+              <span>Compact</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -234,6 +370,52 @@ export function InStockView({
         {focusedViewAnnouncement}
       </span>
 
+      {isMultiSelectActive && (
+        <div
+          data-testid="multi-fb-selection-bar"
+          className="rounded-2xl fv-surface px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xs font-bold fv-tabular">
+              {activeSelectedIds.length} selected
+            </span>
+            {activeSelectedIds.length === 0 && (
+              <span className="text-xs fv-muted truncate">
+                Tap deals in order
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={allVisibleSelected || filteredSummaries.length === 0}
+              onClick={handleSelectAllVisible}
+              className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              Select all
+            </button>
+            <button
+              type="button"
+              disabled={activeSelectedIds.length === 0}
+              onClick={() => setSelectedIds([])}
+              className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedIds([]);
+                setMultiSelectMode(false);
+              }}
+              className="min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {summaries.length === 0 ? (
         <div
           data-testid="stock-empty-state"
@@ -285,18 +467,33 @@ export function InStockView({
             const { deal } = item;
             const isRevealed = Boolean(revealedIds[deal.id]);
             const skinDataUrl = findSkinPreviewUrl(deal, skinPreviewUrls);
+            const selectionOrder = isMultiSelectActive
+              ? activeSelectedIds.indexOf(deal.id) + 1
+              : 0;
+            const isSelected = selectionOrder > 0;
 
             return (
               <article
                 key={deal.id}
                 data-testid={`deal-card-${deal.dealCode}`}
+                data-selected={isSelected ? "true" : undefined}
                 className="rounded-2xl fv-surface overflow-hidden flex flex-col"
+                style={isSelected ? SELECTED_RING_STYLE : undefined}
               >
-                {/* Full-bleed DICE-inspired skin banner — directly tappable to open deal */}
+                {/* Full-bleed DICE-inspired skin banner — opens deal or toggles Multi FB selection */}
                 <button
                   type="button"
-                  onClick={() => onOpenDeal?.(deal.id)}
-                  aria-label={`Open ${deal.dealCode}`}
+                  onClick={() =>
+                    isMultiSelectActive
+                      ? handleToggleDealSelection(deal.id)
+                      : onOpenDeal?.(deal.id)
+                  }
+                  aria-pressed={isMultiSelectActive ? isSelected : undefined}
+                  aria-label={getDealButtonLabel(
+                    deal.dealCode,
+                    isMultiSelectActive,
+                    selectionOrder
+                  )}
                   className={`relative min-h-40 w-full ${BANNER_CLASS[deal.bannerVariant]} p-4 flex flex-col justify-between gap-3 overflow-hidden text-left fv-press cursor-pointer`}
                 >
                   {skinDataUrl && (
@@ -314,8 +511,28 @@ export function InStockView({
                     </>
                   )}
                   <span className="relative z-10 flex flex-wrap items-center justify-between gap-2 w-full">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill max-w-full break-words">
-                      {deal.currentRank}
+                    <span className="inline-flex items-center gap-2 max-w-full min-w-0">
+                      {isMultiSelectActive &&
+                        (isSelected ? (
+                          <span
+                            data-testid={`selection-badge-${deal.dealCode}`}
+                            className="w-7 h-7 rounded-full text-xs font-extrabold fv-tabular inline-flex items-center justify-center shrink-0 shadow-sm"
+                            style={{
+                              backgroundColor: "var(--fv-accent-bg)",
+                              color: "var(--fv-accent-fg)",
+                            }}
+                          >
+                            {selectionOrder}
+                          </span>
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="w-7 h-7 rounded-full border-2 border-white/85 bg-black/35 shrink-0"
+                          />
+                        ))}
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-full fv-rank-pill max-w-full break-words">
+                        {deal.currentRank}
+                      </span>
                     </span>
                     <AgingPill aging={item.aging} onArtwork />
                   </span>
@@ -445,18 +662,20 @@ export function InStockView({
                       ))}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopyFb(deal)}
-                      className="w-full min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-                    >
-                      <Copy
-                        className="w-3.5 h-3.5 shrink-0"
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-                      <span>Copy FB</span>
-                    </button>
+                    {!isMultiSelectActive && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyFb(deal)}
+                        className="w-full min-h-[44px] px-3 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Copy
+                          className="w-3.5 h-3.5 shrink-0"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <span>Copy FB</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -472,19 +691,53 @@ export function InStockView({
             const { deal } = item;
             const isRevealed = Boolean(revealedIds[deal.id]);
             const skinDataUrl = findSkinPreviewUrl(deal, skinPreviewUrls);
+            const selectionOrder = isMultiSelectActive
+              ? activeSelectedIds.indexOf(deal.id) + 1
+              : 0;
+            const isSelected = selectionOrder > 0;
 
             return (
               <article
                 key={deal.id}
                 data-testid={`deal-compact-${deal.dealCode}`}
+                data-selected={isSelected ? "true" : undefined}
                 className="rounded-2xl fv-surface p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3"
+                style={isSelected ? SELECTED_RING_STYLE : undefined}
               >
                 <button
                   type="button"
-                  onClick={() => onOpenDeal?.(deal.id)}
-                  aria-label={`Open ${deal.dealCode}`}
+                  onClick={() =>
+                    isMultiSelectActive
+                      ? handleToggleDealSelection(deal.id)
+                      : onOpenDeal?.(deal.id)
+                  }
+                  aria-pressed={isMultiSelectActive ? isSelected : undefined}
+                  aria-label={getDealButtonLabel(
+                    deal.dealCode,
+                    isMultiSelectActive,
+                    selectionOrder
+                  )}
                   className="flex items-center gap-3 min-w-0 flex-1 min-h-[44px] text-left rounded-xl fv-press"
                 >
+                  {isMultiSelectActive &&
+                    (isSelected ? (
+                      <span
+                        data-testid={`selection-badge-${deal.dealCode}`}
+                        className="w-7 h-7 rounded-full text-xs font-extrabold fv-tabular inline-flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: "var(--fv-accent-bg)",
+                          color: "var(--fv-accent-fg)",
+                        }}
+                      >
+                        {selectionOrder}
+                      </span>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="w-7 h-7 rounded-full border-2 shrink-0"
+                        style={{ borderColor: "var(--fv-input-border)" }}
+                      />
+                    ))}
                   <span
                     className={`relative w-14 h-14 rounded-xl ${BANNER_CLASS[deal.bannerVariant]} shrink-0 flex items-end justify-center p-1 overflow-hidden`}
                   >
@@ -540,19 +793,21 @@ export function InStockView({
                     {formatSignedPhp(item.projectedProfit)}
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleCopyFb(deal)}
-                      aria-label={`Copy FB for ${deal.dealCode}`}
-                      className="min-h-[44px] px-2.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1"
-                    >
-                      <Copy
-                        className="w-3.5 h-3.5 shrink-0"
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-                      <span>Copy FB</span>
-                    </button>
+                    {!isMultiSelectActive && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyFb(deal)}
+                        aria-label={`Copy FB for ${deal.dealCode}`}
+                        className="min-h-[44px] px-2.5 rounded-full fv-btn-secondary text-xs font-semibold inline-flex items-center gap-1"
+                      >
+                        <Copy
+                          className="w-3.5 h-3.5 shrink-0"
+                          strokeWidth={1.8}
+                          aria-hidden="true"
+                        />
+                        <span>Copy FB</span>
+                      </button>
+                    )}
                     <MaskedUsernameButton
                       dealCode={deal.dealCode}
                       loginUsername={deal.loginUsername}
@@ -566,6 +821,32 @@ export function InStockView({
               </article>
             );
           })}
+        </div>
+      )}
+
+      {isMultiSelectActive && (
+        <div
+          data-testid="multi-fb-floating-bar"
+          className="fixed left-0 right-0 lg:left-64 bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 z-30 px-4 pointer-events-none"
+        >
+          <div className="pointer-events-auto max-w-md mx-auto fv-dock rounded-full pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold fv-tabular truncate">
+              {activeSelectedIds.length === 0
+                ? "Select deals to post"
+                : activeSelectedIds.length === 1
+                  ? "1 deal selected"
+                  : `${activeSelectedIds.length} deals selected`}
+            </span>
+            <button
+              type="button"
+              disabled={activeSelectedIds.length === 0}
+              onClick={handleCopyMultiFb}
+              className="min-h-[44px] px-4 rounded-full fv-btn-primary text-xs font-bold inline-flex items-center gap-1.5 shrink-0 disabled:opacity-45 disabled:cursor-not-allowed fv-tabular"
+            >
+              <Copy className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span>Copy FB ({activeSelectedIds.length})</span>
+            </button>
+          </div>
         </div>
       )}
     </div>
