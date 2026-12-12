@@ -727,11 +727,9 @@ export function DealDetailView({
 
   async function handleToggleAcquisitionMmChip(
     name: string,
-    fbProfileUrl: string
+    fbProfileUrl: string,
+    isCurrentlySelected: boolean
   ) {
-    const isCurrentlySelected =
-      Boolean(normalizedAcquisitionMmUrl) &&
-      normalizedAcquisitionMmUrl === normalizeFbProfileUrl(fbProfileUrl);
     if (isCurrentlySelected) {
       await persistAcquisitionMmUrl("", "Acquisition middleman cleared");
       return;
@@ -2485,7 +2483,8 @@ export function DealDetailView({
                     onClick={() =>
                       void handleToggleAcquisitionMmChip(
                         entry.name,
-                        entry.fbProfileUrl
+                        entry.fbProfileUrl,
+                        isSelected
                       )
                     }
                     className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press disabled:opacity-50 ${

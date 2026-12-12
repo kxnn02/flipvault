@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FlipVaultDb } from "@/lib/db";
 import { deals } from "@/lib/db/schema";
 import { calculateMissingSetup } from "@/lib/domain/calculations";
+import { normalizeFbProfileUrl } from "@/lib/domain/format";
 import {
   createDemoSeedSnapshot,
   DEMO_DEFAULT_CURRENT_OWNER_FB_URL,
@@ -12,7 +13,10 @@ import {
   buildMmHandover,
   buildProofSummaryTxt,
 } from "@/lib/domain/templates";
-import { loadPublicProofPack } from "@/lib/proof/public-proof";
+import {
+  loadPublicProofPack,
+  type PublicProofDbRecord,
+} from "@/lib/proof/public-proof";
 import {
   createDemoWorkspaceRepository,
   DEMO_WORKSPACE_STORAGE_KEY,
@@ -223,18 +227,20 @@ describe("Acquisition Middleman (domain, seed, repositories, privacy)", () => {
     expect(buildProofSummaryTxt(fv012)).not.toContain(secretMmUrl);
 
     const publicResult = await loadPublicProofPack("demo-fv-012", {
-      findByToken: async () => ({
-        dealCode: fv012.dealCode,
-        currentRank: fv012.currentRank,
-        peakRank: fv012.peakRank,
-        highlightNote: fv012.highlightNote,
-        bannerVariant: fv012.bannerVariant,
-        flags: fv012.flags,
-        ownerChain: fv012.ownerChain,
-        proofFiles: [],
-        expiresAt: new Date(FIXED_NOW.getTime() + 3_600_000).toISOString(),
-        revokedAt: null,
-      }),
+      findByToken: async () =>
+        ({
+          dealCode: fv012.dealCode,
+          currentRank: fv012.currentRank,
+          peakRank: fv012.peakRank,
+          highlightNote: fv012.highlightNote,
+          bannerVariant: fv012.bannerVariant,
+          flags: fv012.flags,
+          ownerChain: fv012.ownerChain,
+          proofFiles: [],
+          expiresAt: new Date(FIXED_NOW.getTime() + 3_600_000).toISOString(),
+          revokedAt: null,
+          acquisitionMmFbUrl: secretMmUrl,
+        }) as PublicProofDbRecord,
       storageProvider: {
         createPresignedGetUrl: async (key) => `https://s3.example/${key}`,
       },
@@ -245,6 +251,20 @@ describe("Acquisition Middleman (domain, seed, repositories, privacy)", () => {
       expect(JSON.stringify(publicResult.payload)).not.toContain(secretMmUrl);
       expect("acquisitionMmFbUrl" in publicResult.payload).toBe(false);
     }
+  });
+
+  it("normalizes Facebook profile URL variants consistently for 1-tap chip matching", () => {
+    const canonical = normalizeFbProfileUrl("https://fb.com/mm.marco.demo");
+    expect(canonical).toBe("facebook.com/mm.marco.demo");
+    expect(
+      normalizeFbProfileUrl("https://www.facebook.com/mm.marco.demo/")
+    ).toBe(canonical);
+    expect(
+      normalizeFbProfileUrl(
+        "https://m.facebook.com/MM.MARCO.DEMO?mibextid=wwXIfr#profile"
+      )
+    ).toBe(canonical);
+    expect(normalizeFbProfileUrl("   ")).toBe("");
   });
 });
 
