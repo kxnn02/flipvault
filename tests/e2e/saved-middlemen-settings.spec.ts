@@ -129,13 +129,24 @@ test.describe("Saved Middlemen directory in Settings", () => {
       reloadedSection.getByText(/No saved middlemen yet/i)
     ).toBeVisible();
 
-    // Zero horizontal overflow
-    const overflow = await page.evaluate(
+    // Zero horizontal overflow in Light and Dark modes
+    const lightOverflow = await page.evaluate(
       () =>
         document.documentElement.scrollWidth >
         document.documentElement.clientWidth
     );
-    expect(overflow).toBe(false);
+    expect(lightOverflow).toBe(false);
+
+    await page
+      .getByRole("button", { name: /Switch to dark mode/i })
+      .first()
+      .click();
+    const darkOverflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth
+    );
+    expect(darkOverflow).toBe(false);
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });

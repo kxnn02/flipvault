@@ -154,27 +154,31 @@ export function assertHttpsUrl(
   return trimmed;
 }
 
+function normalizeSavedMiddlemanEntry(raw: unknown): SavedMiddleman {
+  const entry =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+  const id = typeof entry?.id === "string" ? entry.id.trim() : "";
+  if (!id) {
+    throw new Error("Middleman ID is required.");
+  }
+  const name = typeof entry?.name === "string" ? entry.name.trim() : "";
+  if (!name) {
+    throw new Error("Middleman name is required.");
+  }
+  const fbProfileUrl = assertHttpsUrl(
+    typeof entry?.fbProfileUrl === "string" ? entry.fbProfileUrl : "",
+    "Middleman FB profile URL"
+  );
+  return { id, name, fbProfileUrl };
+}
+
 export function normalizeSavedMiddlemen(
   entries: ReadonlyArray<SavedMiddleman>
 ): SavedMiddleman[] {
   if (!Array.isArray(entries)) {
     throw new Error("Saved middlemen must be a list.");
   }
-  return entries.map((entry) => {
-    const id = typeof entry?.id === "string" ? entry.id.trim() : "";
-    if (!id) {
-      throw new Error("Middleman ID is required.");
-    }
-    const name = typeof entry?.name === "string" ? entry.name.trim() : "";
-    if (!name) {
-      throw new Error("Middleman name is required.");
-    }
-    const fbProfileUrl = assertHttpsUrl(
-      typeof entry?.fbProfileUrl === "string" ? entry.fbProfileUrl : "",
-      "Middleman FB profile URL"
-    );
-    return { id, name, fbProfileUrl };
-  });
+  return entries.map((entry) => normalizeSavedMiddlemanEntry(entry));
 }
 
 export function hydrateSavedMiddlemen(
@@ -186,16 +190,8 @@ export function hydrateSavedMiddlemen(
   }
   const hydrated: SavedMiddleman[] = [];
   for (const item of raw) {
-    if (!item || typeof item !== "object") continue;
-    const candidate = item as Record<string, unknown>;
-    const id = typeof candidate.id === "string" ? candidate.id.trim() : "";
-    const name = typeof candidate.name === "string" ? candidate.name.trim() : "";
-    const rawUrl =
-      typeof candidate.fbProfileUrl === "string" ? candidate.fbProfileUrl : "";
-    if (!id || !name) continue;
     try {
-      const fbProfileUrl = assertHttpsUrl(rawUrl, "Middleman FB profile URL");
-      hydrated.push({ id, name, fbProfileUrl });
+      hydrated.push(normalizeSavedMiddlemanEntry(item));
     } catch {
       continue;
     }
