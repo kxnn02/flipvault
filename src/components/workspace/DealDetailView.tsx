@@ -720,7 +720,10 @@ export function DealDetailView({
     }
   }
 
-  const savedAcquisitionMmHref = safeExternalHref(deal.acquisitionMmFbUrl);
+  const rawAcquisitionMmHref = safeExternalHref(deal.acquisitionMmFbUrl);
+  const savedAcquisitionMmHref = rawAcquisitionMmHref?.startsWith("https://")
+    ? rawAcquisitionMmHref
+    : null;
   const normalizedAcquisitionMmUrl = normalizeFbProfileUrl(
     deal.acquisitionMmFbUrl
   );
@@ -2488,14 +2491,13 @@ export function DealDetailView({
                       )
                     }
                     className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 fv-press disabled:opacity-50 ${
-                      isSelected ? "border" : "fv-btn-secondary"
+                      isSelected ? "" : "fv-btn-secondary"
                     }`}
                     style={
                       isSelected
                         ? {
-                            backgroundColor: "var(--fv-green-soft)",
-                            color: "var(--fv-green)",
-                            borderColor: "var(--fv-green)",
+                            backgroundColor: "var(--fv-accent-bg)",
+                            color: "var(--fv-accent-fg)",
                           }
                         : undefined
                     }
@@ -2503,7 +2505,7 @@ export function DealDetailView({
                     {isSelected && (
                       <Check
                         className="w-3.5 h-3.5 shrink-0"
-                        strokeWidth={2.2}
+                        strokeWidth={1.8}
                         aria-hidden="true"
                       />
                     )}

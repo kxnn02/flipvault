@@ -166,6 +166,12 @@ export function normalizeFbProfileUrl(rawUrl: string): string {
       .replace(/^(www|m)\./, "")
       .replace(/^fb\.com$/, "facebook.com");
     const path = parsed.pathname.toLowerCase().replace(/\/+$/, "");
+    if (path.endsWith("/profile.php")) {
+      const profileId = parsed.searchParams.get("id")?.trim().toLowerCase();
+      if (profileId) {
+        return `${host}${path}?id=${profileId}`;
+      }
+    }
     return `${host}${path}`;
   } catch {
     return trimmed.toLowerCase();

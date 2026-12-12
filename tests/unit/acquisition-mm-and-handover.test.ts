@@ -253,7 +253,7 @@ describe("Acquisition Middleman (domain, seed, repositories, privacy)", () => {
     }
   });
 
-  it("normalizes Facebook profile URL variants consistently for 1-tap chip matching", () => {
+  it("normalizes Facebook profile URL variants consistently for 1-tap chip matching and preserves profile.php?id=", () => {
     const canonical = normalizeFbProfileUrl("https://fb.com/mm.marco.demo");
     expect(canonical).toBe("facebook.com/mm.marco.demo");
     expect(
@@ -265,6 +265,21 @@ describe("Acquisition Middleman (domain, seed, repositories, privacy)", () => {
       )
     ).toBe(canonical);
     expect(normalizeFbProfileUrl("   ")).toBe("");
+
+    // Distinct numeric profile.php?id= profiles must never collide
+    const profile111 = normalizeFbProfileUrl(
+      "https://www.facebook.com/profile.php?id=111&mibextid=wwXIfr"
+    );
+    const profile111Mobile = normalizeFbProfileUrl(
+      "https://m.facebook.com/PROFILE.PHP?id=111#about"
+    );
+    const profile222 = normalizeFbProfileUrl(
+      "https://www.facebook.com/profile.php?id=222"
+    );
+    expect(profile111).toBe("facebook.com/profile.php?id=111");
+    expect(profile111Mobile).toBe(profile111);
+    expect(profile222).toBe("facebook.com/profile.php?id=222");
+    expect(profile111).not.toBe(profile222);
   });
 });
 
@@ -434,5 +449,38 @@ describe("Clean Provenance Middleman Handover (buildMmHandover)", () => {
     expect(ordinalBlocks[22]).toBe("22nd owner: https://fb.com/owner.22");
     expect(ordinalBlocks[23]).toBe(`23rd owner: ${configuredUrl}`);
     expect(ordinalBlocks[24]).toBe("mm used: https://fb.com/mm.marco.demo");
+  });
+
+  it("keeps distinct profile.php?id= owners separate while deduplicating matching profile.php?id= seller URLs", () => {
+    const output = buildMmHandover(
+      {
+        loginUsername: "profile_id_user",
+        ownerChain: [
+          {
+            id: "o-1",
+            position: 1,
+            ownerName: "Prior Owner",
+            fbProfileUrl: "https://www.facebook.com/profile.php?id=111",
+          },
+          {
+            id: "o-2",
+            position: 2,
+            ownerName: "Duplicate Current Seller",
+            fbProfileUrl:
+              "https://m.facebook.com/profile.php?id=222&mibextid=abc",
+          },
+        ],
+        acquisitionMmFbUrl: "",
+      },
+      "https://www.facebook.com/profile.php?id=222"
+    );
+
+    expect(output).toBe(
+      [
+        "username: profile_id_user",
+        "1st owner: https://www.facebook.com/profile.php?id=111",
+        "2nd owner: https://www.facebook.com/profile.php?id=222",
+      ].join("\n\n")
+    );
   });
 });

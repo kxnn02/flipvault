@@ -156,8 +156,35 @@ test.describe("Acquisition Middleman picker & Clean Provenance MM Handover", () 
     );
     expect(clearedClip).not.toContain("mm used:");
 
+    // Reload after clearing to prove blank persistence across reload
+    await page.reload({ waitUntil: "networkidle" });
+    const postClearDetail = page.getByTestId("deal-detail-FV-012");
+    await expect(postClearDetail).toBeVisible();
+    await postClearDetail
+      .getByRole("button", { name: /Owner Chain \(1st Owner/i })
+      .click();
+    const postClearMmSection = postClearDetail.getByTestId(
+      "acquisition-mm-section"
+    );
+    await expect(
+      postClearMmSection.getByLabel("Acquisition Middleman FB URL")
+    ).toHaveValue("");
+
+    // 5. Exercise tapping an active chip (aria-pressed="true") to toggle-clear it
+    const postClearMarcoChip = postClearMmSection.getByRole("button", {
+      name: "Admin Marco MM",
+      exact: true,
+    });
+    await postClearMarcoChip.click();
+    await expect(postClearMarcoChip).toHaveAttribute("aria-pressed", "true");
+    await postClearMarcoChip.click();
+    await expect(postClearMarcoChip).toHaveAttribute("aria-pressed", "false");
+    await expect(
+      postClearMmSection.getByLabel("Acquisition Middleman FB URL")
+    ).toHaveValue("");
+
     // Confirm FV-012 remains Proof ready (no Missing setup / Needs Attention)
-    await reloadedDetail
+    await postClearDetail
       .getByRole("button", { name: "Back", exact: true })
       .click();
     await expect(page.getByTestId("deal-card-FV-012")).toContainText(

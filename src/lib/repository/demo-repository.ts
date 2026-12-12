@@ -143,13 +143,24 @@ export function createDemoWorkspaceRepository(
                 DEMO_DEFAULT_SAVED_MIDDLEMEN
               ),
             },
-            deals: parsed.deals.map((deal) => ({
-              ...deal,
-              acquisitionMmFbUrl:
-                typeof deal.acquisitionMmFbUrl === "string"
-                  ? deal.acquisitionMmFbUrl
-                  : "",
-            })),
+            deals: parsed.deals.map((deal) => {
+              let safeMmUrl = "";
+              if (typeof deal.acquisitionMmFbUrl === "string") {
+                try {
+                  safeMmUrl = assertHttpsUrl(
+                    deal.acquisitionMmFbUrl,
+                    "Acquisition Middleman FB URL",
+                    { allowEmpty: true }
+                  );
+                } catch {
+                  safeMmUrl = "";
+                }
+              }
+              return {
+                ...deal,
+                acquisitionMmFbUrl: safeMmUrl,
+              };
+            }),
             trades: parsed.trades ?? [],
             shareLinks: parsed.shareLinks ?? [],
           };
