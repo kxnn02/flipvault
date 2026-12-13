@@ -2,7 +2,7 @@
 
 A mobile-first inventory, P&L ledger, and proof-pack manager for high-turnover gaming asset reselling.
 
-**[Try the Interactive Demo](https://flipvault-beta.vercel.app/demo)** · **[Live App](https://flipvault-beta.vercel.app)** · **[Figma Design System](https://www.figma.com/design/TxUhJqNO9hx5TBUiz3IIbB)** · **[PRD](docs/PRD.md)**
+**[Try the Interactive Demo](https://flipvault-beta.vercel.app/demo)** · **[Live App](https://flipvault-beta.vercel.app)** · **[Figma Design System](https://www.figma.com/design/TxUhJqNO9hx5TBUiz3IIbB)** · **[PRD](docs/PRD.md)** · **[Glossary](GLOSSARY.md)**
 
 ---
 
@@ -44,10 +44,10 @@ I built **FlipVault** as an installable mobile-first PWA running on `$0/mo` free
 ## Key Features
 
 - **15-Second Mobile Quick-Add:** Draggable bottom sheet with live projected net profit, pre-filled editable middleman/transfer fees, and automatic duplicate or prior-refund history warnings.
-- **Inventory & Aging Clocks:** Switch between visual `Cards` and dense `Compact` rows, filter by `Aging 3d+` or `Missing Proof`, and track both **Held Days** and **Total Capital Locked Days**.
-- **Multi-Hop Trades & Refund Accounting:** Carries exact cost basis across trade chains (with cash added in either direction) and records post-sale/domino refunds without erasing original pricing or fee history.
-- **1-Tap Handover & Lossless Proof Packs:** Separate public-safe exports (**Copy FB Caption**, untouched-PNG **ZIP Pack**, and revocable **24h Proof Links**) from private credentials (**Copy MM Handover** with ordered owner chain).
-- **Capital Overview:** Tracks cash tied up in active inventory, optional budget cap progress, monthly/all-time realized profit, and average turn time.
+- **Inventory, `#N` Search & Multi-FB Captions:** Switch between visual `Cards` and dense `Compact` rows, filter by `Aging 3d+` or `Missing Proof`, search by `#12` / `Account #12` or internal code, and use inline **`Multi FB`** selection to copy a single combined listing caption for multiple accounts in exact tap order.
+- **Multi-Hop Trades, Lineage & Refund Accounting:** Carries exact cost basis across trade chains (with cash added in either direction), links multi-hop **Capital Cycle** lineage in Deal Detail, and records post-sale/domino refunds without erasing original pricing or fee history.
+- **1-Tap Handover, Saved Middlemen & Lossless Proof Packs:** Separate public-safe exports (**Copy FB Caption**, untouched-PNG **ZIP Pack**, and revocable **24h Proof Links**) from private Clean Provenance handover (**Copy MM Handover** with ordinal owner chain and 1-tap **Acquisition Middleman** chips from Settings **Saved Middlemen**).
+- **Capital Overview:** Tracks cash tied up in active inventory, optional budget cap progress, monthly/all-time realized profit, interactive 6-month earnings chart with History drill-down, and average turn time.
 - **Privacy by Default:** Zero passwords stored, login handles masked until revealed, single-owner authentication for `/app`, and an open browser-only `/demo` sandbox with synthetic data.
 
 ---

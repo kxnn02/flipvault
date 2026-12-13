@@ -73,7 +73,7 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
   - Live case-insensitive duplicate check: **blocks** creation if another deal with the same username is currently `In Stock`; displays a non-blocking **History Warning Banner** (loud red if previously `Refunded`, neutral info if previously `Sold`/`Traded`) when re-buying closed accounts.
   - `Buy Price` and `Target Sell Price` (`inputMode="numeric"`).
   - Pre-filled, editable per-deal fees (`MM Fee Buy`, `Out Fee` default `₱10`, `In Fee` default `₱10`).
-  - `Current Rank` and `Peak Rank` (`Unranked`, `Iron 1` through `Radiant`).
+  - `Current Rank` and `Peak Rank` (`Unchecked`, `Unranked`, `Iron 1` through `Radiant`).
   - 3 verification toggle pills: `WTR`, `Receipts`, `Clean Premier` (covers both Clean Premier and Phone-not-attached).
   - Optional `Canva Skin Image` picker + optional `Highlight Note`.
 - Sticky footer displays live `Projected Net Profit` before saving.
@@ -84,7 +84,9 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
 - **Dual Layout Toggle:** Segmented switch between:
   - **Cards View** (DICE-inspired full-bleed Canva skin banner, rank & aging floating pills, masked username, proof-readiness badge, `Cost` / `Target` / `Est. net`, and 1-tap `Copy FB Caption` + `Open`).
   - **Compact View** (Wise-inspired scannable rows with thumbnail, rank, aging pill, cost-to-target, `Est. net`, and `Copy FB`).
-- **Search & Filters:** Instant search by deal code/rank/highlight/username, plus `All`, `Aging 3d+`, and `Missing Proof` filter pills.
+- **Search, Filters & Multi-FB Selection:**
+  - Instant search across deal code (`FV-012`), **Public Account Number** (`#12`, `Account #12`), rank, highlight, username, bound email, and owner chain, plus `All`, `Aging 3d+`, and `Missing Proof` filter pills.
+  - **`Multi FB` Inline Selection Mode:** Shown when 2 or more deals are `In Stock` across both `Cards` and `Compact` views. Tap deals in order to assign numbered badges (`1`, `2`, `3`, …), use `Select all` / `Clear` / `Cancel` alongside active search/filters/sort, and copy one combined Facebook caption from the floating `Copy FB (N)` action bar.
 - **Privacy Masking & Bound Email Autocomplete:**
   - Riot usernames render masked by default (`va••••92`) with an explicit eye toggle to reveal.
   - Cards show a compact missing-setup pill (e.g., `Missing Bound email`) until `Bound Email`, `Owner Chain`, and a `Skin Image` are attached.
@@ -94,14 +96,14 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
 - Computes all metrics automatically from deal records (no manual cash deposit/withdrawal ledger required):
   - `Cash Tied Up in Stock` (sum of total cost for all `In Stock` deals).
   - Optional `Budget Cap` progress bar showing remaining room (`Budget Cap - Cash Tied Up`).
-  - `This Month Net Profit`, `All-Time Net Profit`, and `Average Turn Time` (in days).
+  - `This Month Net Profit`, `All-Time Net Profit`, `Average Turn Time` (in days), and an interactive **6-Month Earnings Chart** (PHT) with click-through drill-down into `History` by month.
   - `Needs Attention` unified hairline list surfacing `In Stock` accounts aged `>= 3 days` / `>= 5 days` and accounts missing `Bound Email`, `Owner Chain`, or a `Skin Image`.
 
 ### FR-4 — Multi-Hop Account Trading & Dual Aging Clocks
 - Supports 1-for-1 trades out of the box, modeled with `trades` + `trade_legs` so 2-for-1 or 1-for-2 trades require zero schema changes later.
 - Supports `Straight Trade` (`₱0`), `You Added Cash`, and `They Added Cash`, plus separate editable `Trade MM Fee` and `Trade Transfer Fee`.
 - Executes atomically: marks outgoing deal as `Traded`, creates incoming deal as `In Stock`, links both via `trade_legs`, carries over exact cost basis (`max(0, rawBasis)` with any excess cash received credited immediately as `realizedSurplus`), and preserves `capital_origin_at` from the outgoing deal.
-- **Dual Aging Display:** Traded-in accounts display `"Held Xd, locked Yd"` and trigger `3d` amber / `5d+` red aging alerts based on **Total Cash Locked Days** (`Y`), ensuring slow capital cannot be hidden by trading.
+- **Dual Aging Display & Trade Lineage:** Traded-in accounts display `"Held Xd, locked Yd"` and trigger `3d` amber / `5d+` red aging alerts based on **Total Cash Locked Days** (`Y`), ensuring slow capital cannot be hidden by trading. Deal Detail surfaces a clickable multi-hop **Capital Cycle** lineage linking traded deals in order.
 
 ### FR-5 — Post-Sale & Domino/Split Refunds
 - Any deal (`In Stock`, `Sold`, or `Traded`) can be marked `Refunded`.
@@ -113,7 +115,9 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
 - Recalculates net profit/loss accurately across all historical metrics.
 
 ### FR-6 — Proof Pack Vault & Owner Chain
-- **Owner Chain:** Ordered list of prior owners (`1st Owner` → `Current`), each storing `FB Profile URL` + optional `Owner Name` and `Note`.
+- **Owner Chain & Acquisition Middleman:**
+  - Ordered list of prior owners (`1st Owner` → `Current`), each storing `FB Profile URL` + optional `Owner Name` and `Note`.
+  - Optional **Acquisition Middleman** (`acquisition_mm_fb_url`) inside the **Owner Chain** section with 1-tap quick-pick chips from **Saved Middlemen** plus a free-paste `https://` URL fallback (leaving it blank for direct buys or OG accounts never triggers a `Missing` badge or `Needs Attention` alert).
 - **File Uploads (`StorageProvider` → Neon S3 Object Storage):**
   - Categories: `skin_image`, `wtr_email`, `receipt`, `prior_mm_gc`, `other`.
   - Accepts `PNG`, `JPEG`, `WebP`, and `PDF` (up to `10 MB` per file).
@@ -124,14 +128,14 @@ FlipVault is built for a solo gaming-account reselling operation sourcing underp
 
 ### FR-7 — 1-Tap Messenger & Facebook Handover
 Every deal provides a 4-action handover bar:
-1. **`Copy FB Caption`** — Public-safe listing copy (`Rank`, `Peak Rank`, `Highlight`, `WTR / Receipts / Clean Premier` status, `Target Price`, `"Via Admin MM"`).
-2. **`Copy MM Handover`** — Ready-to-paste Messenger GC text (`Deal Code`, `Riot Username`, `Bound Email`, `Rank/Peak`, flags, numbered 1st→current `Owner Chain` FB links).
+1. **`Copy FB Caption` (Single & `Multi FB`)** — Public-safe minimal buyer-facing listing copy using the derived **Public Account Number** (`Account #12` from `FV-012`), `FS ₱<target> / FT`, emoji trust flags (`WTR`, `RECEIPTS`, `CLEAN PREMIER`), and `Via Group Admin MIDMAN Only`. In `Multi FB` mode (2+ selected deals), emits `FS / FT`, ordered `Account #N — ₱<target>` + emoji flag blocks, and a single shared footer.
+2. **`Copy MM Handover`** — Clean Provenance Messenger GC block containing blank-line-separated `username: <riot username>`, ordinal **Owner Chain** links (`1st owner:`, `2nd owner:`, … auto-appending the configured Settings `Current Owner FB URL` deduplicated), and `mm used: <url>` when an **Acquisition Middleman** is recorded (strictly omitting flags, Deal Code, Bound Email, ranks, pricing, fees, profit, Drive links, owner names, and notes).
 3. **`Download Proof Pack ZIP`** — Client-bundled `.zip` (`<DEAL_CODE>_proof.zip`) containing untouched original images/PDFs + `summary.txt`.
 4. **`24h HD Proof Link`** — Generates a revocable `/p/[token]` web link expiring automatically in `24 hours`, allowing buyers/MMs to inspect full-resolution screenshots without Messenger compression.
 
 ### FR-8 — History, Settings & Data Portability
 - **History:** Filterable (`All`, `Sold`, `Traded`, `Refunded`) archive showing deal code, rank, status pill, turn days, trade/refund note, and realized net profit/loss.
-- **Settings:** Edit default `MM Fee Buy`, `Transfer Fee Out`, `Transfer Fee In`, `Budget Cap`, and `Aging Warning / Urgent` thresholds (`3d` / `5d`); view live Neon storage meter (`used / 5 GB`); trigger 1-click **Export Full JSON** and **Export CSV** backups.
+- **Settings:** Edit default `MM Fee Buy`, `Transfer Fee Out`, `Transfer Fee In`, `Budget Cap`, `Aging Warning / Urgent` thresholds (`3d` / `5d`), `Current Owner FB URL`, and the **Saved Middlemen** directory (`Name` + `https://` Facebook profile URL for 1-tap reuse on Deals); view live Neon storage meter (`used / 5 GB`); trigger 1-click **Export Full JSON** and **Export CSV** backups.
 
 ### FR-9 — Interactive Demo Sandbox (`/demo`)
 - Shares 100% of UI components and domain calculation modules with `/app`.
@@ -175,12 +179,14 @@ All monetary amounts are stored as **integers in Philippine Pesos (`PHP`)** to a
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Riot Password** | **Not Stored** | Never | Never | Never | Never |
 | **Riot Login Username** | Masked (`va••••92`), click to reveal | **Never** | Visible | **Never** | **Never** |
-| **Bound Email** | Visible (with autocomplete) | **Never** | Visible | **Never** | **Never** |
+| **Bound Email** | Visible (with autocomplete) | **Never** | **Never** | **Never** | **Never** |
 | **Buy Price / Fees / Profit** | Visible | **Never** | **Never** | **Never** | **Never** |
 | **Target Sell Price** | Visible | Visible | **Never** | **Never** | **Never** |
 | **Internal Notes & Drive URL** | Visible | **Never** | **Never** | **Never** | **Never** |
-| **Owner Chain FB Links** | Visible | **Never** | Visible (numbered) | Visible (numbered) | Visible (numbered) |
-| **Ranks, 3 Flags, Highlight** | Visible | Visible | Visible | Visible | Visible |
+| **Acquisition Middleman URL** | Visible | **Never** | Visible (when recorded) | **Never** | **Never** |
+| **Owner Chain FB Links** | Visible | **Never** | Visible (ordinal, links only) | Visible (numbered) | Visible (numbered) |
+| **3 Trust Flags** | Visible | Visible (emoji) | **Never** | Visible | Visible |
+| **Ranks & Highlight** | Visible | **Never** | **Never** | Visible | Visible |
 | **Skin Image & Proof Files** | Visible (presigned URLs) | Attached manually by user | Attached manually by user | Included in ZIP | Visible (presigned URLs) |
 
 ---
@@ -231,6 +237,9 @@ erDiagram
     int aging_warn_days
     int aging_urgent_days
     int next_deal_seq
+    text stock_view_mode
+    text current_owner_fb_url
+    jsonb saved_middlemen
   }
   deals {
     uuid id PK
@@ -252,6 +261,11 @@ erDiagram
     int refund_paid_back
     int refund_recovered
     int refund_transfer_fee
+    text drive_backup_url
+    text acquisition_mm_fb_url
+    boolean has_wtr
+    boolean has_receipts
+    boolean clean_premier
     timestamp acquired_at
     timestamp capital_origin_at
     timestamp closed_at
